@@ -15561,7 +15561,7 @@ function bait__builder__run_tests(prefs) {
 
 
 const bait__util__VERSION = from_js_string("0.0.9")
-const bait__util__FULL_VERSION = from_js_string(`${bait__util__VERSION.str} ${from_js_string("8921b65").str}`)
+const bait__util__FULL_VERSION = from_js_string(`${bait__util__VERSION.str} ${from_js_string("dad5ad5").str}`)
 
 function bait__util__exe__bait_cmd() {
 	return bait__util__exe__cmd_for_exe(from_js_string("/home/runner/work/bait/bait/bait.js"))
