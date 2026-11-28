@@ -2368,8 +2368,8 @@ static const u64 builtin__MAX_U64 = (u64)(18446744073709551615ULL);
 #define bait__ast__NO_ATTR (bait__ast__Attribute){.name = {0}, .value = {0}, .pos = {0}}
 static const i32 bait__ast__USER_TYPES_SPACE = 18;
 #define bait__context__UNKNOWN_OBJECT (bait__context__ScopeObject){.kind = bait__context__ObjectKind__unknown, .typ = 0, .smartcast_from = 0, .is_pub = 0, .is_mut = 0, .pkg = {0}, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}}
-#define bait__util__VERSION from_c_string("0.0.9")
-#define bait__util__FULL_VERSION interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), bait__util__VERSION, from_c_string(" "), from_c_string("dad5ad5"), from_c_string(""), }))
+#define bait__util__VERSION from_c_string("0.0.10")
+#define bait__util__FULL_VERSION interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), bait__util__VERSION, from_c_string(" "), from_c_string("06dee06"), from_c_string(""), }))
 #define bait__util__tools__VERBOSE Array_contains_string(os__ARGS, from_c_string("--verbose")) || Array_contains_string(os__ARGS, from_c_string("-v"))
 bool Array_bait__ast__Type_eq(Array_bait__ast__Type a, Array_bait__ast__Type b) {
 	if (a.length != b.length) {
