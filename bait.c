@@ -43,7 +43,7 @@ typedef struct Result_bait__ast__Import_ Result_bait__ast__Import_;
 typedef struct Result_Array_bait__ast__Import_ Result_Array_bait__ast__Import_;
 typedef struct Result_bait__ast__File_ Result_bait__ast__File_;
 typedef struct Result_string_ Result_string_;
-typedef struct Result_Array_bait__ast__Stmt_ Result_Array_bait__ast__Stmt_;
+typedef struct Result_Array_bait__ast__StmtId_ Result_Array_bait__ast__StmtId_;
 typedef struct Result_bait__ast__Language_ Result_bait__ast__Language_;
 typedef struct Result_bait__parser__FFIRes_ Result_bait__parser__FFIRes_;
 typedef struct Result_bait__ast__AssertStmt_ Result_bait__ast__AssertStmt_;
@@ -359,18 +359,20 @@ typedef struct bait__ast__TmpVar bait__ast__TmpVar;
 typedef struct bait__ast__TypeOf bait__ast__TypeOf;
 typedef struct bait__ast__InvalidExpr bait__ast__InvalidExpr;
 typedef struct bait__ast__Expr bait__ast__Expr;
+typedef i32 bait__ast__ExprId;
 typedef i32 bait__ast__Type;
-typedef Array Array_bait__ast__Stmt;
+typedef i32 bait__ast__StmtId;
+typedef Array Array_bait__ast__StmtId;
 typedef struct bait__ast__EnumField bait__ast__EnumField;
 typedef Array Array_bait__ast__EnumField;
 typedef struct bait__ast__Param bait__ast__Param;
 typedef Array Array_bait__ast__Param;
 typedef struct bait__ast__Attribute bait__ast__Attribute;
 typedef Array Array_bait__ast__Attribute;
-typedef Array Array_bait__ast__FunDecl;
+typedef struct bait__ast__Pool bait__ast__Pool;
 typedef struct bait__ast__StructField bait__ast__StructField;
 typedef Array Array_bait__ast__StructField;
-typedef Array Array_bait__ast__Expr;
+typedef Array Array_bait__ast__ExprId;
 typedef Array Array_bait__ast__Type;
 typedef Map map_string_Array_bait__ast__Type;
 typedef struct bait__ast__CallArg bait__ast__CallArg;
@@ -382,6 +384,8 @@ typedef struct bait__ast__StructInitField bait__ast__StructInitField;
 typedef Array Array_bait__ast__StructInitField;
 typedef struct bait__ast__Import bait__ast__Import;
 typedef Array Array_bait__ast__Import;
+typedef Array Array_bait__ast__Expr;
+typedef Array Array_bait__ast__Stmt;
 typedef struct bait__ast__Table bait__ast__Table;
 typedef struct bait__ast__FunInfo bait__ast__FunInfo;
 typedef struct bait__ast__SumTypeInfo bait__ast__SumTypeInfo;
@@ -397,6 +401,7 @@ typedef struct bait__ast__MapInfo bait__ast__MapInfo;
 typedef struct bait__ast__EnumInfo bait__ast__EnumInfo;
 typedef struct bait__ast__EmptyInfo bait__ast__EmptyInfo;
 typedef struct bait__ast__TypeInfo bait__ast__TypeInfo;
+typedef Array Array_bait__ast__FunDecl;
 typedef Map map_string_bait__ast__FunDecl;
 typedef struct bait__context__Scope bait__context__Scope;
 typedef struct bait__context__ScopeObject bait__context__ScopeObject;
@@ -502,6 +507,7 @@ bool Array_contains_Array_bait__ast__Type(Array a, Array_bait__ast__Type val);
 bool Array_contains_bait__ast__Type(Array a, bait__ast__Type val);
 bool Array_contains_string(Array a, string val);
 bool Array_contains_bait__ast__TypeKind(Array a, enum bait__ast__TypeKind val);
+Array Array_slice_from(Array a, i32 start);
 void Array_trim(Array* a, i32 new_len);
 Array new_array(i32 len, i32 cap, i32 elem_size);
 Array new_array_from_c(i32 len, i32 cap, i32 elem_size, void* carr);
@@ -736,10 +742,11 @@ enum bait__preference__OperatingSystem bait__preference__os_from_string(string s
 bool bait__preference__Prefs_should_compile_file(bait__preference__Prefs prefs, string file);
 bool bait__preference__Prefs_matches_backend(bait__preference__Prefs prefs, string file);
 bool bait__ast__Param_is_ref(bait__ast__Param p);
-bool bait__ast__is_lvalue(bait__ast__Expr e);
+bool bait__ast__is_lvalue(bait__ast__Pool* p, bait__ast__Expr e);
 bool bait__ast__FunDecl_is_main(bait__ast__FunDecl fn);
 string bait__ast__inst_key(Array_bait__ast__Type concrete);
 void bait__ast__CallExpr_register_inst_types(bait__ast__CallExpr* node, string key, Array_bait__ast__Type conc);
+bool bait__ast__CallExpr_is_expr_call(bait__ast__CallExpr node);
 string bait__ast__CallExpr_full_name(bait__ast__CallExpr node);
 string bait__ast__Ident_full_name(bait__ast__Ident node);
 bool Array_bait__ast__Attribute_has(Array_bait__ast__Attribute attrs, string name);
@@ -749,9 +756,18 @@ enum bait__ast__Language bait__ast__prefix_to_lang(string p);
 enum bait__ast__Language bait__ast__path_to_lang(string p);
 string bait__ast__Language_str(enum bait__ast__Language l);
 string bait__ast__Language_ext(enum bait__ast__Language l);
+bait__ast__Pool* bait__ast__new_pool();
+bait__ast__Expr v_bait__ast__InvalidExpr_to_bait__ast__Expr(bait__ast__InvalidExpr x);
+bait__ast__Stmt v_bait__ast__InvalidStmt_to_bait__ast__Stmt(bait__ast__InvalidStmt x);
+bait__ast__ExprId bait__ast__Pool_add_expr(bait__ast__Pool* p, bait__ast__Expr e);
+bait__ast__StmtId bait__ast__Pool_add_stmt(bait__ast__Pool* p, bait__ast__Stmt s);
+bait__ast__Expr bait__ast__Pool_expr(bait__ast__Pool p, bait__ast__ExprId id);
+bait__ast__Stmt bait__ast__Pool_stmt(bait__ast__Pool p, bait__ast__StmtId id);
+void bait__ast__Pool_set_expr(bait__ast__Pool* p, bait__ast__ExprId id, bait__ast__Expr e);
+void bait__ast__Pool_set_stmt(bait__ast__Pool* p, bait__ast__StmtId id, bait__ast__Stmt s);
 bait__token__Pos bait__ast__Expr_pos(bait__ast__Expr e);
-bait__token__Pos bait__ast__Stmt_pos(bait__ast__Stmt s);
-string bait__ast__Expr_repr(bait__ast__Expr e);
+bait__token__Pos bait__ast__Stmt_pos(bait__ast__Stmt s, bait__ast__Pool* pool);
+string bait__ast__Expr_repr(bait__ast__Expr e, bait__ast__Pool* p);
 string bait__ast__Table_fun_decl_signature(bait__ast__Table t, bait__ast__FunDecl node);
 bait__ast__FunInfo* v_bait__ast__FunInfo_from_bait__ast__TypeInfo(bait__ast__TypeInfo x);
 string bait__ast__Table_fun_signature(bait__ast__Table t, Array_bait__ast__Type params, bait__ast__Type return_type);
@@ -802,7 +818,6 @@ bool bait__ast__Type_is_unsigned_int(bait__ast__Type t);
 string bait__ast__TypeSymbol_lookup_key(bait__ast__TypeSymbol sym);
 string bait__ast__TypeSymbol_full_name(bait__ast__TypeSymbol sym);
 bait__ast__StructField bait__ast__TypeSymbol_find_field(bait__ast__TypeSymbol sym, string name, bait__ast__Table t);
-bait__ast__Expr v_bait__ast__InvalidExpr_to_bait__ast__Expr(bait__ast__InvalidExpr x);
 bool bait__ast__TypeSymbol_has_method(bait__ast__TypeSymbol sym, string name);
 void bait__ast__Table_register_builtins(bait__ast__Table* t);
 void bait__ast__Table_register_num(bait__ast__Table* t, string name);
@@ -850,6 +865,7 @@ void bait__lexer__Lexer_advance_bin_number(bait__lexer__Lexer* l);
 void bait__lexer__Lexer_advance_oct_number(bait__lexer__Lexer* l);
 void bait__lexer__Lexer_advance_hex_number(bait__lexer__Lexer* l);
 Result_bait__ast__Expr_ bait__parser__Parser_expr(bait__parser__Parser* p, enum bait__token__Precedence precedence);
+bait__ast__Expr v_bait__ast__CallExpr_to_bait__ast__Expr(bait__ast__CallExpr x);
 bait__ast__Expr v_bait__ast__RangeExpr_to_bait__ast__Expr(bait__ast__RangeExpr x);
 bait__ast__Expr v_bait__ast__IndexExpr_to_bait__ast__Expr(bait__ast__IndexExpr x);
 bait__ast__Expr v_bait__ast__AsCast_to_bait__ast__Expr(bait__ast__AsCast x);
@@ -876,7 +892,6 @@ Result_bait__ast__Expr_ bait__parser__Parser_comptime_expr(bait__parser__Parser*
 bait__ast__Expr v_bait__ast__ComptimeVar_to_bait__ast__Expr(bait__ast__ComptimeVar x);
 Result_bait__ast__ComptimeVar_ bait__parser__Parser_comptime_var(bait__parser__Parser* p);
 Result_bait__ast__Expr_ bait__parser__Parser_dot_expr(bait__parser__Parser* p, bait__ast__Expr left);
-bait__ast__Expr v_bait__ast__CallExpr_to_bait__ast__Expr(bait__ast__CallExpr x);
 bait__ast__Expr v_bait__ast__SelectorExpr_to_bait__ast__Expr(bait__ast__SelectorExpr x);
 Result_bait__ast__EnumVal_ bait__parser__Parser_enum_val(bait__parser__Parser* p, bool has_name);
 Result_bait__ast__Expr_ bait__parser__Parser_hash_expr(bait__parser__Parser* p);
@@ -909,26 +924,28 @@ Result_bait__ast__ForInLoop_ bait__parser__Parser_for_in_loop(bait__parser__Pars
 bait__ast__Expr v_bait__ast__TmpVar_to_bait__ast__Expr(bait__ast__TmpVar x);
 Result_bait__ast__FunDecl_ bait__parser__Parser_fun_decl(bait__parser__Parser* p);
 Result_bait__ast__AnonFun_ bait__parser__Parser_anon_fun(bait__parser__Parser* p);
+bait__ast__Stmt v_bait__ast__FunDecl_to_bait__ast__Stmt(bait__ast__FunDecl x);
 Result_Array_bait__ast__Param_ bait__parser__Parser_fun_params(bait__parser__Parser* p);
 Result_bait__ast__CallExpr_ bait__parser__Parser_fun_call(bait__parser__Parser* p, enum bait__ast__Language lang);
 Result_bait__ast__CallExpr_ bait__parser__Parser_method_call(bait__parser__Parser* p, bait__ast__Expr left);
+Result_bait__ast__CallExpr_ bait__parser__Parser_expr_call(bait__parser__Parser* p, bait__ast__Expr callee);
 Result_Array_bait__ast__CallArg_ bait__parser__Parser_call_args(bait__parser__Parser* p);
 Result_bait__ast__OrBlock_ bait__parser__Parser_or_block(bait__parser__Parser* p);
 Result_bait__ast__IfMatch_ bait__parser__Parser_if_match(bait__parser__Parser* p, bool is_expr);
 Result_bait__ast__IfMatch_ bait__parser__Parser_match_as_if_expr(bait__parser__Parser* p, bool is_expr);
-bait__ast__InfixExpr bait__parser__Parser_cond_list_to_infix(bait__parser__Parser p, bait__ast__Expr left, Array_bait__ast__Expr right_conds, bait__token__Pos pos);
+bait__ast__InfixExpr bait__parser__Parser_cond_list_to_infix(bait__parser__Parser* p, bait__ast__Expr left, Array_bait__ast__Expr right_conds, bait__token__Pos pos);
 Array_bait__ast__Import bait__parser__Parser_add_builtin_imports(bait__parser__Parser p);
 Result_bait__ast__Import_ bait__parser__Parser_foreign_import(bait__parser__Parser* p, bait__token__Pos pos);
 Result_bait__ast__Import_ bait__parser__Parser_bait_import(bait__parser__Parser* p, bait__token__Pos pos);
 Result_Array_bait__ast__Import_ bait__parser__Parser_import_stmts(bait__parser__Parser* p);
-bait__parser__Parser bait__parser__new(bait__ast__Table* table, bait__context__SemanticContext* sema_ctx, bait__preference__Prefs pref);
+bait__parser__Parser bait__parser__new(bait__ast__Table* table, bait__ast__Pool* pool, bait__context__SemanticContext* sema_ctx, bait__preference__Prefs pref);
 bait__parser__Parser bait__parser__new_default();
 void bait__parser__Parser_init(bait__parser__Parser* p, string text, string path, string expected_pkg);
 bait__ast__File bait__parser__Parser_parse(bait__parser__Parser* p);
 Result_bait__ast__File_ bait__parser__Parser_parse_result(bait__parser__Parser* p);
 Result_string_ bait__parser__Parser_package_decl(bait__parser__Parser* p);
 Result_void_ bait__parser__Parser_parse_attributes(bait__parser__Parser* p);
-Result_Array_bait__ast__Stmt_ bait__parser__Parser_parse_block(bait__parser__Parser* p);
+Result_Array_bait__ast__StmtId_ bait__parser__Parser_parse_block(bait__parser__Parser* p);
 void bait__parser__Parser_skip(bait__parser__Parser* p, enum bait__token__Token tok);
 Result_void_ bait__parser__Parser_check(bait__parser__Parser* p, enum bait__token__Token expected);
 Result_string_ bait__parser__Parser_check_name(bait__parser__Parser* p);
@@ -949,7 +966,6 @@ Result_bait__ast__Stmt_ bait__parser__Parser_toplevel_stmt(bait__parser__Parser*
 bait__ast__Stmt v_bait__ast__ExprStmt_to_bait__ast__Stmt(bait__ast__ExprStmt x);
 bait__ast__Stmt v_bait__ast__ConstDecl_to_bait__ast__Stmt(bait__ast__ConstDecl x);
 bait__ast__Stmt v_bait__ast__EnumDecl_to_bait__ast__Stmt(bait__ast__EnumDecl x);
-bait__ast__Stmt v_bait__ast__FunDecl_to_bait__ast__Stmt(bait__ast__FunDecl x);
 bait__ast__Stmt v_bait__ast__InterfaceDecl_to_bait__ast__Stmt(bait__ast__InterfaceDecl x);
 bait__ast__Stmt v_bait__ast__StaticDecl_to_bait__ast__Stmt(bait__ast__StaticDecl x);
 bait__ast__Stmt v_bait__ast__StructDecl_to_bait__ast__Stmt(bait__ast__StructDecl x);
@@ -1017,6 +1033,7 @@ void bait__checker__Checker_generic_error(bait__checker__Checker* c, string msg)
 bait__ast__Type bait__checker__Checker_comptime_var(bait__checker__Checker* c, bait__ast__ComptimeVar node);
 bool bait__checker__Checker_comptime_if_condition(bait__checker__Checker* c, bait__ast__Expr node);
 bait__ast__Type bait__checker__Checker_expr(bait__checker__Checker* c, bait__ast__Expr* expr);
+bait__ast__Type bait__checker__Checker_expr_id(bait__checker__Checker* c, bait__ast__ExprId id);
 Result_bait__ast__Type_ bait__checker__Checker_non_void_expr(bait__checker__Checker* c, bait__ast__Expr* expr);
 bait__ast__Type bait__checker__Checker_array_init(bait__checker__Checker* c, bait__ast__ArrayInit* node);
 bait__ast__ArrayInfo* v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(bait__ast__TypeInfo x);
@@ -1032,21 +1049,23 @@ bait__ast__MapInfo* v_bait__ast__MapInfo_from_bait__ast__TypeInfo(bait__ast__Typ
 bait__ast__Type bait__checker__Checker_par_expr(bait__checker__Checker* c, bait__ast__ParExpr* node);
 bait__ast__Type bait__checker__Checker_prefix_expr(bait__checker__Checker* c, bait__ast__PrefixExpr* node);
 bait__ast__Type bait__checker__Checker_selector_expr(bait__checker__Checker* c, bait__ast__SelectorExpr* node);
-bait__ast__IndexExpr* v_bait__ast__IndexExpr_from_bait__ast__Expr(bait__ast__Expr x);
 bait__ast__Type bait__checker__Checker_string_literal(bait__checker__Checker c, bait__ast__StringLiteral node);
 bait__ast__Type bait__checker__Checker_string_inter_literal(bait__checker__Checker* c, bait__ast__StringInterLiteral* node);
 bait__ast__Type bait__checker__Checker_type_of(bait__checker__Checker* c, bait__ast__TypeOf* node);
 bait__ast__Type bait__checker__Checker_anon_fun(bait__checker__Checker* c, bait__ast__AnonFun* node);
+bait__ast__FunDecl* v_bait__ast__FunDecl_from_bait__ast__Stmt(bait__ast__Stmt x);
 void bait__checker__Checker_check_fun_value(bait__checker__Checker* c, string name, bait__context__ScopeObject obj, bait__token__Pos pos);
 void bait__checker__Checker_check_capture(bait__checker__Checker* c, string name, string pkg, bait__token__Pos pos);
 void bait__checker__Checker_fun_decl(bait__checker__Checker* c, bait__ast__FunDecl* node);
 void bait__checker__Checker_fun_instance(bait__checker__Checker* c, bait__ast__FunDecl* node);
+void bait__checker__Checker_add_default_return(bait__checker__Checker* c, bait__ast__FunDecl* node);
 void bait__checker__Checker_fun_params(bait__checker__Checker* c, Array_bait__ast__Param params);
 void bait__checker__Checker_testing_fun_checks(bait__checker__Checker* c, bait__ast__FunDecl node);
-void bait__checker__Checker_check_main_fun(bait__checker__Checker* c, Array_bait__ast__Stmt stmts);
+void bait__checker__Checker_check_main_fun(bait__checker__Checker* c, Array_bait__ast__StmtId stmts);
 bait__ast__Type bait__checker__Checker_call_expr(bait__checker__Checker* c, bait__ast__CallExpr* node);
 bait__context__ScopeObject bait__checker__Checker_callable_object(bait__checker__Checker c, bait__context__ScopeObject obj);
 bait__ast__Type bait__checker__Checker_fun_call(bait__checker__Checker* c, bait__ast__CallExpr* node);
+bait__ast__Type bait__checker__Checker_expr_call(bait__checker__Checker* c, bait__ast__CallExpr* node);
 bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, bait__ast__CallExpr* node);
 void bait__checker__Checker_set_conc_types(bait__checker__Checker* c, bait__ast__CallExpr* node, Array_string generic_names, string key);
 void bait__checker__Checker_call_args(bait__checker__Checker* c, bait__ast__CallExpr* node, i32 poffset, Array_string generic_names, Array_bait__ast__Param params);
@@ -1071,11 +1090,12 @@ void bait__checker__Checker_conflict_err(bait__checker__Checker* c, string path,
 string bait__checker__Checker_get_signature(bait__checker__Checker* c, bait__ast__Stmt s);
 bool bait__checker__is_redef(string name, bait__ast__Stmt stmt);
 void bait__checker__Checker_return_stmt(bait__checker__Checker* c, bait__ast__ReturnStmt* node);
-bait__ast__Type bait__checker__Checker_stmts_with_return(bait__checker__Checker* c, Array_bait__ast__Stmt* stmts, bait__ast__Type expected);
+bait__ast__Type bait__checker__Checker_stmts_with_return(bait__checker__Checker* c, Array_bait__ast__StmtId stmts, bait__ast__Type expected);
 bool bait__checker__Checker_stmt_returns(bait__checker__Checker c, bait__ast__Stmt stmt);
-bool bait__checker__has_toplevel_return(Array_bait__ast__Stmt stmts);
-bool bait__checker__is_noreturn(bait__ast__Stmt stmt);
-void bait__checker__Checker_stmts(bait__checker__Checker* c, Array_bait__ast__Stmt* stmts);
+bool bait__checker__Checker_has_toplevel_return(bait__checker__Checker c, Array_bait__ast__StmtId stmts);
+bool bait__checker__Checker_is_noreturn(bait__checker__Checker c, bait__ast__Stmt stmt);
+void bait__checker__Checker_stmts(bait__checker__Checker* c, Array_bait__ast__StmtId stmts);
+void bait__checker__Checker_stmt_id(bait__checker__Checker* c, bait__ast__StmtId id);
 void bait__checker__Checker_stmt(bait__checker__Checker* c, bait__ast__Stmt* stmt);
 void bait__checker__Checker_assert_stmt(bait__checker__Checker* c, bait__ast__AssertStmt* node);
 void bait__checker__Checker_block(bait__checker__Checker* c, bait__ast__Block* node);
@@ -1146,7 +1166,7 @@ void bait__gen__js__Gen_call_args(bait__gen__js__Gen* g, Array_bait__ast__CallAr
 void bait__gen__js__Gen_gen_array_method(bait__gen__js__Gen* g, string name, bait__ast__CallExpr node, bait__ast__TypeSymbol* sym);
 void bait__gen__js__Gen_if_match(bait__gen__js__Gen* g, bait__ast__IfMatch node);
 string bait__gen__js__Gen_match_ref_var(bait__gen__js__Gen g, bait__ast__IfMatch node);
-string bait__gen__js__gen(Array_bait__ast__File files, bait__ast__Table* table, bait__preference__Prefs pref);
+string bait__gen__js__gen(Array_bait__ast__File files, bait__ast__Table* table, bait__ast__Pool* pool, bait__preference__Prefs pref);
 void bait__gen__js__Gen_process_imports(bait__gen__js__Gen* g, Array_bait__ast__Import imports);
 string bait__gen__js__Gen_headers(bait__gen__js__Gen g);
 void bait__gen__js__Gen_tmp_var(bait__gen__js__Gen* g);
@@ -1165,7 +1185,7 @@ bait__ast__TypeSymbol* bait__gen__js__Gen_concrete_sym(bait__gen__js__Gen g, bai
 string bait__gen__js__js_name(string n);
 string bait__gen__js__js_esc(string n);
 bool bait__gen__js__is_reserved(string name);
-void bait__gen__js__Gen_stmts(bait__gen__js__Gen* g, Array_bait__ast__Stmt stmts);
+void bait__gen__js__Gen_stmts(bait__gen__js__Gen* g, Array_bait__ast__StmtId stmts);
 void bait__gen__js__Gen_stmt(bait__gen__js__Gen* g, bait__ast__Stmt stmt);
 void bait__gen__js__Gen_assign_stmt(bait__gen__js__Gen* g, bait__ast__AssignStmt node);
 void bait__gen__js__Gen_assign_right(bait__gen__js__Gen* g, bait__ast__AssignStmt node, bool copy);
@@ -1194,6 +1214,7 @@ string bait__gen__js__Gen_clone_code(bait__gen__js__Gen g, string val, bait__ast
 void bait__gen__js__Gen_clone_method(bait__gen__js__Gen* g, string jsname, Array_bait__ast__StructField fields);
 void bait__gen__js__Gen_ref_expr(bait__gen__js__Gen* g, bait__ast__Expr expr, bait__ast__Type pointee);
 void bait__gen__js__Gen_box_expr(bait__gen__js__Gen* g, bait__ast__Expr expr);
+bait__ast__IndexExpr* v_bait__ast__IndexExpr_from_bait__ast__Expr(bait__ast__Expr x);
 void bait__gen__js__Gen_write_deref(bait__gen__js__Gen* g, bait__ast__Type typ, i32 levels);
 void bait__gen__c__Gen_assert_stmt(bait__gen__c__Gen* g, bait__ast__AssertStmt node);
 void bait__gen__c__Gen_assert_infix(bait__gen__c__Gen* g, bait__ast__AssertStmt node);
@@ -1204,7 +1225,7 @@ string bait__gen__c__Gen_get_str_fun(bait__gen__c__Gen* g, bait__ast__Type typ);
 bool bait__gen__c__Gen_str_needs_indent(bait__gen__c__Gen g, bait__ast__Type typ);
 string bait__gen__c__Gen_indent_str(bait__gen__c__Gen g, bait__ast__Type typ, string val);
 void bait__gen__c__Gen_generate_str_fun(bait__gen__c__Gen* g, bait__ast__Type ptr_typ);
-string bait__gen__c__gen(Array_bait__ast__File files, bait__ast__Table* table, bait__preference__Prefs pref);
+string bait__gen__c__gen(Array_bait__ast__File files, bait__ast__Table* table, bait__ast__Pool* pool, bait__preference__Prefs pref);
 void bait__gen__c__Gen_process_imports(bait__gen__c__Gen* g, Array_bait__ast__Import imports);
 string bait__gen__c__Gen_headers(bait__gen__c__Gen g);
 void bait__gen__c__Gen_c_main(bait__gen__c__Gen* g);
@@ -1219,6 +1240,7 @@ string bait__gen__c__Gen_cut_before_any(bait__gen__c__Gen* g, string chars);
 string bait__gen__c__Gen_cut_back_to(bait__gen__c__Gen* g, i32 pos);
 void bait__gen__c__Gen_save_stmt_offset(bait__gen__c__Gen* g);
 string bait__gen__c__c_name(string n);
+bool bait__gen__c__needs_c_name_escape(string n);
 string bait__gen__c__c_esc(string n);
 bool bait__gen__c__is_fresh_value(bait__ast__Expr expr);
 void bait__gen__c__Gen_expr_value(bait__gen__c__Gen* g, bait__ast__Expr expr, bait__ast__Type typ, bait__ast__Type exp);
@@ -1271,6 +1293,7 @@ void bait__gen__c__Gen_expr_to_string(bait__gen__c__Gen* g, bait__ast__Expr expr
 void bait__gen__c__Gen_deref_expr(bait__gen__c__Gen* g, bait__ast__Expr expr, i32 count);
 void bait__gen__c__Gen_anon_fun(bait__gen__c__Gen* g, bait__ast__AnonFun node);
 void bait__gen__c__Gen_fun_decl(bait__gen__c__Gen* g, bait__ast__FunDecl node);
+string bait__gen__c__Gen_fun_decl_name(bait__gen__c__Gen g, bait__ast__FunDecl node);
 void bait__gen__c__Gen_fun_params(bait__gen__c__Gen* g, Array_bait__ast__Param params, bool is_method);
 void bait__gen__c__Gen_call_expr(bait__gen__c__Gen* g, bait__ast__CallExpr node);
 void bait__gen__c__Gen_call_expr_no_or(bait__gen__c__Gen* g, bait__ast__CallExpr node);
@@ -1287,7 +1310,7 @@ Array_bait__ast__StructField bait__gen__c__Gen_struct_fields(bait__gen__c__Gen* 
 Array_bait__ast__StructField bait__gen__c__Gen_sym_fields(bait__gen__c__Gen g, bait__ast__TypeSymbol* sym);
 bool bait__gen__c__Gen_is_c_struct(bait__gen__c__Gen g, bait__ast__TypeSymbol* sym);
 void bait__gen__c__Gen_if_match(bait__gen__c__Gen* g, bait__ast__IfMatch node);
-bait__ast__Type bait__gen__c__branch_type(bait__ast__IfBranch branch);
+bait__ast__Type bait__gen__c__Gen_branch_type(bait__gen__c__Gen g, bait__ast__IfBranch branch);
 bool bait__gen__c__is_reserved(string name);
 string bait__gen__c__Gen_result_name(bait__gen__c__Gen* g, bait__ast__Type value);
 string bait__gen__c__Gen_result_type(bait__gen__c__Gen* g, bait__ast__Type value);
@@ -1296,7 +1319,7 @@ void bait__gen__c__Gen_return_error(bait__gen__c__Gen* g, string msg);
 void bait__gen__c__Gen_return_result(bait__gen__c__Gen* g, bait__ast__ReturnStmt node);
 void bait__gen__c__Gen_return_value(bait__gen__c__Gen* g, bait__ast__ReturnStmt node, bait__ast__StructInit init);
 void bait__gen__c__Gen_or_block(bait__gen__c__Gen* g, bait__ast__CallExpr node);
-void bait__gen__c__Gen_stmts(bait__gen__c__Gen* g, Array_bait__ast__Stmt stmts);
+void bait__gen__c__Gen_stmts(bait__gen__c__Gen* g, Array_bait__ast__StmtId stmts);
 void bait__gen__c__Gen_stmt(bait__gen__c__Gen* g, bait__ast__Stmt stmt);
 void bait__gen__c__Gen_assign_stmt(bait__gen__c__Gen* g, bait__ast__AssignStmt node);
 void bait__gen__c__Gen_assign_right(bait__gen__c__Gen* g, bait__ast__AssignStmt node, bool copy);
@@ -1344,24 +1367,36 @@ void bait__gen__c__Gen_write_value_struct(bait__gen__c__Gen* g, bait__ast__Type 
 void bait__gen__c__Gen_type_def(bait__gen__c__Gen* g, bait__ast__TypeSymbol* sym);
 void bait__gen__c__Gen_write_enum_types(bait__gen__c__Gen* g, Array_bait__ast__File files);
 void bait__gen__c__Gen_write_enum(bait__gen__c__Gen* g, bait__ast__EnumDecl node);
-bait__ast__File* bait__transformer__Transformer_gen_test_main(bait__transformer__Transformer t);
+bait__ast__File* bait__transformer__Transformer_gen_test_main(bait__transformer__Transformer* t);
 void bait__transformer__Transformer_transform_files(bait__transformer__Transformer* t, Array_bait__ast__File* files);
-void bait__transformer__Transformer_stmts(bait__transformer__Transformer* t, Array_bait__ast__Stmt* stmts);
+void bait__transformer__Transformer_stmts(bait__transformer__Transformer* t, Array_bait__ast__StmtId stmts);
+void bait__transformer__Transformer_stmt_id(bait__transformer__Transformer* t, bait__ast__StmtId id);
 bait__ast__Stmt bait__transformer__Transformer_stmt(bait__transformer__Transformer* t, bait__ast__Stmt* stmt);
 bait__ast__Expr bait__transformer__Transformer_expr(bait__transformer__Transformer* t, bait__ast__Expr* expr);
+void bait__transformer__Transformer_expr_id(bait__transformer__Transformer* t, bait__ast__ExprId id);
+void bait__transformer__Transformer_exprs(bait__transformer__Transformer* t, Array_bait__ast__ExprId ids);
 bait__ast__Stmt bait__transformer__Transformer_assert_stmt(bait__transformer__Transformer* t, bait__ast__AssertStmt* node);
 bait__ast__Stmt bait__transformer__Transformer_assign_stmt(bait__transformer__Transformer* t, bait__ast__AssignStmt* node);
-bait__ast__Stmt bait__transformer__Transformer_const_decl(bait__transformer__Transformer t, bait__ast__ConstDecl node);
+bait__ast__Stmt bait__transformer__Transformer_split_math_assign(bait__transformer__Transformer* t, bait__ast__AssignStmt* node);
+void bait__transformer__Transformer_target_once(bait__transformer__Transformer* t, bait__ast__ExprId id, Array_bait__ast__StmtId* decls);
+bait__ast__ExprId bait__transformer__Transformer_container_once(bait__transformer__Transformer* t, bait__ast__ExprId id, bait__ast__Type typ, Array_bait__ast__StmtId* decls);
+bait__ast__ExprId bait__transformer__Transformer_bind_once(bait__transformer__Transformer* t, bait__ast__ExprId id, bait__ast__Type typ, Array_bait__ast__StmtId* decls);
+bait__ast__Stmt bait__transformer__Transformer_const_decl(bait__transformer__Transformer* t, bait__ast__ConstDecl node);
 bait__ast__Stmt v_bait__ast__Void_to_bait__ast__Stmt(bait__ast__Void x);
 void bait__transformer__Transformer_for_loop(bait__transformer__Transformer* t, bait__ast__ForLoop* node);
-void bait__transformer__Transformer_for_classic_loop(bait__transformer__Transformer* t, bait__ast__ForClassicLoop* node);
-bait__ast__ForInLoop bait__transformer__Transformer_for_in_loop(bait__transformer__Transformer* t, bait__ast__ForInLoop* node);
+bait__ast__Stmt bait__transformer__Transformer_for_classic_loop(bait__transformer__Transformer* t, bait__ast__ForClassicLoop* node);
+bait__ast__StmtId bait__transformer__Transformer_break_unless(bait__transformer__Transformer* t, bait__ast__ExprId cond);
+bait__ast__Stmt bait__transformer__Transformer_for_in_loop(bait__transformer__Transformer* t, bait__ast__ForInLoop* node);
 bait__ast__Stmt bait__transformer__Transformer_fun_decl(bait__transformer__Transformer* t, bait__ast__FunDecl* node);
 void bait__transformer__Transformer_if_match(bait__transformer__Transformer* t, bait__ast__IfMatch* node);
+void bait__transformer__Transformer_nest_else_if_with_stmts(bait__transformer__Transformer* t, bait__ast__IfMatch* node);
+void bait__transformer__Transformer_match_subject_once(bait__transformer__Transformer* t, bait__ast__IfMatch* node);
+bool bait__transformer__Transformer_is_pure(bait__transformer__Transformer t, bait__ast__Expr expr);
+Array_bait__ast__ExprId bait__transformer__Transformer_match_subject_ids(bait__transformer__Transformer t, bait__ast__ExprId id);
 void bait__transformer__Transformer_return_stmt(bait__transformer__Transformer* t, bait__ast__ReturnStmt* node);
 void bait__transformer__Transformer_call_expr(bait__transformer__Transformer* t, bait__ast__CallExpr* node);
 void bait__transformer__Transformer_struct_decl(bait__transformer__Transformer* t, bait__ast__StructDecl* node);
-bool bait__transformer__needs_stmts(bait__ast__Expr expr);
+bool bait__transformer__Transformer_needs_stmts(bait__transformer__Transformer t, bait__ast__Expr expr);
 bait__ast__CallExpr _clone_bait__ast__CallExpr(bait__ast__CallExpr o);
 bait__ast__CallExpr* v_bait__ast__CallExpr_from_bait__ast__Expr(bait__ast__Expr x);
 bait__ast__ArrayInit* v_bait__ast__ArrayInit_from_bait__ast__Expr(bait__ast__Expr x);
@@ -1369,12 +1404,15 @@ bait__ast__MapInit* v_bait__ast__MapInit_from_bait__ast__Expr(bait__ast__Expr x)
 bait__ast__ParExpr* v_bait__ast__ParExpr_from_bait__ast__Expr(bait__ast__Expr x);
 bait__ast__PrefixExpr* v_bait__ast__PrefixExpr_from_bait__ast__Expr(bait__ast__Expr x);
 bait__ast__StringInterLiteral* v_bait__ast__StringInterLiteral_from_bait__ast__Expr(bait__ast__Expr x);
-bool bait__transformer__any_needs_stmts(Array_bait__ast__Expr exprs);
+bool bait__transformer__Transformer_stmt_needs_stmts(bait__transformer__Transformer t, bait__ast__Stmt stmt);
+bait__ast__AssignStmt* v_bait__ast__AssignStmt_from_bait__ast__Stmt(bait__ast__Stmt x);
+bait__ast__ExprStmt* v_bait__ast__ExprStmt_from_bait__ast__Stmt(bait__ast__Stmt x);
+bool bait__transformer__Transformer_any_needs_stmts(bait__transformer__Transformer t, Array_bait__ast__ExprId exprs);
 void bait__transformer__Transformer_struct_init(bait__transformer__Transformer* t, bait__ast__StructInit* node);
-bait__ast__Expr bait__transformer__Transformer_index_expr(bait__transformer__Transformer t, bait__ast__IndexExpr node);
+bait__ast__Expr bait__transformer__Transformer_index_expr(bait__transformer__Transformer* t, bait__ast__IndexExpr node);
 bait__ast__RangeExpr* v_bait__ast__RangeExpr_from_bait__ast__Expr(bait__ast__Expr x);
 void bait__transformer__Transformer_infix_expr(bait__transformer__Transformer* t, bait__ast__InfixExpr* node);
-bait__ast__RangeExpr bait__transformer__Transformer_range_expr_on_left(bait__transformer__Transformer t, bait__ast__RangeExpr* node, bait__ast__Expr left);
+bait__ast__RangeExpr bait__transformer__Transformer_range_expr_on_left(bait__transformer__Transformer* t, bait__ast__RangeExpr node, bait__ast__ExprId left);
 u64 time__perf_now();
 void time__Stopwatch_start(time__Stopwatch* w);
 void time__Stopwatch_stop(time__Stopwatch* w);
@@ -1411,23 +1449,17 @@ string bait__util__tools__find_tool_source(string base);
 void bait_main();
 string bait__ast__BoolLiteral_str(bait__ast__BoolLiteral it);string bait__token__ComptimeVar_str(enum bait__token__ComptimeVar it);
 string bait__ast__Stmt_str(bait__ast__Stmt it);
-string bait__ast__AssertStmt_str(bait__ast__AssertStmt it);string bait__ast__AssignStmt_str(bait__ast__AssignStmt it);string bait__ast__Block_str(bait__ast__Block it);string bait__ast__ConstDecl_str(bait__ast__ConstDecl it);string bait__ast__EnumDecl_str(bait__ast__EnumDecl it);string bait__ast__ExprStmt_str(bait__ast__ExprStmt it);string bait__ast__ForLoop_str(bait__ast__ForLoop it);string bait__ast__ForClassicLoop_str(bait__ast__ForClassicLoop it);string bait__ast__ForInLoop_str(bait__ast__ForInLoop it);string bait__ast__FunDecl_str(bait__ast__FunDecl it);string bait__ast__StaticDecl_str(bait__ast__StaticDecl it);string bait__ast__InterfaceDecl_str(bait__ast__InterfaceDecl it);string bait__ast__ReturnStmt_str(bait__ast__ReturnStmt it);string bait__ast__StructDecl_str(bait__ast__StructDecl it);string bait__ast__TypeDecl_str(bait__ast__TypeDecl it);string bait__ast__LoopControlStmt_str(bait__ast__LoopControlStmt it);string bait__ast__IfMatch_str(bait__ast__IfMatch it);string bait__ast__Void_str(bait__ast__Void it);string bait__ast__InvalidStmt_str(bait__ast__InvalidStmt it);string bait__ast__Expr_str(bait__ast__Expr it);
+string bait__ast__AssertStmt_str(bait__ast__AssertStmt it);string bait__ast__AssignStmt_str(bait__ast__AssignStmt it);string bait__ast__Block_str(bait__ast__Block it);string bait__ast__ConstDecl_str(bait__ast__ConstDecl it);string bait__ast__EnumDecl_str(bait__ast__EnumDecl it);string bait__ast__ExprStmt_str(bait__ast__ExprStmt it);string bait__ast__ForLoop_str(bait__ast__ForLoop it);string bait__ast__ForClassicLoop_str(bait__ast__ForClassicLoop it);string bait__ast__ForInLoop_str(bait__ast__ForInLoop it);string bait__ast__FunDecl_str(bait__ast__FunDecl it);string bait__ast__StaticDecl_str(bait__ast__StaticDecl it);string bait__ast__InterfaceDecl_str(bait__ast__InterfaceDecl it);string bait__ast__ReturnStmt_str(bait__ast__ReturnStmt it);string bait__ast__StructDecl_str(bait__ast__StructDecl it);string bait__ast__TypeDecl_str(bait__ast__TypeDecl it);string bait__ast__LoopControlStmt_str(bait__ast__LoopControlStmt it);string bait__ast__IfMatch_str(bait__ast__IfMatch it);string bait__ast__Void_str(bait__ast__Void it);string bait__ast__InvalidStmt_str(bait__ast__InvalidStmt it);string bait__ast__ExprId_str(bait__ast__ExprId it);
 string bait__ast__Type_str(bait__ast__Type it);
-string Array_bait__ast__Stmt_str(Array_bait__ast__Stmt a);
+string Array_bait__ast__StmtId_str(Array_bait__ast__StmtId a);
 string Array_bait__ast__EnumField_str(Array_bait__ast__EnumField a);
+string bait__ast__StmtId_str(bait__ast__StmtId it);
 string bait__ast__Ident_str(bait__ast__Ident it);string Array_bait__ast__Param_str(Array_bait__ast__Param a);
 string Array_bait__ast__Attribute_str(Array_bait__ast__Attribute a);
 string Array_string_str(Array_string a);
-string Array_bait__ast__FunDecl_str(Array_bait__ast__FunDecl a);
 string Array_bait__ast__StructField_str(Array_bait__ast__StructField a);
 string Array_bait__ast__IfBranch_str(Array_bait__ast__IfBranch a);
-string bait__ast__AnonFun_str(bait__ast__AnonFun it);string bait__ast__ArrayInit_str(bait__ast__ArrayInit it);string bait__ast__AsCast_str(bait__ast__AsCast it);string bait__ast__BlankIdent_str(bait__ast__BlankIdent it);string bait__ast__CallExpr_str(bait__ast__CallExpr it);string bait__ast__CharLiteral_str(bait__ast__CharLiteral it);string bait__ast__ComptimeVar_str(bait__ast__ComptimeVar it);string bait__ast__EnumVal_str(bait__ast__EnumVal it);string bait__ast__FloatLiteral_str(bait__ast__FloatLiteral it);string bait__ast__HashExpr_str(bait__ast__HashExpr it);string bait__ast__IndexExpr_str(bait__ast__IndexExpr it);string bait__ast__InfixExpr_str(bait__ast__InfixExpr it);string bait__ast__IntegerLiteral_str(bait__ast__IntegerLiteral it);string bait__ast__MapInit_str(bait__ast__MapInit it);string bait__ast__ParExpr_str(bait__ast__ParExpr it);string bait__ast__PrefixExpr_str(bait__ast__PrefixExpr it);string bait__ast__RangeExpr_str(bait__ast__RangeExpr it);string bait__ast__SelectorExpr_str(bait__ast__SelectorExpr it);string bait__ast__StringLiteral_str(bait__ast__StringLiteral it);string bait__ast__StringInterLiteral_str(bait__ast__StringInterLiteral it);string bait__ast__StructInit_str(bait__ast__StructInit it);string bait__ast__TmpVar_str(bait__ast__TmpVar it);string bait__ast__TypeOf_str(bait__ast__TypeOf it);string bait__ast__InvalidExpr_str(bait__ast__InvalidExpr it);string bait__ast__EnumField_str(bait__ast__EnumField it);string bait__ast__Param_str(bait__ast__Param it);string bait__ast__Attribute_str(bait__ast__Attribute it);string bait__ast__StructField_str(bait__ast__StructField it);string bait__ast__IfBranch_str(bait__ast__IfBranch it);string Array_bait__ast__Expr_str(Array_bait__ast__Expr a);
-string Array_bait__ast__Type_str(Array_bait__ast__Type a);
-string map_string_Array_bait__ast__Type_str(map_string_Array_bait__ast__Type m);
-string Array_bait__ast__CallArg_str(Array_bait__ast__CallArg a);
-string bait__ast__OrBlock_str(bait__ast__OrBlock it);string Array_bait__ast__StructInitField_str(Array_bait__ast__StructInitField a);
-string bait__ast__CallArg_str(bait__ast__CallArg it);string bait__ast__OrKind_str(enum bait__ast__OrKind it);
-string bait__ast__StructInitField_str(bait__ast__StructInitField it);struct string {
+string bait__ast__EnumField_str(bait__ast__EnumField it);string bait__ast__Param_str(bait__ast__Param it);string bait__ast__Attribute_str(bait__ast__Attribute it);string bait__ast__StructField_str(bait__ast__StructField it);string bait__ast__IfBranch_str(bait__ast__IfBranch it);struct string {
 	u8* str;
 	i32 length;
 };
@@ -1478,12 +1510,12 @@ struct bait__ast__File {
 	Array_bait__errors__Message infos;
 	Array_bait__errors__Message warnings;
 	Array_bait__errors__Message errors;
-	Array_bait__ast__FunDecl generic_funs;
+	Array_bait__ast__StmtId generic_funs;
 	string path;
 	enum bait__ast__Language lang;
 	string pkg_name;
 	Array_bait__ast__Import imports;
-	Array_bait__ast__Stmt stmts;
+	Array_bait__ast__StmtId stmts;
 };
 struct bait__token__Pos {
 	i32 line;
@@ -1502,12 +1534,13 @@ struct bait__ast__FunDecl {
 	bait__ast__Type typ;
 	bool is_method;
 	bool noreturn;
-	Array_bait__ast__Stmt stmts;
+	Array_bait__ast__StmtId stmts;
 	Array_string generic_names;
 };
 struct bait__checker__Checker {
 	bait__preference__Prefs prefs;
 	bait__ast__Table* table;
+	bait__ast__Pool* pool;
 	bait__context__SemanticContext* sema_ctx;
 	bait__context__GenContext* gen_ctx;
 	Array_bait__ast__File files;
@@ -1570,6 +1603,7 @@ struct bait__parser__Parser {
 	bool is_for_init;
 	bool is_struct_possible;
 	bait__ast__Table* table;
+	bait__ast__Pool* pool;
 	bait__context__SemanticContext* sema_ctx;
 	bait__lexer__Lexer lexer;
 	Array_bait__errors__Message infos;
@@ -1592,10 +1626,15 @@ struct bait__context__GenContext {
 };
 struct bait__transformer__Transformer {
 	bait__preference__Prefs prefs;
+	bait__ast__Pool* pool;
 	bait__context__GenContext* gen_ctx;
 	string path;
 	string pkg;
-	Array_bait__ast__Stmt default_funs;
+	Array_bait__ast__StmtId default_funs;
+	i32 match_subjects;
+	i32 for_in_containers;
+	i32 for_loop_flags;
+	i32 target_vars;
 };
 struct bait__errors__Message {
 	enum bait__errors__Kind kind;
@@ -1619,24 +1658,24 @@ struct os__CmdRes {
 	string stderr;
 };
 struct bait__ast__AssertStmt {
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__token__Pos pos;
 };
 struct bait__ast__AssignStmt {
 	bait__ast__Type left_type;
 	bait__ast__Type right_type;
 	enum bait__token__Token op;
-	bait__ast__Expr left;
-	bait__ast__Expr right;
+	bait__ast__ExprId left;
+	bait__ast__ExprId right;
 	bait__token__Pos pos;
 };
 struct bait__ast__Block {
-	Array_bait__ast__Stmt stmts;
+	Array_bait__ast__StmtId stmts;
 	bait__token__Pos pos;
 };
 struct bait__ast__ConstDecl {
 	string name;
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__token__Pos pos;
 	enum bait__ast__Language lang;
 	bait__ast__Type typ;
@@ -1648,21 +1687,21 @@ struct bait__ast__EnumDecl {
 	bait__token__Pos pos;
 };
 struct bait__ast__ExprStmt {
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__ast__Type typ;
 };
 struct bait__ast__ForLoop {
 	string label;
-	bait__ast__Expr cond;
-	Array_bait__ast__Stmt stmts;
+	bait__ast__ExprId cond;
+	Array_bait__ast__StmtId stmts;
 	bait__token__Pos pos;
 };
 struct bait__ast__ForClassicLoop {
 	string label;
-	bait__ast__Stmt init;
-	bait__ast__Expr cond;
-	bait__ast__Stmt inc;
-	Array_bait__ast__Stmt stmts;
+	bait__ast__StmtId init;
+	bait__ast__ExprId cond;
+	bait__ast__StmtId inc;
+	Array_bait__ast__StmtId stmts;
 	bait__token__Pos pos;
 };
 struct bait__ast__Ident {
@@ -1678,28 +1717,28 @@ struct bait__ast__ForInLoop {
 	bait__ast__Type expr_type;
 	bait__ast__Type val_type;
 	string label;
-	bait__ast__Expr idxvar;
+	bait__ast__ExprId idxvar;
 	bait__ast__Ident valvar;
-	bait__ast__Expr expr;
-	Array_bait__ast__Stmt stmts;
+	bait__ast__ExprId expr;
+	Array_bait__ast__StmtId stmts;
 	bait__token__Pos pos;
 };
 struct bait__ast__StaticDecl {
 	bait__ast__Type typ;
 	string name;
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__token__Pos pos;
 };
 struct bait__ast__InterfaceDecl {
 	enum bait__ast__Language lang;
 	string name;
 	bait__ast__Type typ;
-	Array_bait__ast__FunDecl methods;
+	Array_bait__ast__StmtId methods;
 	Array_bait__ast__StructField fields;
 	bait__token__Pos pos;
 };
 struct bait__ast__ReturnStmt {
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__ast__Type typ;
 	bait__token__Pos pos;
 };
@@ -1731,6 +1770,9 @@ struct bait__ast__IfMatch {
 	bool is_match;
 	bool has_else;
 	Array_bait__ast__IfBranch branches;
+	bait__ast__Type subject_type;
+	bait__ast__ExprId subject;
+	string subject_var;
 	bait__token__Pos pos;
 };
 struct bait__ast__Void {
@@ -1739,22 +1781,22 @@ struct bait__ast__InvalidStmt {
 	bait__token__Pos pos;
 };
 struct bait__ast__AnonFun {
-	bait__ast__FunDecl decl;
+	bait__ast__StmtId decl;
 	bait__ast__Type typ;
 	bait__token__Pos pos;
 };
 struct bait__ast__ArrayInit {
 	bait__ast__Type typ;
 	bait__ast__Type elem_type;
-	Array_bait__ast__Expr exprs;
+	Array_bait__ast__ExprId exprs;
 	Array_bait__ast__Type expr_types;
-	bait__ast__Expr length_expr;
-	bait__ast__Expr cap_expr;
+	bait__ast__ExprId length_expr;
+	bait__ast__ExprId cap_expr;
 	bait__token__Pos pos;
 };
 struct bait__ast__AsCast {
 	bait__ast__Type expr_type;
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__ast__Type target;
 	bait__token__Pos pos;
 };
@@ -1767,7 +1809,7 @@ struct bait__ast__BoolLiteral {
 };
 struct bait__ast__OrBlock {
 	enum bait__ast__OrKind kind;
-	Array_bait__ast__Stmt stmts;
+	Array_bait__ast__StmtId stmts;
 	string uid;
 };
 struct bait__ast__CallExpr {
@@ -1777,7 +1819,7 @@ struct bait__ast__CallExpr {
 	bait__ast__Type return_type;
 	bait__ast__Type left_type;
 	bait__ast__Type elem_type;
-	bait__ast__Expr left;
+	bait__ast__ExprId left;
 	Array_bait__ast__Type concrete_types;
 	map_string_Array_bait__ast__Type inst_types;
 	bool is_field;
@@ -1813,16 +1855,17 @@ struct bait__ast__HashExpr {
 struct bait__ast__IndexExpr {
 	bool is_selector;
 	bait__ast__Type left_type;
-	bait__ast__Expr left;
-	bait__ast__Expr index;
+	bait__ast__Type index_type;
+	bait__ast__ExprId left;
+	bait__ast__ExprId index;
 	bait__token__Pos pos;
 };
 struct bait__ast__InfixExpr {
 	bait__ast__Type left_type;
 	bait__ast__Type right_type;
 	enum bait__token__Token op;
-	bait__ast__Expr right;
-	bait__ast__Expr left;
+	bait__ast__ExprId right;
+	bait__ast__ExprId left;
 	bool is_match;
 	bait__token__Pos pos;
 };
@@ -1835,29 +1878,29 @@ struct bait__ast__MapInit {
 	bait__ast__Type typ;
 	bait__ast__Type key_type;
 	bait__ast__Type val_type;
-	Array_bait__ast__Expr keys;
-	Array_bait__ast__Expr vals;
+	Array_bait__ast__ExprId keys;
+	Array_bait__ast__ExprId vals;
 	Array_bait__ast__Type val_types;
 	bait__token__Pos pos;
 };
 struct bait__ast__ParExpr {
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__token__Pos pos;
 };
 struct bait__ast__PrefixExpr {
 	bait__ast__Type typ;
 	enum bait__token__Token op;
-	bait__ast__Expr right;
+	bait__ast__ExprId right;
 	bait__token__Pos pos;
 };
 struct bait__ast__RangeExpr {
-	bait__ast__Expr low;
-	bait__ast__Expr high;
+	bait__ast__ExprId low;
+	bait__ast__ExprId high;
 	bait__token__Pos pos;
 };
 struct bait__ast__SelectorExpr {
 	bait__ast__Type expr_type;
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	string field_name;
 	bait__token__Pos pos;
 };
@@ -1868,7 +1911,7 @@ struct bait__ast__StringLiteral {
 };
 struct bait__ast__StringInterLiteral {
 	Array_string vals;
-	Array_bait__ast__Expr exprs;
+	Array_bait__ast__ExprId exprs;
 	Array_bait__ast__Type expr_types;
 	bait__token__Pos pos;
 };
@@ -1883,14 +1926,14 @@ struct bait__ast__TmpVar {
 };
 struct bait__ast__TypeOf {
 	bait__ast__Type typ;
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__token__Pos pos;
 };
 struct bait__ast__InvalidExpr {
 	bait__token__Pos pos;
 };
 struct bait__ast__EnumField {
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	string name;
 	bait__token__Pos pos;
 };
@@ -1905,10 +1948,14 @@ struct bait__ast__Attribute {
 	string value;
 	bait__token__Pos pos;
 };
+struct bait__ast__Pool {
+	Array_bait__ast__Expr exprs;
+	Array_bait__ast__Stmt stmts;
+};
 struct bait__ast__StructField {
 	string name;
 	bait__ast__Type typ;
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__ast__Type expr_type;
 	bait__token__Pos pos;
 	bool is_mut;
@@ -1919,18 +1966,18 @@ struct bait__ast__StructField {
 struct bait__ast__CallArg {
 	bait__ast__Type typ;
 	bait__ast__Type exp_type;
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bool is_mut;
 	bool is_ref_param;
 };
 struct bait__ast__IfBranch {
-	bait__ast__Expr cond;
-	Array_bait__ast__Stmt stmts;
+	bait__ast__ExprId cond;
+	Array_bait__ast__StmtId stmts;
 	bait__token__Pos pos;
 };
 struct bait__ast__StructInitField {
 	string name;
-	bait__ast__Expr expr;
+	bait__ast__ExprId expr;
 	bait__ast__Type typ;
 	bait__token__Pos pos;
 };
@@ -2014,6 +2061,7 @@ struct bait__parser__FFIRes {
 struct bait__gen__js__Gen {
 	bait__preference__Prefs pref;
 	bait__ast__Table* table;
+	bait__ast__Pool* pool;
 	string path;
 	string pkg;
 	strings__Builder type_defs_out;
@@ -2043,6 +2091,7 @@ struct bait__gen__js__Gen {
 struct bait__gen__c__Gen {
 	bait__preference__Prefs pref;
 	bait__ast__Table* table;
+	bait__ast__Pool* pool;
 	string path;
 	string pkg;
 	strings__Builder main_inits_out;
@@ -2241,10 +2290,10 @@ struct Result_string_ {
 	string msg;
 	string data;
 };
-struct Result_Array_bait__ast__Stmt_ {
+struct Result_Array_bait__ast__StmtId_ {
 	bool is_error;
 	string msg;
-	Array_bait__ast__Stmt data;
+	Array_bait__ast__StmtId data;
 };
 struct Result_bait__ast__Language_ {
 	bool is_error;
@@ -2366,10 +2415,12 @@ static const u64 builtin__MIN_U64 = (u64)(0ULL);
 static const u64 builtin__MAX_U64 = (u64)(18446744073709551615ULL);
 #define os__PATH_SEP from_c_string("/")
 #define bait__ast__NO_ATTR (bait__ast__Attribute){.name = {0}, .value = {0}, .pos = {0}}
+#define bait__ast__NO_EXPR (bait__ast__ExprId)(0)
+#define bait__ast__NO_STMT (bait__ast__StmtId)(0)
 static const i32 bait__ast__USER_TYPES_SPACE = 18;
 #define bait__context__UNKNOWN_OBJECT (bait__context__ScopeObject){.kind = bait__context__ObjectKind__unknown, .typ = 0, .smartcast_from = 0, .is_pub = 0, .is_mut = 0, .pkg = {0}, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}}
 #define bait__util__VERSION from_c_string("0.0.10")
-#define bait__util__FULL_VERSION interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), bait__util__VERSION, from_c_string(" "), from_c_string("06dee06"), from_c_string(""), }))
+#define bait__util__FULL_VERSION interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), bait__util__VERSION, from_c_string(" "), from_c_string("6b9fa90"), from_c_string(""), }))
 #define bait__util__tools__VERBOSE Array_contains_string(os__ARGS, from_c_string("--verbose")) || Array_contains_string(os__ARGS, from_c_string("-v"))
 bool Array_bait__ast__Type_eq(Array_bait__ast__Type a, Array_bait__ast__Type b) {
 	if (a.length != b.length) {
@@ -2383,18 +2434,30 @@ bool Array_bait__ast__Type_eq(Array_bait__ast__Type a, Array_bait__ast__Type b) 
 	return true;
 }
 
+bait__ast__Expr v_bait__ast__InvalidExpr_to_bait__ast__Expr(bait__ast__InvalidExpr x) {
+	bait__ast__InvalidExpr* ptr = malloc(sizeof(bait__ast__InvalidExpr));
+	memcpy(ptr, &x, sizeof(bait__ast__InvalidExpr));
+	return (bait__ast__Expr){ .v_bait__ast__InvalidExpr = ptr, .typ = 191 };
+}
+
+bait__ast__Stmt v_bait__ast__InvalidStmt_to_bait__ast__Stmt(bait__ast__InvalidStmt x) {
+	bait__ast__InvalidStmt* ptr = malloc(sizeof(bait__ast__InvalidStmt));
+	memcpy(ptr, &x, sizeof(bait__ast__InvalidStmt));
+	return (bait__ast__Stmt){ .v_bait__ast__InvalidStmt = ptr, .typ = 164 };
+}
+
 bait__ast__FunInfo* v_bait__ast__FunInfo_from_bait__ast__TypeInfo(bait__ast__TypeInfo x) {
-	if (__builtin_expect(x.typ != 224, 0)) {
+	if (__builtin_expect(x.typ != 229, 0)) {
 		const char* got = "uninitialized";
 		switch (x.typ) {
-		case 234: got = "bait.ast.ArrayInfo"; break;
-		case 236: got = "bait.ast.EnumInfo"; break;
-		case 224: got = "bait.ast.FunInfo"; break;
-		case 232: got = "bait.ast.GenericInst"; break;
-		case 235: got = "bait.ast.MapInfo"; break;
-		case 233: got = "bait.ast.StructInfo"; break;
-		case 225: got = "bait.ast.SumTypeInfo"; break;
-		case 237: got = "bait.ast.EmptyInfo"; break;
+		case 239: got = "bait.ast.ArrayInfo"; break;
+		case 241: got = "bait.ast.EnumInfo"; break;
+		case 229: got = "bait.ast.FunInfo"; break;
+		case 237: got = "bait.ast.GenericInst"; break;
+		case 240: got = "bait.ast.MapInfo"; break;
+		case 238: got = "bait.ast.StructInfo"; break;
+		case 230: got = "bait.ast.SumTypeInfo"; break;
+		case 242: got = "bait.ast.EmptyInfo"; break;
 		default: break;
 		}
 		char buf[512];
@@ -2405,17 +2468,17 @@ bait__ast__FunInfo* v_bait__ast__FunInfo_from_bait__ast__TypeInfo(bait__ast__Typ
 }
 
 bait__ast__SumTypeInfo* v_bait__ast__SumTypeInfo_from_bait__ast__TypeInfo(bait__ast__TypeInfo x) {
-	if (__builtin_expect(x.typ != 225, 0)) {
+	if (__builtin_expect(x.typ != 230, 0)) {
 		const char* got = "uninitialized";
 		switch (x.typ) {
-		case 234: got = "bait.ast.ArrayInfo"; break;
-		case 236: got = "bait.ast.EnumInfo"; break;
-		case 224: got = "bait.ast.FunInfo"; break;
-		case 232: got = "bait.ast.GenericInst"; break;
-		case 235: got = "bait.ast.MapInfo"; break;
-		case 233: got = "bait.ast.StructInfo"; break;
-		case 225: got = "bait.ast.SumTypeInfo"; break;
-		case 237: got = "bait.ast.EmptyInfo"; break;
+		case 239: got = "bait.ast.ArrayInfo"; break;
+		case 241: got = "bait.ast.EnumInfo"; break;
+		case 229: got = "bait.ast.FunInfo"; break;
+		case 237: got = "bait.ast.GenericInst"; break;
+		case 240: got = "bait.ast.MapInfo"; break;
+		case 238: got = "bait.ast.StructInfo"; break;
+		case 230: got = "bait.ast.SumTypeInfo"; break;
+		case 242: got = "bait.ast.EmptyInfo"; break;
 		default: break;
 		}
 		char buf[512];
@@ -2428,21 +2491,21 @@ bait__ast__SumTypeInfo* v_bait__ast__SumTypeInfo_from_bait__ast__TypeInfo(bait__
 bait__ast__TypeInfo v_bait__ast__GenericInst_to_bait__ast__TypeInfo(bait__ast__GenericInst x) {
 	bait__ast__GenericInst* ptr = malloc(sizeof(bait__ast__GenericInst));
 	memcpy(ptr, &x, sizeof(bait__ast__GenericInst));
-	return (bait__ast__TypeInfo){ .v_bait__ast__GenericInst = ptr, .typ = 232 };
+	return (bait__ast__TypeInfo){ .v_bait__ast__GenericInst = ptr, .typ = 237 };
 }
 
 bait__ast__StructInfo* v_bait__ast__StructInfo_from_bait__ast__TypeInfo(bait__ast__TypeInfo x) {
-	if (__builtin_expect(x.typ != 233, 0)) {
+	if (__builtin_expect(x.typ != 238, 0)) {
 		const char* got = "uninitialized";
 		switch (x.typ) {
-		case 234: got = "bait.ast.ArrayInfo"; break;
-		case 236: got = "bait.ast.EnumInfo"; break;
-		case 224: got = "bait.ast.FunInfo"; break;
-		case 232: got = "bait.ast.GenericInst"; break;
-		case 235: got = "bait.ast.MapInfo"; break;
-		case 233: got = "bait.ast.StructInfo"; break;
-		case 225: got = "bait.ast.SumTypeInfo"; break;
-		case 237: got = "bait.ast.EmptyInfo"; break;
+		case 239: got = "bait.ast.ArrayInfo"; break;
+		case 241: got = "bait.ast.EnumInfo"; break;
+		case 229: got = "bait.ast.FunInfo"; break;
+		case 237: got = "bait.ast.GenericInst"; break;
+		case 240: got = "bait.ast.MapInfo"; break;
+		case 238: got = "bait.ast.StructInfo"; break;
+		case 230: got = "bait.ast.SumTypeInfo"; break;
+		case 242: got = "bait.ast.EmptyInfo"; break;
 		default: break;
 		}
 		char buf[512];
@@ -2453,17 +2516,17 @@ bait__ast__StructInfo* v_bait__ast__StructInfo_from_bait__ast__TypeInfo(bait__as
 }
 
 bait__ast__GenericInst* v_bait__ast__GenericInst_from_bait__ast__TypeInfo(bait__ast__TypeInfo x) {
-	if (__builtin_expect(x.typ != 232, 0)) {
+	if (__builtin_expect(x.typ != 237, 0)) {
 		const char* got = "uninitialized";
 		switch (x.typ) {
-		case 234: got = "bait.ast.ArrayInfo"; break;
-		case 236: got = "bait.ast.EnumInfo"; break;
-		case 224: got = "bait.ast.FunInfo"; break;
-		case 232: got = "bait.ast.GenericInst"; break;
-		case 235: got = "bait.ast.MapInfo"; break;
-		case 233: got = "bait.ast.StructInfo"; break;
-		case 225: got = "bait.ast.SumTypeInfo"; break;
-		case 237: got = "bait.ast.EmptyInfo"; break;
+		case 239: got = "bait.ast.ArrayInfo"; break;
+		case 241: got = "bait.ast.EnumInfo"; break;
+		case 229: got = "bait.ast.FunInfo"; break;
+		case 237: got = "bait.ast.GenericInst"; break;
+		case 240: got = "bait.ast.MapInfo"; break;
+		case 238: got = "bait.ast.StructInfo"; break;
+		case 230: got = "bait.ast.SumTypeInfo"; break;
+		case 242: got = "bait.ast.EmptyInfo"; break;
 		default: break;
 		}
 		char buf[512];
@@ -2476,37 +2539,37 @@ bait__ast__GenericInst* v_bait__ast__GenericInst_from_bait__ast__TypeInfo(bait__
 bait__ast__TypeInfo v_bait__ast__ArrayInfo_to_bait__ast__TypeInfo(bait__ast__ArrayInfo x) {
 	bait__ast__ArrayInfo* ptr = malloc(sizeof(bait__ast__ArrayInfo));
 	memcpy(ptr, &x, sizeof(bait__ast__ArrayInfo));
-	return (bait__ast__TypeInfo){ .v_bait__ast__ArrayInfo = ptr, .typ = 234 };
+	return (bait__ast__TypeInfo){ .v_bait__ast__ArrayInfo = ptr, .typ = 239 };
 }
 
 bait__ast__TypeInfo v_bait__ast__MapInfo_to_bait__ast__TypeInfo(bait__ast__MapInfo x) {
 	bait__ast__MapInfo* ptr = malloc(sizeof(bait__ast__MapInfo));
 	memcpy(ptr, &x, sizeof(bait__ast__MapInfo));
-	return (bait__ast__TypeInfo){ .v_bait__ast__MapInfo = ptr, .typ = 235 };
+	return (bait__ast__TypeInfo){ .v_bait__ast__MapInfo = ptr, .typ = 240 };
 }
 
 bait__ast__TypeInfo v_bait__ast__FunInfo_to_bait__ast__TypeInfo(bait__ast__FunInfo x) {
 	bait__ast__FunInfo* ptr = malloc(sizeof(bait__ast__FunInfo));
 	memcpy(ptr, &x, sizeof(bait__ast__FunInfo));
-	return (bait__ast__TypeInfo){ .v_bait__ast__FunInfo = ptr, .typ = 224 };
+	return (bait__ast__TypeInfo){ .v_bait__ast__FunInfo = ptr, .typ = 229 };
 }
 
 bait__ast__TypeInfo v_bait__ast__EmptyInfo_to_bait__ast__TypeInfo(bait__ast__EmptyInfo x) {
 	bait__ast__EmptyInfo* ptr = malloc(sizeof(bait__ast__EmptyInfo));
 	memcpy(ptr, &x, sizeof(bait__ast__EmptyInfo));
-	return (bait__ast__TypeInfo){ .v_bait__ast__EmptyInfo = ptr, .typ = 237 };
-}
-
-bait__ast__Expr v_bait__ast__InvalidExpr_to_bait__ast__Expr(bait__ast__InvalidExpr x) {
-	bait__ast__InvalidExpr* ptr = malloc(sizeof(bait__ast__InvalidExpr));
-	memcpy(ptr, &x, sizeof(bait__ast__InvalidExpr));
-	return (bait__ast__Expr){ .v_bait__ast__InvalidExpr = ptr, .typ = 191 };
+	return (bait__ast__TypeInfo){ .v_bait__ast__EmptyInfo = ptr, .typ = 242 };
 }
 
 bait__ast__Expr v_bait__ast__Void_to_bait__ast__Expr(bait__ast__Void x) {
 	bait__ast__Void* ptr = malloc(sizeof(bait__ast__Void));
 	memcpy(ptr, &x, sizeof(bait__ast__Void));
 	return (bait__ast__Expr){ .v_bait__ast__Void = ptr, .typ = 163 };
+}
+
+bait__ast__Expr v_bait__ast__CallExpr_to_bait__ast__Expr(bait__ast__CallExpr x) {
+	bait__ast__CallExpr* ptr = malloc(sizeof(bait__ast__CallExpr));
+	memcpy(ptr, &x, sizeof(bait__ast__CallExpr));
+	return (bait__ast__Expr){ .v_bait__ast__CallExpr = ptr, .typ = 171 };
 }
 
 bait__ast__Expr v_bait__ast__RangeExpr_to_bait__ast__Expr(bait__ast__RangeExpr x) {
@@ -2609,12 +2672,6 @@ bait__ast__Expr v_bait__ast__ComptimeVar_to_bait__ast__Expr(bait__ast__ComptimeV
 	bait__ast__ComptimeVar* ptr = malloc(sizeof(bait__ast__ComptimeVar));
 	memcpy(ptr, &x, sizeof(bait__ast__ComptimeVar));
 	return (bait__ast__Expr){ .v_bait__ast__ComptimeVar = ptr, .typ = 173 };
-}
-
-bait__ast__Expr v_bait__ast__CallExpr_to_bait__ast__Expr(bait__ast__CallExpr x) {
-	bait__ast__CallExpr* ptr = malloc(sizeof(bait__ast__CallExpr));
-	memcpy(ptr, &x, sizeof(bait__ast__CallExpr));
-	return (bait__ast__Expr){ .v_bait__ast__CallExpr = ptr, .typ = 171 };
 }
 
 bait__ast__Expr v_bait__ast__SelectorExpr_to_bait__ast__Expr(bait__ast__SelectorExpr x) {
@@ -2730,6 +2787,12 @@ bait__ast__Expr v_bait__ast__TmpVar_to_bait__ast__Expr(bait__ast__TmpVar x) {
 	return (bait__ast__Expr){ .v_bait__ast__TmpVar = ptr, .typ = 189 };
 }
 
+bait__ast__Stmt v_bait__ast__FunDecl_to_bait__ast__Stmt(bait__ast__FunDecl x) {
+	bait__ast__FunDecl* ptr = malloc(sizeof(bait__ast__FunDecl));
+	memcpy(ptr, &x, sizeof(bait__ast__FunDecl));
+	return (bait__ast__Stmt){ .v_bait__ast__FunDecl = ptr, .typ = 155 };
+}
+
 bait__ast__Stmt v_bait__ast__ExprStmt_to_bait__ast__Stmt(bait__ast__ExprStmt x) {
 	bait__ast__ExprStmt* ptr = malloc(sizeof(bait__ast__ExprStmt));
 	memcpy(ptr, &x, sizeof(bait__ast__ExprStmt));
@@ -2746,12 +2809,6 @@ bait__ast__Stmt v_bait__ast__EnumDecl_to_bait__ast__Stmt(bait__ast__EnumDecl x) 
 	bait__ast__EnumDecl* ptr = malloc(sizeof(bait__ast__EnumDecl));
 	memcpy(ptr, &x, sizeof(bait__ast__EnumDecl));
 	return (bait__ast__Stmt){ .v_bait__ast__EnumDecl = ptr, .typ = 150 };
-}
-
-bait__ast__Stmt v_bait__ast__FunDecl_to_bait__ast__Stmt(bait__ast__FunDecl x) {
-	bait__ast__FunDecl* ptr = malloc(sizeof(bait__ast__FunDecl));
-	memcpy(ptr, &x, sizeof(bait__ast__FunDecl));
-	return (bait__ast__Stmt){ .v_bait__ast__FunDecl = ptr, .typ = 155 };
 }
 
 bait__ast__Stmt v_bait__ast__InterfaceDecl_to_bait__ast__Stmt(bait__ast__InterfaceDecl x) {
@@ -2811,19 +2868,19 @@ bait__ast__Stmt v_bait__ast__ReturnStmt_to_bait__ast__Stmt(bait__ast__ReturnStmt
 bait__ast__TypeInfo v_bait__ast__EnumInfo_to_bait__ast__TypeInfo(bait__ast__EnumInfo x) {
 	bait__ast__EnumInfo* ptr = malloc(sizeof(bait__ast__EnumInfo));
 	memcpy(ptr, &x, sizeof(bait__ast__EnumInfo));
-	return (bait__ast__TypeInfo){ .v_bait__ast__EnumInfo = ptr, .typ = 236 };
+	return (bait__ast__TypeInfo){ .v_bait__ast__EnumInfo = ptr, .typ = 241 };
 }
 
 bait__ast__TypeInfo v_bait__ast__StructInfo_to_bait__ast__TypeInfo(bait__ast__StructInfo x) {
 	bait__ast__StructInfo* ptr = malloc(sizeof(bait__ast__StructInfo));
 	memcpy(ptr, &x, sizeof(bait__ast__StructInfo));
-	return (bait__ast__TypeInfo){ .v_bait__ast__StructInfo = ptr, .typ = 233 };
+	return (bait__ast__TypeInfo){ .v_bait__ast__StructInfo = ptr, .typ = 238 };
 }
 
 bait__ast__TypeInfo v_bait__ast__SumTypeInfo_to_bait__ast__TypeInfo(bait__ast__SumTypeInfo x) {
 	bait__ast__SumTypeInfo* ptr = malloc(sizeof(bait__ast__SumTypeInfo));
 	memcpy(ptr, &x, sizeof(bait__ast__SumTypeInfo));
-	return (bait__ast__TypeInfo){ .v_bait__ast__SumTypeInfo = ptr, .typ = 225 };
+	return (bait__ast__TypeInfo){ .v_bait__ast__SumTypeInfo = ptr, .typ = 230 };
 }
 
 bait__ast__Ident* v_bait__ast__Ident_from_bait__ast__Expr(bait__ast__Expr x) {
@@ -2909,17 +2966,17 @@ bait__ast__SelectorExpr* v_bait__ast__SelectorExpr_from_bait__ast__Expr(bait__as
 }
 
 bait__ast__ArrayInfo* v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(bait__ast__TypeInfo x) {
-	if (__builtin_expect(x.typ != 234, 0)) {
+	if (__builtin_expect(x.typ != 239, 0)) {
 		const char* got = "uninitialized";
 		switch (x.typ) {
-		case 234: got = "bait.ast.ArrayInfo"; break;
-		case 236: got = "bait.ast.EnumInfo"; break;
-		case 224: got = "bait.ast.FunInfo"; break;
-		case 232: got = "bait.ast.GenericInst"; break;
-		case 235: got = "bait.ast.MapInfo"; break;
-		case 233: got = "bait.ast.StructInfo"; break;
-		case 225: got = "bait.ast.SumTypeInfo"; break;
-		case 237: got = "bait.ast.EmptyInfo"; break;
+		case 239: got = "bait.ast.ArrayInfo"; break;
+		case 241: got = "bait.ast.EnumInfo"; break;
+		case 229: got = "bait.ast.FunInfo"; break;
+		case 237: got = "bait.ast.GenericInst"; break;
+		case 240: got = "bait.ast.MapInfo"; break;
+		case 238: got = "bait.ast.StructInfo"; break;
+		case 230: got = "bait.ast.SumTypeInfo"; break;
+		case 242: got = "bait.ast.EmptyInfo"; break;
 		default: break;
 		}
 		char buf[512];
@@ -2930,17 +2987,17 @@ bait__ast__ArrayInfo* v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(bait__ast_
 }
 
 bait__ast__EnumInfo* v_bait__ast__EnumInfo_from_bait__ast__TypeInfo(bait__ast__TypeInfo x) {
-	if (__builtin_expect(x.typ != 236, 0)) {
+	if (__builtin_expect(x.typ != 241, 0)) {
 		const char* got = "uninitialized";
 		switch (x.typ) {
-		case 234: got = "bait.ast.ArrayInfo"; break;
-		case 236: got = "bait.ast.EnumInfo"; break;
-		case 224: got = "bait.ast.FunInfo"; break;
-		case 232: got = "bait.ast.GenericInst"; break;
-		case 235: got = "bait.ast.MapInfo"; break;
-		case 233: got = "bait.ast.StructInfo"; break;
-		case 225: got = "bait.ast.SumTypeInfo"; break;
-		case 237: got = "bait.ast.EmptyInfo"; break;
+		case 239: got = "bait.ast.ArrayInfo"; break;
+		case 241: got = "bait.ast.EnumInfo"; break;
+		case 229: got = "bait.ast.FunInfo"; break;
+		case 237: got = "bait.ast.GenericInst"; break;
+		case 240: got = "bait.ast.MapInfo"; break;
+		case 238: got = "bait.ast.StructInfo"; break;
+		case 230: got = "bait.ast.SumTypeInfo"; break;
+		case 242: got = "bait.ast.EmptyInfo"; break;
 		default: break;
 		}
 		char buf[512];
@@ -2951,17 +3008,17 @@ bait__ast__EnumInfo* v_bait__ast__EnumInfo_from_bait__ast__TypeInfo(bait__ast__T
 }
 
 bait__ast__MapInfo* v_bait__ast__MapInfo_from_bait__ast__TypeInfo(bait__ast__TypeInfo x) {
-	if (__builtin_expect(x.typ != 235, 0)) {
+	if (__builtin_expect(x.typ != 240, 0)) {
 		const char* got = "uninitialized";
 		switch (x.typ) {
-		case 234: got = "bait.ast.ArrayInfo"; break;
-		case 236: got = "bait.ast.EnumInfo"; break;
-		case 224: got = "bait.ast.FunInfo"; break;
-		case 232: got = "bait.ast.GenericInst"; break;
-		case 235: got = "bait.ast.MapInfo"; break;
-		case 233: got = "bait.ast.StructInfo"; break;
-		case 225: got = "bait.ast.SumTypeInfo"; break;
-		case 237: got = "bait.ast.EmptyInfo"; break;
+		case 239: got = "bait.ast.ArrayInfo"; break;
+		case 241: got = "bait.ast.EnumInfo"; break;
+		case 229: got = "bait.ast.FunInfo"; break;
+		case 237: got = "bait.ast.GenericInst"; break;
+		case 240: got = "bait.ast.MapInfo"; break;
+		case 238: got = "bait.ast.StructInfo"; break;
+		case 230: got = "bait.ast.SumTypeInfo"; break;
+		case 242: got = "bait.ast.EmptyInfo"; break;
 		default: break;
 		}
 		char buf[512];
@@ -2971,45 +3028,36 @@ bait__ast__MapInfo* v_bait__ast__MapInfo_from_bait__ast__TypeInfo(bait__ast__Typ
 	return x.v_bait__ast__MapInfo;
 }
 
-bait__ast__IndexExpr* v_bait__ast__IndexExpr_from_bait__ast__Expr(bait__ast__Expr x) {
-	if (__builtin_expect(x.typ != 178, 0)) {
+bait__ast__FunDecl* v_bait__ast__FunDecl_from_bait__ast__Stmt(bait__ast__Stmt x) {
+	if (__builtin_expect(x.typ != 155, 0)) {
 		const char* got = "uninitialized";
 		switch (x.typ) {
-		case 166: got = "bait.ast.AnonFun"; break;
-		case 167: got = "bait.ast.ArrayInit"; break;
-		case 168: got = "bait.ast.AsCast"; break;
-		case 169: got = "bait.ast.BlankIdent"; break;
-		case 170: got = "bait.ast.BoolLiteral"; break;
-		case 171: got = "bait.ast.CallExpr"; break;
-		case 172: got = "bait.ast.CharLiteral"; break;
-		case 173: got = "bait.ast.ComptimeVar"; break;
-		case 174: got = "bait.ast.EnumVal"; break;
-		case 175: got = "bait.ast.FloatLiteral"; break;
-		case 176: got = "bait.ast.HashExpr"; break;
-		case 177: got = "bait.ast.Ident"; break;
+		case 146: got = "bait.ast.AssertStmt"; break;
+		case 147: got = "bait.ast.AssignStmt"; break;
+		case 148: got = "bait.ast.Block"; break;
+		case 149: got = "bait.ast.ConstDecl"; break;
+		case 150: got = "bait.ast.EnumDecl"; break;
+		case 151: got = "bait.ast.ExprStmt"; break;
+		case 152: got = "bait.ast.ForLoop"; break;
+		case 153: got = "bait.ast.ForClassicLoop"; break;
+		case 154: got = "bait.ast.ForInLoop"; break;
+		case 155: got = "bait.ast.FunDecl"; break;
+		case 156: got = "bait.ast.StaticDecl"; break;
+		case 157: got = "bait.ast.InterfaceDecl"; break;
+		case 158: got = "bait.ast.ReturnStmt"; break;
+		case 159: got = "bait.ast.StructDecl"; break;
+		case 160: got = "bait.ast.TypeDecl"; break;
+		case 161: got = "bait.ast.LoopControlStmt"; break;
 		case 162: got = "bait.ast.IfMatch"; break;
-		case 178: got = "bait.ast.IndexExpr"; break;
-		case 179: got = "bait.ast.InfixExpr"; break;
-		case 180: got = "bait.ast.IntegerLiteral"; break;
-		case 181: got = "bait.ast.MapInit"; break;
-		case 182: got = "bait.ast.ParExpr"; break;
-		case 183: got = "bait.ast.PrefixExpr"; break;
-		case 184: got = "bait.ast.RangeExpr"; break;
-		case 185: got = "bait.ast.SelectorExpr"; break;
-		case 186: got = "bait.ast.StringLiteral"; break;
-		case 187: got = "bait.ast.StringInterLiteral"; break;
-		case 188: got = "bait.ast.StructInit"; break;
-		case 189: got = "bait.ast.TmpVar"; break;
-		case 190: got = "bait.ast.TypeOf"; break;
 		case 163: got = "bait.ast.Void"; break;
-		case 191: got = "bait.ast.InvalidExpr"; break;
+		case 164: got = "bait.ast.InvalidStmt"; break;
 		default: break;
 		}
 		char buf[512];
-		snprintf(buf, sizeof(buf), "invalid sum type cast: expected bait.ast.IndexExpr, got %s", got);
+		snprintf(buf, sizeof(buf), "invalid sum type cast: expected bait.ast.FunDecl, got %s", got);
 		panic(from_c_string(buf));
 	}
-	return x.v_bait__ast__IndexExpr;
+	return x.v_bait__ast__FunDecl;
 }
 
 bait__ast__InfixExpr* v_bait__ast__InfixExpr_from_bait__ast__Expr(bait__ast__Expr x) {
@@ -3092,6 +3140,47 @@ bait__ast__IntegerLiteral* v_bait__ast__IntegerLiteral_from_bait__ast__Expr(bait
 		panic(from_c_string(buf));
 	}
 	return x.v_bait__ast__IntegerLiteral;
+}
+
+bait__ast__IndexExpr* v_bait__ast__IndexExpr_from_bait__ast__Expr(bait__ast__Expr x) {
+	if (__builtin_expect(x.typ != 178, 0)) {
+		const char* got = "uninitialized";
+		switch (x.typ) {
+		case 166: got = "bait.ast.AnonFun"; break;
+		case 167: got = "bait.ast.ArrayInit"; break;
+		case 168: got = "bait.ast.AsCast"; break;
+		case 169: got = "bait.ast.BlankIdent"; break;
+		case 170: got = "bait.ast.BoolLiteral"; break;
+		case 171: got = "bait.ast.CallExpr"; break;
+		case 172: got = "bait.ast.CharLiteral"; break;
+		case 173: got = "bait.ast.ComptimeVar"; break;
+		case 174: got = "bait.ast.EnumVal"; break;
+		case 175: got = "bait.ast.FloatLiteral"; break;
+		case 176: got = "bait.ast.HashExpr"; break;
+		case 177: got = "bait.ast.Ident"; break;
+		case 162: got = "bait.ast.IfMatch"; break;
+		case 178: got = "bait.ast.IndexExpr"; break;
+		case 179: got = "bait.ast.InfixExpr"; break;
+		case 180: got = "bait.ast.IntegerLiteral"; break;
+		case 181: got = "bait.ast.MapInit"; break;
+		case 182: got = "bait.ast.ParExpr"; break;
+		case 183: got = "bait.ast.PrefixExpr"; break;
+		case 184: got = "bait.ast.RangeExpr"; break;
+		case 185: got = "bait.ast.SelectorExpr"; break;
+		case 186: got = "bait.ast.StringLiteral"; break;
+		case 187: got = "bait.ast.StringInterLiteral"; break;
+		case 188: got = "bait.ast.StructInit"; break;
+		case 189: got = "bait.ast.TmpVar"; break;
+		case 190: got = "bait.ast.TypeOf"; break;
+		case 163: got = "bait.ast.Void"; break;
+		case 191: got = "bait.ast.InvalidExpr"; break;
+		default: break;
+		}
+		char buf[512];
+		snprintf(buf, sizeof(buf), "invalid sum type cast: expected bait.ast.IndexExpr, got %s", got);
+		panic(from_c_string(buf));
+	}
+	return x.v_bait__ast__IndexExpr;
 }
 
 bait__ast__StructInit* v_bait__ast__StructInit_from_bait__ast__Expr(bait__ast__Expr x) {
@@ -3433,6 +3522,70 @@ bait__ast__StringInterLiteral* v_bait__ast__StringInterLiteral_from_bait__ast__E
 	return x.v_bait__ast__StringInterLiteral;
 }
 
+bait__ast__AssignStmt* v_bait__ast__AssignStmt_from_bait__ast__Stmt(bait__ast__Stmt x) {
+	if (__builtin_expect(x.typ != 147, 0)) {
+		const char* got = "uninitialized";
+		switch (x.typ) {
+		case 146: got = "bait.ast.AssertStmt"; break;
+		case 147: got = "bait.ast.AssignStmt"; break;
+		case 148: got = "bait.ast.Block"; break;
+		case 149: got = "bait.ast.ConstDecl"; break;
+		case 150: got = "bait.ast.EnumDecl"; break;
+		case 151: got = "bait.ast.ExprStmt"; break;
+		case 152: got = "bait.ast.ForLoop"; break;
+		case 153: got = "bait.ast.ForClassicLoop"; break;
+		case 154: got = "bait.ast.ForInLoop"; break;
+		case 155: got = "bait.ast.FunDecl"; break;
+		case 156: got = "bait.ast.StaticDecl"; break;
+		case 157: got = "bait.ast.InterfaceDecl"; break;
+		case 158: got = "bait.ast.ReturnStmt"; break;
+		case 159: got = "bait.ast.StructDecl"; break;
+		case 160: got = "bait.ast.TypeDecl"; break;
+		case 161: got = "bait.ast.LoopControlStmt"; break;
+		case 162: got = "bait.ast.IfMatch"; break;
+		case 163: got = "bait.ast.Void"; break;
+		case 164: got = "bait.ast.InvalidStmt"; break;
+		default: break;
+		}
+		char buf[512];
+		snprintf(buf, sizeof(buf), "invalid sum type cast: expected bait.ast.AssignStmt, got %s", got);
+		panic(from_c_string(buf));
+	}
+	return x.v_bait__ast__AssignStmt;
+}
+
+bait__ast__ExprStmt* v_bait__ast__ExprStmt_from_bait__ast__Stmt(bait__ast__Stmt x) {
+	if (__builtin_expect(x.typ != 151, 0)) {
+		const char* got = "uninitialized";
+		switch (x.typ) {
+		case 146: got = "bait.ast.AssertStmt"; break;
+		case 147: got = "bait.ast.AssignStmt"; break;
+		case 148: got = "bait.ast.Block"; break;
+		case 149: got = "bait.ast.ConstDecl"; break;
+		case 150: got = "bait.ast.EnumDecl"; break;
+		case 151: got = "bait.ast.ExprStmt"; break;
+		case 152: got = "bait.ast.ForLoop"; break;
+		case 153: got = "bait.ast.ForClassicLoop"; break;
+		case 154: got = "bait.ast.ForInLoop"; break;
+		case 155: got = "bait.ast.FunDecl"; break;
+		case 156: got = "bait.ast.StaticDecl"; break;
+		case 157: got = "bait.ast.InterfaceDecl"; break;
+		case 158: got = "bait.ast.ReturnStmt"; break;
+		case 159: got = "bait.ast.StructDecl"; break;
+		case 160: got = "bait.ast.TypeDecl"; break;
+		case 161: got = "bait.ast.LoopControlStmt"; break;
+		case 162: got = "bait.ast.IfMatch"; break;
+		case 163: got = "bait.ast.Void"; break;
+		case 164: got = "bait.ast.InvalidStmt"; break;
+		default: break;
+		}
+		char buf[512];
+		snprintf(buf, sizeof(buf), "invalid sum type cast: expected bait.ast.ExprStmt, got %s", got);
+		panic(from_c_string(buf));
+	}
+	return x.v_bait__ast__ExprStmt;
+}
+
 bait__ast__RangeExpr* v_bait__ast__RangeExpr_from_bait__ast__Expr(bait__ast__Expr x) {
 	if (__builtin_expect(x.typ != 184, 0)) {
 		const char* got = "uninitialized";
@@ -3545,7 +3698,7 @@ string bait__ast__AssertStmt_str(bait__ast__AssertStmt it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.expr));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -3577,11 +3730,11 @@ string bait__ast__AssignStmt_str(bait__ast__AssignStmt it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  left = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.left), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.left));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  right = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.right), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.right));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -3601,7 +3754,7 @@ string bait__ast__Block_str(bait__ast__Block it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  stmts = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Stmt_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, string_replace(Array_bait__ast__StmtId_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -3625,7 +3778,7 @@ string bait__ast__ConstDecl_str(bait__ast__ConstDecl it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.expr));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -3681,7 +3834,7 @@ string bait__ast__ExprStmt_str(bait__ast__ExprStmt it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.expr));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  typ = "));
@@ -3705,11 +3858,11 @@ string bait__ast__ForLoop_str(bait__ast__ForLoop it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  cond = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.cond), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.cond));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  stmts = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Stmt_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, string_replace(Array_bait__ast__StmtId_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -3733,19 +3886,19 @@ string bait__ast__ForClassicLoop_str(bait__ast__ForClassicLoop it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  init = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Stmt_str(it.init), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__StmtId_str(it.init));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  cond = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.cond), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.cond));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  inc = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Stmt_str(it.inc), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__StmtId_str(it.inc));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  stmts = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Stmt_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, string_replace(Array_bait__ast__StmtId_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -3777,7 +3930,7 @@ string bait__ast__ForInLoop_str(bait__ast__ForInLoop it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  idxvar = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.idxvar), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.idxvar));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  valvar = "));
@@ -3785,11 +3938,11 @@ string bait__ast__ForInLoop_str(bait__ast__ForInLoop it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.expr));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  stmts = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Stmt_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, string_replace(Array_bait__ast__StmtId_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -3857,7 +4010,7 @@ string bait__ast__FunDecl_str(bait__ast__FunDecl it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  stmts = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Stmt_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, string_replace(Array_bait__ast__StmtId_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  generic_names = "));
@@ -3885,7 +4038,7 @@ string bait__ast__StaticDecl_str(bait__ast__StaticDecl it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.expr));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -3917,7 +4070,7 @@ string bait__ast__InterfaceDecl_str(bait__ast__InterfaceDecl it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  methods = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__FunDecl_str(it.methods), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, string_replace(Array_bait__ast__StmtId_str(it.methods), from_c_string("\n"), from_c_string("\n  ")));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  fields = "));
@@ -3941,7 +4094,7 @@ string bait__ast__ReturnStmt_str(bait__ast__ReturnStmt it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.expr));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  typ = "));
@@ -4084,6 +4237,18 @@ string bait__ast__IfMatch_str(bait__ast__IfMatch it) {
 	strings__Builder_write(&b, string_replace(Array_bait__ast__IfBranch_str(it.branches), from_c_string("\n"), from_c_string("\n  ")));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
+	strings__Builder_write(&b, from_c_string("  subject_type = "));
+	strings__Builder_write(&b, bait__ast__Type_str(it.subject_type));
+	strings__Builder_write(&b, from_c_string("\n"));
+	strings__Builder_write(&b, space);
+	strings__Builder_write(&b, from_c_string("  subject = "));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.subject));
+	strings__Builder_write(&b, from_c_string("\n"));
+	strings__Builder_write(&b, space);
+	strings__Builder_write(&b, from_c_string("  subject_var = "));
+	strings__Builder_write(&b, string_str(it.subject_var));
+	strings__Builder_write(&b, from_c_string("\n"));
+	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
 	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
 	strings__Builder_write(&b, from_c_string("\n"));
@@ -4119,49 +4284,19 @@ string bait__ast__InvalidStmt_str(bait__ast__InvalidStmt it) {
 	return strings__Builder_str(&b);
 }
 
-string bait__ast__Expr_str(bait__ast__Expr it) {
-	switch (it.typ) {
-		case 166: return bait__ast__AnonFun_str(*it.v_bait__ast__AnonFun);
-		case 167: return bait__ast__ArrayInit_str(*it.v_bait__ast__ArrayInit);
-		case 168: return bait__ast__AsCast_str(*it.v_bait__ast__AsCast);
-		case 169: return bait__ast__BlankIdent_str(*it.v_bait__ast__BlankIdent);
-		case 170: return bait__ast__BoolLiteral_str(*it.v_bait__ast__BoolLiteral);
-		case 171: return bait__ast__CallExpr_str(*it.v_bait__ast__CallExpr);
-		case 172: return bait__ast__CharLiteral_str(*it.v_bait__ast__CharLiteral);
-		case 173: return bait__ast__ComptimeVar_str(*it.v_bait__ast__ComptimeVar);
-		case 174: return bait__ast__EnumVal_str(*it.v_bait__ast__EnumVal);
-		case 175: return bait__ast__FloatLiteral_str(*it.v_bait__ast__FloatLiteral);
-		case 176: return bait__ast__HashExpr_str(*it.v_bait__ast__HashExpr);
-		case 177: return bait__ast__Ident_str(*it.v_bait__ast__Ident);
-		case 162: return bait__ast__IfMatch_str(*it.v_bait__ast__IfMatch);
-		case 178: return bait__ast__IndexExpr_str(*it.v_bait__ast__IndexExpr);
-		case 179: return bait__ast__InfixExpr_str(*it.v_bait__ast__InfixExpr);
-		case 180: return bait__ast__IntegerLiteral_str(*it.v_bait__ast__IntegerLiteral);
-		case 181: return bait__ast__MapInit_str(*it.v_bait__ast__MapInit);
-		case 182: return bait__ast__ParExpr_str(*it.v_bait__ast__ParExpr);
-		case 183: return bait__ast__PrefixExpr_str(*it.v_bait__ast__PrefixExpr);
-		case 184: return bait__ast__RangeExpr_str(*it.v_bait__ast__RangeExpr);
-		case 185: return bait__ast__SelectorExpr_str(*it.v_bait__ast__SelectorExpr);
-		case 186: return bait__ast__StringLiteral_str(*it.v_bait__ast__StringLiteral);
-		case 187: return bait__ast__StringInterLiteral_str(*it.v_bait__ast__StringInterLiteral);
-		case 188: return bait__ast__StructInit_str(*it.v_bait__ast__StructInit);
-		case 189: return bait__ast__TmpVar_str(*it.v_bait__ast__TmpVar);
-		case 190: return bait__ast__TypeOf_str(*it.v_bait__ast__TypeOf);
-		case 163: return bait__ast__Void_str(*it.v_bait__ast__Void);
-		case 191: return bait__ast__InvalidExpr_str(*it.v_bait__ast__InvalidExpr);
-	}
-	return from_c_string("");
+string bait__ast__ExprId_str(bait__ast__ExprId it) {
+	return i32_str(it);
 }
 
 string bait__ast__Type_str(bait__ast__Type it) {
 	return i32_str(it);
 }
 
-string Array_bait__ast__Stmt_str(Array_bait__ast__Stmt a) {
+string Array_bait__ast__StmtId_str(Array_bait__ast__StmtId a) {
 	strings__Builder b = strings__new_builder(100);
 	strings__Builder_write(&b, from_c_string("["));
 	for (int i = 0; i < a.length; i++) {
-		string el = string_replace(bait__ast__Stmt_str(*(bait__ast__Stmt*)Array_get(a, i)), from_c_string("\n"), from_c_string("\n  "));
+		string el = bait__ast__StmtId_str(*(bait__ast__StmtId*)Array_get(a, i));
 		strings__Builder_write(&b, el);
 		if (i < a.length - 1) {
 			strings__Builder_write(&b, from_c_string(", "));
@@ -4183,6 +4318,10 @@ string Array_bait__ast__EnumField_str(Array_bait__ast__EnumField a) {
 	}
 	strings__Builder_write_u8(&b, ']');
 	return strings__Builder_str(&b);
+}
+
+string bait__ast__StmtId_str(bait__ast__StmtId it) {
+	return i32_str(it);
 }
 
 string bait__ast__Ident_str(bait__ast__Ident it) {
@@ -4267,20 +4406,6 @@ string Array_string_str(Array_string a) {
 	return strings__Builder_str(&b);
 }
 
-string Array_bait__ast__FunDecl_str(Array_bait__ast__FunDecl a) {
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, from_c_string("["));
-	for (int i = 0; i < a.length; i++) {
-		string el = string_replace(bait__ast__FunDecl_str(*(bait__ast__FunDecl*)Array_get(a, i)), from_c_string("\n"), from_c_string("\n  "));
-		strings__Builder_write(&b, el);
-		if (i < a.length - 1) {
-			strings__Builder_write(&b, from_c_string(", "));
-		}
-	}
-	strings__Builder_write_u8(&b, ']');
-	return strings__Builder_str(&b);
-}
-
 string Array_bait__ast__StructField_str(Array_bait__ast__StructField a) {
 	strings__Builder b = strings__new_builder(100);
 	strings__Builder_write(&b, from_c_string("["));
@@ -4309,669 +4434,6 @@ string Array_bait__ast__IfBranch_str(Array_bait__ast__IfBranch a) {
 	return strings__Builder_str(&b);
 }
 
-string bait__ast__AnonFun_str(bait__ast__AnonFun it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.AnonFun{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  decl = "));
-	strings__Builder_write(&b, string_replace(bait__ast__FunDecl_str(it.decl), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__ArrayInit_str(bait__ast__ArrayInit it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.ArrayInit{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  elem_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.elem_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  exprs = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Expr_str(it.exprs), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr_types = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Type_str(it.expr_types), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  length_expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.length_expr), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  cap_expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.cap_expr), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__AsCast_str(bait__ast__AsCast it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.AsCast{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.expr_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  target = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.target));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__BlankIdent_str(bait__ast__BlankIdent it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.BlankIdent{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__CallExpr_str(bait__ast__CallExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.CallExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  lang = "));
-	strings__Builder_write(&b, bait__ast__Language_str(it.lang));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pkg = "));
-	strings__Builder_write(&b, string_str(it.pkg));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  name = "));
-	strings__Builder_write(&b, string_str(it.name));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  return_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.return_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  left_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.left_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  elem_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.elem_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  left = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.left), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  concrete_types = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Type_str(it.concrete_types), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  inst_types = "));
-	strings__Builder_write(&b, map_string_Array_bait__ast__Type_str(it.inst_types));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  is_field = "));
-	strings__Builder_write(&b, bool_str(it.is_field));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  noreturn = "));
-	strings__Builder_write(&b, bool_str(it.noreturn));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  args = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__CallArg_str(it.args), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  or_block = "));
-	strings__Builder_write(&b, string_replace(bait__ast__OrBlock_str(it.or_block), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  is_method = "));
-	strings__Builder_write(&b, bool_str(it.is_method));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__CharLiteral_str(bait__ast__CharLiteral it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.CharLiteral{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  val = "));
-	strings__Builder_write(&b, string_str(it.val));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__ComptimeVar_str(bait__ast__ComptimeVar it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.ComptimeVar{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  kind = "));
-	strings__Builder_write(&b, bait__token__ComptimeVar_str(it.kind));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__EnumVal_str(bait__ast__EnumVal it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.EnumVal{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  name = "));
-	strings__Builder_write(&b, string_str(it.name));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  val = "));
-	strings__Builder_write(&b, string_str(it.val));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__FloatLiteral_str(bait__ast__FloatLiteral it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.FloatLiteral{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  val = "));
-	strings__Builder_write(&b, string_str(it.val));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__HashExpr_str(bait__ast__HashExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.HashExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  lang = "));
-	strings__Builder_write(&b, bait__ast__Language_str(it.lang));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  val = "));
-	strings__Builder_write(&b, string_str(it.val));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__IndexExpr_str(bait__ast__IndexExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.IndexExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  is_selector = "));
-	strings__Builder_write(&b, bool_str(it.is_selector));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  left_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.left_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  left = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.left), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  index = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.index), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__InfixExpr_str(bait__ast__InfixExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.InfixExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  left_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.left_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  right_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.right_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  op = "));
-	strings__Builder_write(&b, bait__token__Token_str(it.op));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  right = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.right), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  left = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.left), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  is_match = "));
-	strings__Builder_write(&b, bool_str(it.is_match));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__IntegerLiteral_str(bait__ast__IntegerLiteral it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.IntegerLiteral{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  val = "));
-	strings__Builder_write(&b, string_str(it.val));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__MapInit_str(bait__ast__MapInit it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.MapInit{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  key_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.key_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  val_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.val_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  keys = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Expr_str(it.keys), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  vals = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Expr_str(it.vals), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  val_types = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Type_str(it.val_types), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__ParExpr_str(bait__ast__ParExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.ParExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__PrefixExpr_str(bait__ast__PrefixExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.PrefixExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  op = "));
-	strings__Builder_write(&b, bait__token__Token_str(it.op));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  right = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.right), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__RangeExpr_str(bait__ast__RangeExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.RangeExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  low = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.low), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  high = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.high), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__SelectorExpr_str(bait__ast__SelectorExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.SelectorExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.expr_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  field_name = "));
-	strings__Builder_write(&b, string_str(it.field_name));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__StringLiteral_str(bait__ast__StringLiteral it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.StringLiteral{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  lang = "));
-	strings__Builder_write(&b, bait__ast__Language_str(it.lang));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  val = "));
-	strings__Builder_write(&b, string_str(it.val));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__StringInterLiteral_str(bait__ast__StringInterLiteral it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.StringInterLiteral{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  vals = "));
-	strings__Builder_write(&b, string_replace(Array_string_str(it.vals), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  exprs = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Expr_str(it.exprs), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr_types = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Type_str(it.expr_types), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__StructInit_str(bait__ast__StructInit it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.StructInit{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  name = "));
-	strings__Builder_write(&b, string_str(it.name));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  fields = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__StructInitField_str(it.fields), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  concrete_types = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Type_str(it.concrete_types), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__TmpVar_str(bait__ast__TmpVar it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.TmpVar{"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__TypeOf_str(bait__ast__TypeOf it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.TypeOf{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__InvalidExpr_str(bait__ast__InvalidExpr it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.InvalidExpr{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
 string bait__ast__EnumField_str(bait__ast__EnumField it) {
 	int indent = 0;
 	string space = string_repeat(from_c_string(" "), indent * 2);
@@ -4981,7 +4443,7 @@ string bait__ast__EnumField_str(bait__ast__EnumField it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.expr));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  name = "));
@@ -5065,7 +4527,7 @@ string bait__ast__StructField_str(bait__ast__StructField it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.expr));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  expr_type = "));
@@ -5105,179 +4567,11 @@ string bait__ast__IfBranch_str(bait__ast__IfBranch it) {
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  cond = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.cond), from_c_string("\n"), from_c_string("\n  ")));
+	strings__Builder_write(&b, bait__ast__ExprId_str(it.cond));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  stmts = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Stmt_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  pos = "));
-	strings__Builder_write(&b, bait__token__Pos_str(it.pos));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string Array_bait__ast__Expr_str(Array_bait__ast__Expr a) {
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, from_c_string("["));
-	for (int i = 0; i < a.length; i++) {
-		string el = string_replace(bait__ast__Expr_str(*(bait__ast__Expr*)Array_get(a, i)), from_c_string("\n"), from_c_string("\n  "));
-		strings__Builder_write(&b, el);
-		if (i < a.length - 1) {
-			strings__Builder_write(&b, from_c_string(", "));
-		}
-	}
-	strings__Builder_write_u8(&b, ']');
-	return strings__Builder_str(&b);
-}
-
-string Array_bait__ast__Type_str(Array_bait__ast__Type a) {
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, from_c_string("["));
-	for (int i = 0; i < a.length; i++) {
-		string el = bait__ast__Type_str(*(bait__ast__Type*)Array_get(a, i));
-		strings__Builder_write(&b, el);
-		if (i < a.length - 1) {
-			strings__Builder_write(&b, from_c_string(", "));
-		}
-	}
-	strings__Builder_write_u8(&b, ']');
-	return strings__Builder_str(&b);
-}
-
-string map_string_Array_bait__ast__Type_str(map_string_Array_bait__ast__Type m) {
-	Array_string keys = Map_keys(m);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write_u8(&b, '{');
-	for (int i = 0; i < keys.length; i++) {
-		string key = *(string*)Array_get(keys, i);
-		strings__Builder_write_u8(&b, '\'');
-		strings__Builder_write(&b, key);
-		strings__Builder_write(&b, from_c_string("': "));
-		string val = Array_bait__ast__Type_str(*(Array_bait__ast__Type*)map_get(&m, key));
-		strings__Builder_write(&b, val);
-		if (i < keys.length - 1) {
-			strings__Builder_write(&b, from_c_string(", "));
-		}
-	}
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string Array_bait__ast__CallArg_str(Array_bait__ast__CallArg a) {
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, from_c_string("["));
-	for (int i = 0; i < a.length; i++) {
-		string el = string_replace(bait__ast__CallArg_str(*(bait__ast__CallArg*)Array_get(a, i)), from_c_string("\n"), from_c_string("\n  "));
-		strings__Builder_write(&b, el);
-		if (i < a.length - 1) {
-			strings__Builder_write(&b, from_c_string(", "));
-		}
-	}
-	strings__Builder_write_u8(&b, ']');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__OrBlock_str(bait__ast__OrBlock it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.OrBlock{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  kind = "));
-	strings__Builder_write(&b, bait__ast__OrKind_str(it.kind));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  stmts = "));
-	strings__Builder_write(&b, string_replace(Array_bait__ast__Stmt_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  uid = "));
-	strings__Builder_write(&b, string_str(it.uid));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string Array_bait__ast__StructInitField_str(Array_bait__ast__StructInitField a) {
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, from_c_string("["));
-	for (int i = 0; i < a.length; i++) {
-		string el = string_replace(bait__ast__StructInitField_str(*(bait__ast__StructInitField*)Array_get(a, i)), from_c_string("\n"), from_c_string("\n  "));
-		strings__Builder_write(&b, el);
-		if (i < a.length - 1) {
-			strings__Builder_write(&b, from_c_string(", "));
-		}
-	}
-	strings__Builder_write_u8(&b, ']');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__CallArg_str(bait__ast__CallArg it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.CallArg{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  exp_type = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.exp_type));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  is_mut = "));
-	strings__Builder_write(&b, bool_str(it.is_mut));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  is_ref_param = "));
-	strings__Builder_write(&b, bool_str(it.is_ref_param));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write_u8(&b, '}');
-	return strings__Builder_str(&b);
-}
-
-string bait__ast__OrKind_str(enum bait__ast__OrKind it) {
-	switch (it) {
-		case bait__ast__OrKind__none: return from_c_string("none");
-		case bait__ast__OrKind__block: return from_c_string("block");
-		case bait__ast__OrKind__prop: return from_c_string("prop");
-	}
-	return from_c_string("");
-}
-
-string bait__ast__StructInitField_str(bait__ast__StructInitField it) {
-	int indent = 0;
-	string space = string_repeat(from_c_string(" "), indent * 2);
-	strings__Builder b = strings__new_builder(100);
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("bait.ast.StructInitField{"));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  name = "));
-	strings__Builder_write(&b, string_str(it.name));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  expr = "));
-	strings__Builder_write(&b, string_replace(bait__ast__Expr_str(it.expr), from_c_string("\n"), from_c_string("\n  ")));
-	strings__Builder_write(&b, from_c_string("\n"));
-	strings__Builder_write(&b, space);
-	strings__Builder_write(&b, from_c_string("  typ = "));
-	strings__Builder_write(&b, bait__ast__Type_str(it.typ));
+	strings__Builder_write(&b, string_replace(Array_bait__ast__StmtId_str(it.stmts), from_c_string("\n"), from_c_string("\n  ")));
 	strings__Builder_write(&b, from_c_string("\n"));
 	strings__Builder_write(&b, space);
 	strings__Builder_write(&b, from_c_string("  pos = "));
@@ -5346,7 +4640,7 @@ void _map_init_Array_Array_bait__ast__Type(void* p) {
 	*(Array_Array_bait__ast__Type*)p = new_array(0, 0, sizeof(Array_bait__ast__Type));
 }
 void _map_init_bait__ast__FunDecl(void* p) {
-	*(bait__ast__FunDecl*)p = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))};
+	*(bait__ast__FunDecl*)p = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))};
 }
 void _map_init_bait__context__ScopeObject(void* p) {
 	*(bait__context__ScopeObject*)p = (bait__context__ScopeObject){.kind = 0, .typ = 0, .smartcast_from = 0, .is_pub = 0, .is_mut = 0, .pkg = {0}, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}};
@@ -5483,6 +4777,10 @@ bool Array_contains_string(Array a, string val) {
 
 bool Array_contains_bait__ast__TypeKind(Array a, enum bait__ast__TypeKind val) {
 	return Array_index_bait__ast__TypeKind(a, val) >= 0;
+}
+
+Array Array_slice_from(Array a, i32 start) {
+	return Array_slice(a, start, a.length);
 }
 
 void Array_trim(Array* a, i32 new_len) {
@@ -6872,18 +6170,21 @@ string os__abs_path(string path) {
 		full = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), wd, from_c_string("/"), path, from_c_string(""), }));
 	}
 	Array_string parts = new_array(0, 0, sizeof(string));
-	for (i32 _t103 = 0; _t103 < string_split(full, from_c_string("/")).length; _t103++) {
-		string seg = (*(string*)(Array_get(string_split(full, from_c_string("/")), _t103)));
-		if (string_eq(seg, from_c_string("")) || string_eq(seg, from_c_string("."))) {
-			continue;
-		}
-		if (string_eq(seg, from_c_string(".."))) {
-			if (parts.length > 0) {
-				Array_trim(&parts, (i32)(parts.length - 1));
+	{
+		Array_string _fi1 = string_split(full, from_c_string("/"));
+		for (i32 _t103 = 0; _t103 < _fi1.length; _t103++) {
+			string seg = (*(string*)(Array_get(_fi1, _t103)));
+			if (string_eq(seg, from_c_string("")) || string_eq(seg, from_c_string("."))) {
+				continue;
 			}
-			continue;
+			if (string_eq(seg, from_c_string(".."))) {
+				if (parts.length > 0) {
+					Array_trim(&parts, (i32)(parts.length - 1));
+				}
+				continue;
+			}
+			Array_push(&parts, (string[]){seg});
 		}
-		Array_push(&parts, (string[]){seg});
 	}
 	return string_add(from_c_string("/"), Array_string_join(parts, from_c_string("/")));
 }
@@ -7790,10 +7091,13 @@ bait__preference__Prefs bait__preference__parse_args(Array_string args) {
 		}
 		if (string_ends_with(p.command, from_c_string(".bt"))) {
 			string base = string_substr(p.command, 0, (i32)(p.command.length - 3));
-			for (i32 _t140 = 0; _t140 < new_array_from_c(2, 2, sizeof(string), (string[2]){from_c_string(".c"), from_c_string(".js"), }).length; _t140++) {
-				string suffix = (*(string*)(Array_get(new_array_from_c(2, 2, sizeof(string), (string[2]){from_c_string(".c"), from_c_string(".js"), }), _t140)));
-				if (string_ends_with(base, suffix)) {
-					base = string_substr(base, 0, (i32)(base.length - suffix.length));
+			{
+				Array_string _fi2 = new_array_from_c(2, 2, sizeof(string), (string[2]){from_c_string(".c"), from_c_string(".js"), });
+				for (i32 _t140 = 0; _t140 < _fi2.length; _t140++) {
+					string suffix = (*(string*)(Array_get(_fi2, _t140)));
+					if (string_ends_with(base, suffix)) {
+						base = string_substr(base, 0, (i32)(base.length - suffix.length));
+					}
 				}
 			}
 			p.out_name = string_add(base, ext);
@@ -7854,9 +7158,9 @@ bool bait__ast__Param_is_ref(bait__ast__Param p) {
 	return p.is_mut && bait__ast__Type_get_nr_amp(p.typ) == 0;
 }
 
-bool bait__ast__is_lvalue(bait__ast__Expr e) {
+bool bait__ast__is_lvalue(bait__ast__Pool* p, bait__ast__Expr e) {
 	if ((e.typ == 182)) {
-		return bait__ast__is_lvalue((*e.v_bait__ast__ParExpr).expr);
+		return bait__ast__is_lvalue(p, bait__ast__Pool_expr(*p, (*e.v_bait__ast__ParExpr).expr));
 	}
 	if ((e.typ == 183)) {
 		return (*e.v_bait__ast__PrefixExpr).op == bait__token__Token__mul;
@@ -7884,6 +7188,10 @@ void bait__ast__CallExpr_register_inst_types(bait__ast__CallExpr* node, string k
 		Array_push(&copy, (bait__ast__Type[]){t});
 	}
 	map_set((Map*)&node->inst_types, key, (Array_bait__ast__Type[]){copy});
+}
+
+bool bait__ast__CallExpr_is_expr_call(bait__ast__CallExpr node) {
+	return !node.is_method && node.left != bait__ast__NO_EXPR;
 }
 
 string bait__ast__CallExpr_full_name(bait__ast__CallExpr node) {
@@ -7975,6 +7283,40 @@ string bait__ast__Language_ext(enum bait__ast__Language l) {
 }
 
 
+bait__ast__Pool* bait__ast__new_pool() {
+	bait__ast__Pool* p = (bait__ast__Pool*)memcpy(malloc(sizeof(bait__ast__Pool)), &(bait__ast__Pool){.exprs = new_array(0, 0, sizeof(bait__ast__Expr)), .stmts = new_array(0, 0, sizeof(bait__ast__Stmt))}, sizeof(bait__ast__Pool));
+	Array_push(&p->exprs, (bait__ast__Expr[]){v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}})});
+	Array_push(&p->stmts, (bait__ast__Stmt[]){v_bait__ast__InvalidStmt_to_bait__ast__Stmt((bait__ast__InvalidStmt){.pos = {0}})});
+	return p;
+}
+
+bait__ast__ExprId bait__ast__Pool_add_expr(bait__ast__Pool* p, bait__ast__Expr e) {
+	Array_push(&p->exprs, (bait__ast__Expr[]){e});
+	return (bait__ast__ExprId)(((i32)(p->exprs.length - 1)));
+}
+
+bait__ast__StmtId bait__ast__Pool_add_stmt(bait__ast__Pool* p, bait__ast__Stmt s) {
+	Array_push(&p->stmts, (bait__ast__Stmt[]){s});
+	return (bait__ast__StmtId)(((i32)(p->stmts.length - 1)));
+}
+
+bait__ast__Expr bait__ast__Pool_expr(bait__ast__Pool p, bait__ast__ExprId id) {
+	return (*(bait__ast__Expr*)(Array_get(p.exprs, (i32)(id))));
+}
+
+bait__ast__Stmt bait__ast__Pool_stmt(bait__ast__Pool p, bait__ast__StmtId id) {
+	return (*(bait__ast__Stmt*)(Array_get(p.stmts, (i32)(id))));
+}
+
+void bait__ast__Pool_set_expr(bait__ast__Pool* p, bait__ast__ExprId id, bait__ast__Expr e) {
+	Array_set(&p->exprs, (i32)(id), (bait__ast__Expr[]){e});
+}
+
+void bait__ast__Pool_set_stmt(bait__ast__Pool* p, bait__ast__StmtId id, bait__ast__Stmt s) {
+	Array_set(&p->stmts, (i32)(id), (bait__ast__Stmt[]){s});
+}
+
+
 bait__token__Pos bait__ast__Expr_pos(bait__ast__Expr e) {
 	bait__token__Pos _t159;
 	if ((e.typ == 166)) {
@@ -8035,7 +7377,7 @@ bait__token__Pos bait__ast__Expr_pos(bait__ast__Expr e) {
 	return _t159;
 }
 
-bait__token__Pos bait__ast__Stmt_pos(bait__ast__Stmt s) {
+bait__token__Pos bait__ast__Stmt_pos(bait__ast__Stmt s, bait__ast__Pool* pool) {
 	bait__token__Pos _t160;
 	if ((s.typ == 146)) {
 		_t160 = (*s.v_bait__ast__AssertStmt).pos;
@@ -8048,7 +7390,7 @@ bait__token__Pos bait__ast__Stmt_pos(bait__ast__Stmt s) {
 	} else if ((s.typ == 150)) {
 		_t160 = (*s.v_bait__ast__EnumDecl).pos;
 	} else if ((s.typ == 151)) {
-		_t160 = bait__ast__Expr_pos((*s.v_bait__ast__ExprStmt).expr);
+		_t160 = bait__ast__Expr_pos(bait__ast__Pool_expr(*pool, (*s.v_bait__ast__ExprStmt).expr));
 	} else if ((s.typ == 152)) {
 		_t160 = (*s.v_bait__ast__ForLoop).pos;
 	} else if ((s.typ == 153)) {
@@ -8080,20 +7422,26 @@ bait__token__Pos bait__ast__Stmt_pos(bait__ast__Stmt s) {
 }
 
 
-string bait__ast__Expr_repr(bait__ast__Expr e) {
+string bait__ast__Expr_repr(bait__ast__Expr e, bait__ast__Pool* p) {
 	string _t161;
 	if ((e.typ == 166)) {
 		_t161 = from_c_string("anon_fun");
 	} else if ((e.typ == 167)) {
 		_t161 = from_c_string("[]XX");
 	} else if ((e.typ == 168)) {
-		_t161 = string_add(bait__ast__Expr_repr((*e.v_bait__ast__AsCast).expr), from_c_string(" as XX"));
+		_t161 = string_add(bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__AsCast).expr), p), from_c_string(" as XX"));
 	} else if ((e.typ == 169)) {
 		_t161 = from_c_string("_");
 	} else if ((e.typ == 170)) {
 		_t161 = bait__ast__BoolLiteral_str((*e.v_bait__ast__BoolLiteral));
 	} else if ((e.typ == 171)) {
-		_t161 = string_add(bait__ast__CallExpr_full_name((*e.v_bait__ast__CallExpr)), from_c_string("()"));
+		string _t162;
+		if (bait__ast__CallExpr_is_expr_call((*e.v_bait__ast__CallExpr))) {
+			_t162 = string_add(bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__CallExpr).left), p), from_c_string("()"));
+		} else {
+			_t162 = string_add(bait__ast__CallExpr_full_name((*e.v_bait__ast__CallExpr)), from_c_string("()"));
+		}
+		_t161 = _t162;
 	} else if ((e.typ == 172)) {
 		_t161 = (*e.v_bait__ast__CharLiteral).val;
 	} else if ((e.typ == 173)) {
@@ -8109,21 +7457,21 @@ string bait__ast__Expr_repr(bait__ast__Expr e) {
 	} else if ((e.typ == 162)) {
 		_t161 = from_c_string("if/match");
 	} else if ((e.typ == 178)) {
-		_t161 = string_add(string_add(string_add(bait__ast__Expr_repr((*e.v_bait__ast__IndexExpr).left), from_c_string("[")), bait__ast__Expr_repr((*e.v_bait__ast__IndexExpr).index)), from_c_string("]"));
+		_t161 = string_add(string_add(string_add(bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__IndexExpr).left), p), from_c_string("[")), bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__IndexExpr).index), p)), from_c_string("]"));
 	} else if ((e.typ == 179)) {
-		_t161 = string_add(string_add(string_add(string_add(bait__ast__Expr_repr((*e.v_bait__ast__InfixExpr).left), from_c_string(" ")), bait__token__Token_js_repr((*e.v_bait__ast__InfixExpr).op)), from_c_string(" ")), bait__ast__Expr_repr((*e.v_bait__ast__InfixExpr).right));
+		_t161 = string_add(string_add(string_add(string_add(bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__InfixExpr).left), p), from_c_string(" ")), bait__token__Token_js_repr((*e.v_bait__ast__InfixExpr).op)), from_c_string(" ")), bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__InfixExpr).right), p));
 	} else if ((e.typ == 180)) {
 		_t161 = (*e.v_bait__ast__IntegerLiteral).val;
 	} else if ((e.typ == 181)) {
 		_t161 = from_c_string("map[xx]yy");
 	} else if ((e.typ == 182)) {
-		_t161 = string_add(string_add(from_c_string("("), bait__ast__Expr_repr((*e.v_bait__ast__ParExpr).expr)), from_c_string(")"));
+		_t161 = string_add(string_add(from_c_string("("), bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__ParExpr).expr), p)), from_c_string(")"));
 	} else if ((e.typ == 183)) {
-		_t161 = string_add(bait__token__Token_js_repr((*e.v_bait__ast__PrefixExpr).op), bait__ast__Expr_repr((*e.v_bait__ast__PrefixExpr).right));
+		_t161 = string_add(bait__token__Token_js_repr((*e.v_bait__ast__PrefixExpr).op), bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__PrefixExpr).right), p));
 	} else if ((e.typ == 184)) {
 		_t161 = from_c_string("range");
 	} else if ((e.typ == 185)) {
-		_t161 = string_add(string_add(bait__ast__Expr_repr((*e.v_bait__ast__SelectorExpr).expr), from_c_string(".")), (*e.v_bait__ast__SelectorExpr).field_name);
+		_t161 = string_add(string_add(bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__SelectorExpr).expr), p), from_c_string(".")), (*e.v_bait__ast__SelectorExpr).field_name);
 	} else if ((e.typ == 186)) {
 		_t161 = (*e.v_bait__ast__StringLiteral).val;
 	} else if ((e.typ == 187)) {
@@ -8133,7 +7481,7 @@ string bait__ast__Expr_repr(bait__ast__Expr e) {
 	} else if ((e.typ == 189)) {
 		_t161 = from_c_string("TmpVar");
 	} else if ((e.typ == 190)) {
-		_t161 = string_add(from_c_string("typeof "), bait__ast__Expr_repr((*e.v_bait__ast__TypeOf).expr));
+		_t161 = string_add(from_c_string("typeof "), bait__ast__Expr_repr(bait__ast__Pool_expr(*p, (*e.v_bait__ast__TypeOf).expr), p));
 	} else if ((e.typ == 163)) {
 		_t161 = from_c_string("void");
 	} else if ((e.typ == 191)) {
@@ -8161,21 +7509,21 @@ string bait__ast__Table_signature_with(bait__ast__Table t, Array_bait__ast__Type
 	Array_string param_strs = new_array(params.length, 0, sizeof(string));
 	for (i32 i = 0; i < params.length; i++) {
 		bait__ast__Type p = (*(bait__ast__Type*)(Array_get(params, i)));
-		string _t162;
+		string _t163;
 		if (by_key) {
-			_t162 = bait__ast__Table_type_key(t, p);
+			_t163 = bait__ast__Table_type_key(t, p);
 		} else {
-			_t162 = bait__ast__Table_type_name(t, p);
+			_t163 = bait__ast__Table_type_name(t, p);
 		}
-		Array_set(&param_strs, i, (string[]){_t162});
+		Array_set(&param_strs, i, (string[]){_t163});
 	}
-	string _t163;
+	string _t164;
 	if (by_key) {
-		_t163 = bait__ast__Table_type_key(t, return_type);
+		_t164 = bait__ast__Table_type_key(t, return_type);
 	} else {
-		_t163 = bait__ast__Table_type_name(t, return_type);
+		_t164 = bait__ast__Table_type_name(t, return_type);
 	}
-	string ret = _t163;
+	string ret = _t164;
 	return string_add(string_add(string_add(from_c_string("fun ("), Array_string_join(param_strs, from_c_string(", "))), from_c_string(") ")), ret);
 }
 
@@ -8230,13 +7578,13 @@ bool bait__ast__Table_type_idx_exists(bait__ast__Table t, string name) {
 
 bait__ast__Type bait__ast__Table_unwrap_result(bait__ast__Table t, bait__ast__Type typ) {
 	bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(t, typ);
-	bait__ast__Type _t168;
+	bait__ast__Type _t169;
 	if (sym->kind == bait__ast__TypeKind__result) {
-		_t168 = sym->parent;
+		_t169 = sym->parent;
 	} else {
-		_t168 = typ;
+		_t169 = typ;
 	}
-	return _t168;
+	return _t169;
 }
 
 bait__ast__TypeSymbol* bait__ast__Table_get_final_sym(bait__ast__Table t, bait__ast__TypeSymbol* sym) {
@@ -8259,8 +7607,8 @@ bait__ast__TypeSymbol* bait__ast__Table_unwrap_generic(bait__ast__Table t, bait_
 
 string bait__ast__Table_generic_inst_name(bait__ast__Table t, bait__ast__Type base, Array_bait__ast__Type concrete) {
 	Array_string names = new_array(0, 0, sizeof(string));
-	for (i32 _t170 = 0; _t170 < concrete.length; _t170++) {
-		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(concrete, _t170)));
+	for (i32 _t171 = 0; _t171 < concrete.length; _t171++) {
+		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(concrete, _t171)));
 		Array_push(&names, (string[]){bait__ast__Table_type_name(t, typ)});
 	}
 	return string_add(string_add(string_add(bait__ast__Table_get_sym(t, base)->mix_name, from_c_string("[")), Array_string_join(names, from_c_string(","))), from_c_string("]"));
@@ -8268,8 +7616,8 @@ string bait__ast__Table_generic_inst_name(bait__ast__Table t, bait__ast__Type ba
 
 string bait__ast__Table_generic_inst_key(bait__ast__Table t, bait__ast__Type base, Array_bait__ast__Type concrete) {
 	Array_string keys = new_array(0, 0, sizeof(string));
-	for (i32 _t170 = 0; _t170 < concrete.length; _t170++) {
-		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(concrete, _t170)));
+	for (i32 _t171 = 0; _t171 < concrete.length; _t171++) {
+		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(concrete, _t171)));
 		Array_push(&keys, (string[]){bait__ast__Table_type_key(t, typ)});
 	}
 	return string_add(string_add(string_add(bait__ast__TypeSymbol_lookup_key(*bait__ast__Table_get_sym(t, base)), from_c_string("[")), Array_string_join(keys, from_c_string(","))), from_c_string("]"));
@@ -8282,8 +7630,8 @@ bait__ast__Type bait__ast__Table_find_or_register_generic_inst(bait__ast__Table*
 		return idx;
 	}
 	Array_bait__ast__Type conc = new_array(0, 0, sizeof(bait__ast__Type));
-	for (i32 _t171 = 0; _t171 < concrete.length; _t171++) {
-		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(concrete, _t171)));
+	for (i32 _t172 = 0; _t172 < concrete.length; _t172++) {
+		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(concrete, _t172)));
 		Array_push(&conc, (bait__ast__Type[]){typ});
 	}
 	return bait__ast__Table_register_sym(t, (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = bait__ast__Table_get_sym(*t, base)->pkg, .mix_name = bait__ast__Table_generic_inst_name(*t, base, concrete), .key = key, .kind = bait__ast__TypeKind__generic_inst, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = base, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = 0, .info = v_bait__ast__GenericInst_to_bait__ast__TypeInfo((bait__ast__GenericInst){.concrete_types = conc})}, sizeof(bait__ast__TypeSymbol)));
@@ -8293,8 +7641,8 @@ Array_bait__ast__StructField bait__ast__Table_generic_inst_fields(bait__ast__Tab
 	bait__ast__StructInfo info = (*v_bait__ast__StructInfo_from_bait__ast__TypeInfo(bait__ast__Table_get_sym(t, sym->parent)->info));
 	bait__ast__GenericInst inst = (*v_bait__ast__GenericInst_from_bait__ast__TypeInfo(sym->info));
 	Array_bait__ast__StructField fields = new_array(0, 0, sizeof(bait__ast__StructField));
-	for (i32 _t171 = 0; _t171 < info.fields.length; _t171++) {
-		bait__ast__StructField f = (*(bait__ast__StructField*)(Array_get(info.fields, _t171)));
+	for (i32 _t172 = 0; _t172 < info.fields.length; _t172++) {
+		bait__ast__StructField f = (*(bait__ast__StructField*)(Array_get(info.fields, _t172)));
 		bait__ast__Type typ = f.typ;
 		bait__ast__TypeSymbol* fsym = bait__ast__Table_get_sym(t, f.typ);
 		i32 gi = Array_index_string(info.generic_names, fsym->mix_name);
@@ -8312,8 +7660,8 @@ bool bait__ast__Table_register_concrete(bait__ast__Table* t, string key, Array_b
 		return false;
 	}
 	Array_bait__ast__Type copy = new_array(0, 0, sizeof(bait__ast__Type));
-	for (i32 _t173 = 0; _t173 < concrete.length; _t173++) {
-		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(concrete, _t173)));
+	for (i32 _t174 = 0; _t174 < concrete.length; _t174++) {
+		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(concrete, _t174)));
 		Array_push(&copy, (bait__ast__Type[]){typ});
 	}
 	Array_push(&(*(Array_Array_bait__ast__Type*)(map_get_or_init(&t->generic_fun_types, key, _map_init_Array_Array_bait__ast__Type))), (Array_bait__ast__Type[]){copy});
@@ -8407,8 +7755,8 @@ bait__ast__Type bait__ast__Table_find_type_or_add_placeholder(bait__ast__Table* 
 bait__ast__FunDecl bait__ast__Table_get_method(bait__ast__Table t, bait__ast__TypeSymbol* sym, string name) {
 	bait__ast__TypeSymbol* s = sym;
 	while (true) {
-		for (i32 _t182 = 0; _t182 < s->methods.length; _t182++) {
-			bait__ast__FunDecl m = (*(bait__ast__FunDecl*)(Array_get(s->methods, _t182)));
+		for (i32 _t183 = 0; _t183 < s->methods.length; _t183++) {
+			bait__ast__FunDecl m = (*(bait__ast__FunDecl*)(Array_get(s->methods, _t183)));
 			if (string_eq(m.name, name)) {
 				return m;
 			}
@@ -8418,7 +7766,7 @@ bait__ast__FunDecl bait__ast__Table_get_method(bait__ast__Table t, bait__ast__Ty
 		}
 		s = bait__ast__Table_get_sym(t, s->parent);
 	}
-	return (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))};
+	return (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))};
 }
 
 bait__ast__FunDecl bait__ast__Table_get_overload(bait__ast__Table t, bait__ast__TypeSymbol* sym, string op) {
@@ -8432,14 +7780,14 @@ bait__ast__FunDecl bait__ast__Table_get_overload(bait__ast__Table t, bait__ast__
 		}
 		s = bait__ast__Table_get_sym(t, s->parent);
 	}
-	return (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))};
+	return (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))};
 }
 
 
 Array_bait__ast__Param bait__ast__FunInfo_to_params(bait__ast__FunInfo info) {
 	Array_bait__ast__Param p = new_array(0, 0, sizeof(bait__ast__Param));
-	for (i32 _t186 = 0; _t186 < info.param_types.length; _t186++) {
-		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(info.param_types, _t186)));
+	for (i32 _t187 = 0; _t187 < info.param_types.length; _t187++) {
+		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(info.param_types, _t187)));
 		Array_push(&p, (bait__ast__Param[]){(bait__ast__Param){.is_mut = 0, .name = {0}, .typ = typ, .pos = {0}}});
 	}
 	return p;
@@ -8489,11 +7837,14 @@ bait__ast__StructField bait__ast__TypeSymbol_find_field(bait__ast__TypeSymbol sy
 	if (sym.kind == bait__ast__TypeKind__generic_inst) {
 		return bait__ast__TypeSymbol_find_field(*bait__ast__Table_get_sym(t, sym.parent), name, t);
 	}
-	if ((sym.info.typ == 233)) {
-		for (i32 _t189 = 0; _t189 < ((*v_bait__ast__StructInfo_from_bait__ast__TypeInfo(sym.info))).fields.length; _t189++) {
-			bait__ast__StructField f = (*(bait__ast__StructField*)(Array_get(((*v_bait__ast__StructInfo_from_bait__ast__TypeInfo(sym.info))).fields, _t189)));
-			if (string_eq(f.name, name)) {
-				return f;
+	if ((sym.info.typ == 238)) {
+		{
+			Array_bait__ast__StructField _fi3 = ((*v_bait__ast__StructInfo_from_bait__ast__TypeInfo(sym.info))).fields;
+			for (i32 _t190 = 0; _t190 < _fi3.length; _t190++) {
+				bait__ast__StructField f = (*(bait__ast__StructField*)(Array_get(_fi3, _t190)));
+				if (string_eq(f.name, name)) {
+					return f;
+				}
 			}
 		}
 	}
@@ -8501,12 +7852,12 @@ bait__ast__StructField bait__ast__TypeSymbol_find_field(bait__ast__TypeSymbol sy
 		bait__ast__TypeSymbol* parent_sym = bait__ast__Table_get_sym(t, sym.parent);
 		return bait__ast__TypeSymbol_find_field(*parent_sym, name, t);
 	}
-	return (bait__ast__StructField){.name = {0}, .typ = bait__ast__ERROR_TYPE, .expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .expr_type = 0, .pos = {0}, .is_mut = 0, .is_pub = 0, .is_global = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute))};
+	return (bait__ast__StructField){.name = {0}, .typ = bait__ast__ERROR_TYPE, .expr = 0, .expr_type = 0, .pos = {0}, .is_mut = 0, .is_pub = 0, .is_global = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute))};
 }
 
 bool bait__ast__TypeSymbol_has_method(bait__ast__TypeSymbol sym, string name) {
-	for (i32 _t191 = 0; _t191 < sym.methods.length; _t191++) {
-		bait__ast__FunDecl m = (*(bait__ast__FunDecl*)(Array_get(sym.methods, _t191)));
+	for (i32 _t192 = 0; _t192 < sym.methods.length; _t192++) {
+		bait__ast__FunDecl m = (*(bait__ast__FunDecl*)(Array_get(sym.methods, _t192)));
 		if (string_eq(m.name, name)) {
 			return true;
 		}
@@ -8637,13 +7988,13 @@ void bait__context__Scope_update_type(bait__context__Scope* s, string name, bait
 
 void bait__context__Scope_smartcast(bait__context__Scope* s, string name, bait__ast__Type typ, bait__ast__Type from) {
 	bait__context__ScopeObject obj = bait__context__Scope_get_parent(*s, name);
-	bait__ast__Type _t200;
+	bait__ast__Type _t201;
 	if (obj.smartcast_from != (bait__ast__Type)(0)) {
-		_t200 = obj.smartcast_from;
+		_t201 = obj.smartcast_from;
 	} else {
-		_t200 = from;
+		_t201 = from;
 	}
-	map_set((Map*)&s->objects, name, (bait__context__ScopeObject[]){(bait__context__ScopeObject){.kind = obj.kind, .typ = typ, .smartcast_from = _t200, .is_pub = obj.is_pub, .is_mut = obj.is_mut, .pkg = obj.pkg, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}}});
+	map_set((Map*)&s->objects, name, (bait__context__ScopeObject[]){(bait__context__ScopeObject){.kind = obj.kind, .typ = typ, .smartcast_from = _t201, .is_pub = obj.is_pub, .is_mut = obj.is_mut, .pkg = obj.pkg, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}}});
 }
 
 bool bait__context__Scope_is_known(bait__context__Scope s, string name) {
@@ -8664,8 +8015,8 @@ Result_void_ bait__context__Scope_expect_unknown(bait__context__Scope s, string 
 
 Array_string bait__context__Scope_get_unique_redefinitions(bait__context__Scope s) {
 	Array_string unique_redefs = new_array(0, 0, sizeof(string));
-	for (i32 _t202 = 0; _t202 < s.redefined_syms.length; _t202++) {
-		string name = (*(string*)(Array_get(s.redefined_syms, _t202)));
+	for (i32 _t203 = 0; _t203 < s.redefined_syms.length; _t203++) {
+		string name = (*(string*)(Array_get(s.redefined_syms, _t203)));
 		if (!Array_contains_string(unique_redefs, name)) {
 			Array_push(&unique_redefs, (string[]){name});
 		}
@@ -9111,42 +8462,53 @@ void bait__lexer__Lexer_advance_hex_number(bait__lexer__Lexer* l) {
 
 
 Result_bait__ast__Expr_ bait__parser__Parser_expr(bait__parser__Parser* p, enum bait__token__Precedence precedence) {
-	Result_bait__ast__Expr_ _r42_249 = bait__parser__Parser_single_expr(p);
-	if (_r42_249.is_error) {
-		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_249.msg };
+	Result_bait__ast__Expr_ _r43_249 = bait__parser__Parser_single_expr(p);
+	if (_r43_249.is_error) {
+		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_249.msg };
 	}
-	bait__ast__Expr node = _r42_249.data;
-	while (precedence < bait__token__Token_precedence(p->tok)) {
+	bait__ast__Expr node = _r43_249.data;
+	while (true) {
+		if (p->tok == bait__token__Token__lpar && p->line == p->prev_line && precedence < bait__token__Precedence__index && ((node.typ == 178) || (node.typ == 171))) {
+			Result_bait__ast__CallExpr_ _r43_574 = bait__parser__Parser_expr_call(p, node);
+			if (_r43_574.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_574.msg };
+			}
+			node = v_bait__ast__CallExpr_to_bait__ast__Expr(_r43_574.data);
+			continue;
+		}
+		if (!(precedence < bait__token__Token_precedence(p->tok))) {
+			break;
+		}
 		if (p->tok == bait__token__Token__dot) {
-			Result_bait__ast__Expr_ _r42_336 = bait__parser__Parser_dot_expr(p, node);
-			if (_r42_336.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_336.msg };
+			Result_bait__ast__Expr_ _r43_689 = bait__parser__Parser_dot_expr(p, node);
+			if (_r43_689.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_689.msg };
 			}
-			node = _r42_336.data;
+			node = _r43_689.data;
 		} else if (p->tok == bait__token__Token__dotdot) {
-			Result_bait__ast__RangeExpr_ _r42_397 = bait__parser__Parser_range_expr(p, node);
-			if (_r42_397.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_397.msg };
+			Result_bait__ast__RangeExpr_ _r43_750 = bait__parser__Parser_range_expr(p, node);
+			if (_r43_750.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_750.msg };
 			}
-			node = v_bait__ast__RangeExpr_to_bait__ast__Expr(_r42_397.data);
+			node = v_bait__ast__RangeExpr_to_bait__ast__Expr(_r43_750.data);
 		} else if (p->tok == bait__token__Token__lsqr && p->line == p->prev_line) {
-			Result_bait__ast__IndexExpr_ _r42_538 = bait__parser__Parser_index_expr(p, node);
-			if (_r42_538.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_538.msg };
+			Result_bait__ast__IndexExpr_ _r43_891 = bait__parser__Parser_index_expr(p, node);
+			if (_r43_891.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_891.msg };
 			}
-			node = v_bait__ast__IndexExpr_to_bait__ast__Expr(_r42_538.data);
+			node = v_bait__ast__IndexExpr_to_bait__ast__Expr(_r43_891.data);
 		} else if (p->tok == bait__token__Token__key_as) {
-			Result_bait__ast__AsCast_ _r42_596 = bait__parser__Parser_as_cast(p, node);
-			if (_r42_596.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_596.msg };
+			Result_bait__ast__AsCast_ _r43_949 = bait__parser__Parser_as_cast(p, node);
+			if (_r43_949.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_949.msg };
 			}
-			node = v_bait__ast__AsCast_to_bait__ast__Expr(_r42_596.data);
+			node = v_bait__ast__AsCast_to_bait__ast__Expr(_r43_949.data);
 		} else if (bait__token__Token_is_infix(p->tok)) {
-			Result_bait__ast__InfixExpr_ _r42_657 = bait__parser__Parser_infix_expr(p, node);
-			if (_r42_657.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_657.msg };
+			Result_bait__ast__InfixExpr_ _r43_1010 = bait__parser__Parser_infix_expr(p, node);
+			if (_r43_1010.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1010.msg };
 			}
-			node = v_bait__ast__InfixExpr_to_bait__ast__Expr(_r42_657.data);
+			node = v_bait__ast__InfixExpr_to_bait__ast__Expr(_r43_1010.data);
 		} else {
 			return (Result_bait__ast__Expr_){ .is_error = false, .data = node };
 		}
@@ -9156,97 +8518,97 @@ Result_bait__ast__Expr_ bait__parser__Parser_expr(bait__parser__Parser* p, enum 
 
 Result_bait__ast__Expr_ bait__parser__Parser_single_expr(bait__parser__Parser* p) {
 	if (p->tok == bait__token__Token__hash) {
-		Result_bait__ast__Expr_ _r42_801 = bait__parser__Parser_hash_expr(p);
-		if (_r42_801.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_801.msg };
+		Result_bait__ast__Expr_ _r43_1154 = bait__parser__Parser_hash_expr(p);
+		if (_r43_1154.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1154.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r42_801.data };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r43_1154.data };
 	} else if (p->tok == bait__token__Token__char) {
 		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__CharLiteral_to_bait__ast__Expr(bait__parser__Parser_char_literal(p)) };
 	} else if (p->tok == bait__token__Token__dollar) {
-		Result_bait__ast__Expr_ _r42_887 = bait__parser__Parser_comptime_expr(p);
-		if (_r42_887.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_887.msg };
+		Result_bait__ast__Expr_ _r43_1240 = bait__parser__Parser_comptime_expr(p);
+		if (_r43_1240.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1240.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r42_887.data };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r43_1240.data };
 	} else if (p->tok == bait__token__Token__dot) {
-		Result_bait__ast__EnumVal_ _r42_929 = bait__parser__Parser_enum_val(p, false);
-		if (_r42_929.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_929.msg };
+		Result_bait__ast__EnumVal_ _r43_1282 = bait__parser__Parser_enum_val(p, false);
+		if (_r43_1282.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1282.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__EnumVal_to_bait__ast__Expr(_r42_929.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__EnumVal_to_bait__ast__Expr(_r43_1282.data) };
 	} else if (p->tok == bait__token__Token__dotdot) {
-		Result_bait__ast__RangeExpr_ _r42_993 = bait__parser__Parser_range_expr(p, v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}));
-		if (_r42_993.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_993.msg };
+		Result_bait__ast__RangeExpr_ _r43_1346 = bait__parser__Parser_range_expr(p, v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}));
+		if (_r43_1346.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1346.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__RangeExpr_to_bait__ast__Expr(_r42_993.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__RangeExpr_to_bait__ast__Expr(_r43_1346.data) };
 	} else if (p->tok == bait__token__Token__float) {
 		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__FloatLiteral_to_bait__ast__Expr(bait__parser__Parser_float_literal(p)) };
 	} else if (p->tok == bait__token__Token__integer) {
 		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__IntegerLiteral_to_bait__ast__Expr(bait__parser__Parser_integer_literal(p)) };
 	} else if (p->tok == bait__token__Token__lsqr) {
-		Result_bait__ast__ArrayInit_ _r42_1123 = bait__parser__Parser_array_init(p);
-		if (_r42_1123.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1123.msg };
+		Result_bait__ast__ArrayInit_ _r43_1476 = bait__parser__Parser_array_init(p);
+		if (_r43_1476.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1476.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__ArrayInit_to_bait__ast__Expr(_r42_1123.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__ArrayInit_to_bait__ast__Expr(_r43_1476.data) };
 	} else if (p->tok == bait__token__Token__lpar) {
-		Result_bait__ast__ParExpr_ _r42_1161 = bait__parser__Parser_par_expr(p);
-		if (_r42_1161.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1161.msg };
+		Result_bait__ast__ParExpr_ _r43_1514 = bait__parser__Parser_par_expr(p);
+		if (_r43_1514.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1514.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__ParExpr_to_bait__ast__Expr(_r42_1161.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__ParExpr_to_bait__ast__Expr(_r43_1514.data) };
 	} else if (p->tok == bait__token__Token__name) {
-		Result_bait__ast__Expr_ _r42_1205 = bait__parser__Parser_name_expr(p, bait__ast__Language__bait);
-		if (_r42_1205.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1205.msg };
+		Result_bait__ast__Expr_ _r43_1558 = bait__parser__Parser_name_expr(p, bait__ast__Language__bait);
+		if (_r43_1558.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1558.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r42_1205.data };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r43_1558.data };
 	} else if (p->tok == bait__token__Token__string) {
-		Result_bait__ast__Expr_ _r42_1256 = bait__parser__Parser_string_literal(p, bait__ast__Language__bait);
-		if (_r42_1256.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1256.msg };
+		Result_bait__ast__Expr_ _r43_1609 = bait__parser__Parser_string_literal(p, bait__ast__Language__bait);
+		if (_r43_1609.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1609.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r42_1256.data };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r43_1609.data };
 	} else if (p->tok == bait__token__Token__key_fun) {
-		Result_bait__ast__AnonFun_ _r42_1297 = bait__parser__Parser_anon_fun(p);
-		if (_r42_1297.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1297.msg };
+		Result_bait__ast__AnonFun_ _r43_1650 = bait__parser__Parser_anon_fun(p);
+		if (_r43_1650.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1650.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__AnonFun_to_bait__ast__Expr(_r42_1297.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__AnonFun_to_bait__ast__Expr(_r43_1650.data) };
 	} else if (p->tok == bait__token__Token__key_false || p->tok == bait__token__Token__key_true) {
 		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__BoolLiteral_to_bait__ast__Expr(bait__parser__Parser_bool_literal(p)) };
 	} else if (p->tok == bait__token__Token__key_if) {
-		Result_bait__ast__IfMatch_ _r42_1398 = bait__parser__Parser_if_match(p, true);
-		if (_r42_1398.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1398.msg };
+		Result_bait__ast__IfMatch_ _r43_1751 = bait__parser__Parser_if_match(p, true);
+		if (_r43_1751.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1751.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__IfMatch_to_bait__ast__Expr(_r42_1398.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__IfMatch_to_bait__ast__Expr(_r43_1751.data) };
 	} else if (p->tok == bait__token__Token__key_match) {
-		Result_bait__ast__IfMatch_ _r42_1453 = bait__parser__Parser_match_as_if_expr(p, true);
-		if (_r42_1453.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1453.msg };
+		Result_bait__ast__IfMatch_ _r43_1806 = bait__parser__Parser_match_as_if_expr(p, true);
+		if (_r43_1806.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1806.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__IfMatch_to_bait__ast__Expr(_r42_1453.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__IfMatch_to_bait__ast__Expr(_r43_1806.data) };
 	} else if (p->tok == bait__token__Token__key_mut) {
-		Result_bait__ast__Ident_ _r42_1496 = bait__parser__Parser_ident(p, bait__ast__Language__bait);
-		if (_r42_1496.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1496.msg };
+		Result_bait__ast__Ident_ _r43_1849 = bait__parser__Parser_ident(p, bait__ast__Language__bait);
+		if (_r43_1849.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1849.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__Ident_to_bait__ast__Expr(_r42_1496.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__Ident_to_bait__ast__Expr(_r43_1849.data) };
 	} else if (p->tok == bait__token__Token__amp || p->tok == bait__token__Token__key_not || p->tok == bait__token__Token__minus || p->tok == bait__token__Token__mul || p->tok == bait__token__Token__tilde) {
-		Result_bait__ast__PrefixExpr_ _r42_1568 = bait__parser__Parser_prefix_expr(p);
-		if (_r42_1568.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1568.msg };
+		Result_bait__ast__PrefixExpr_ _r43_1921 = bait__parser__Parser_prefix_expr(p);
+		if (_r43_1921.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1921.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__PrefixExpr_to_bait__ast__Expr(_r42_1568.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__PrefixExpr_to_bait__ast__Expr(_r43_1921.data) };
 	} else if (p->tok == bait__token__Token__key_typeof) {
-		Result_bait__ast__TypeOf_ _r42_1615 = bait__parser__Parser_typeof_expr(p);
-		if (_r42_1615.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_1615.msg };
+		Result_bait__ast__TypeOf_ _r43_1968 = bait__parser__Parser_typeof_expr(p);
+		if (_r43_1968.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_1968.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__TypeOf_to_bait__ast__Expr(_r42_1615.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__TypeOf_to_bait__ast__Expr(_r43_1968.data) };
 	} else if (p->tok == bait__token__Token__error) {
 		return (Result_bait__ast__Expr_){ .is_error = true, .msg = (error(p->val)).msg };
 	} else {
@@ -9261,11 +8623,11 @@ Result_bait__ast__Expr_ bait__parser__Parser_single_expr(bait__parser__Parser* p
 Result_Array_bait__ast__Expr_ bait__parser__Parser_expr_list(bait__parser__Parser* p) {
 	Array_bait__ast__Expr exprs = new_array(0, 0, sizeof(bait__ast__Expr));
 	while (true) {
-		Result_bait__ast__Expr_ _r42_1917 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r42_1917.is_error) {
-			return (Result_Array_bait__ast__Expr_){ .is_error = true, .msg = _r42_1917.msg };
+		Result_bait__ast__Expr_ _r43_2270 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r43_2270.is_error) {
+			return (Result_Array_bait__ast__Expr_){ .is_error = true, .msg = _r43_2270.msg };
 		}
-		Array_push(&exprs, (bait__ast__Expr[]){_r42_1917.data});
+		Array_push(&exprs, (bait__ast__Expr[]){_r43_2270.data});
 		if (p->tok != bait__token__Token__comma) {
 			break;
 		}
@@ -9276,89 +8638,89 @@ Result_Array_bait__ast__Expr_ bait__parser__Parser_expr_list(bait__parser__Parse
 
 Result_bait__ast__ArrayInit_ bait__parser__Parser_array_init(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_void_ _r42_2098 = bait__parser__Parser_check(p, bait__token__Token__lsqr);
-	if (_r42_2098.is_error) {
-		return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r42_2098.msg };
+	Result_void_ _r43_2451 = bait__parser__Parser_check(p, bait__token__Token__lsqr);
+	if (_r43_2451.is_error) {
+		return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r43_2451.msg };
 	}
 	;
 	if (p->tok == bait__token__Token__rsqr) {
 		bait__parser__Parser_next(p);
-		Result_bait__ast__Type_ _r42_2190 = bait__parser__Parser_parse_type(p);
-		if (_r42_2190.is_error) {
-			string err = _r42_2190.msg;
-			_r42_2190.data = bait__ast__PLACEHOLDER_TYPE;
+		Result_bait__ast__Type_ _r43_2543 = bait__parser__Parser_parse_type(p);
+		if (_r43_2543.is_error) {
+			string err = _r43_2543.msg;
+			_r43_2543.data = bait__ast__PLACEHOLDER_TYPE;
 		}
-		bait__ast__Type elem_type = _r42_2190.data;
+		bait__ast__Type elem_type = _r43_2543.data;
 		bait__ast__Type typ = bait__ast__Table_find_or_register_array(p->table, elem_type);
-		bait__ast__Expr length_expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}});
-		bait__ast__Expr cap_expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}});
+		bait__ast__ExprId length_expr = bait__ast__NO_EXPR;
+		bait__ast__ExprId cap_expr = bait__ast__NO_EXPR;
 		if (p->tok == bait__token__Token__lcur) {
 			bait__parser__Parser_next(p);
 			while (p->tok != bait__token__Token__rcur) {
-				Result_string_ _r42_2489 = bait__parser__Parser_check_name(p);
-				if (_r42_2489.is_error) {
-					return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r42_2489.msg };
+				Result_string_ _r43_2806 = bait__parser__Parser_check_name(p);
+				if (_r43_2806.is_error) {
+					return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r43_2806.msg };
 				}
-				string key = _r42_2489.data;
-				Result_void_ _r42_2514 = bait__parser__Parser_check(p, bait__token__Token__assign);
-				if (_r42_2514.is_error) {
-					return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r42_2514.msg };
+				string key = _r43_2806.data;
+				Result_void_ _r43_2831 = bait__parser__Parser_check(p, bait__token__Token__assign);
+				if (_r43_2831.is_error) {
+					return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r43_2831.msg };
 				}
 				;
-				Result_bait__ast__Expr_ _r42_2542 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-				if (_r42_2542.is_error) {
-					return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r42_2542.msg };
+				Result_bait__ast__Expr_ _r43_2859 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+				if (_r43_2859.is_error) {
+					return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r43_2859.msg };
 				}
-				bait__ast__Expr expr = _r42_2542.data;
+				bait__ast__Expr expr = _r43_2859.data;
 				if (string_eq(key, from_c_string("length"))) {
-					length_expr = expr;
+					length_expr = bait__ast__Pool_add_expr(p->pool, expr);
 				} else if (string_eq(key, from_c_string("cap"))) {
-					cap_expr = expr;
+					cap_expr = bait__ast__Pool_add_expr(p->pool, expr);
 				} else {
 					return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = (error(interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("invalid array init field: "), key, from_c_string(""), })))).msg };
 				}
 			}
-			Result_void_ _r42_2735 = bait__parser__Parser_check(p, bait__token__Token__rcur);
-			if (_r42_2735.is_error) {
-				return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r42_2735.msg };
+			Result_void_ _r43_3086 = bait__parser__Parser_check(p, bait__token__Token__rcur);
+			if (_r43_3086.is_error) {
+				return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r43_3086.msg };
 			}
 			;
 		}
-		return (Result_bait__ast__ArrayInit_){ .is_error = false, .data = (bait__ast__ArrayInit){.typ = typ, .elem_type = elem_type, .exprs = new_array(0, 0, sizeof(bait__ast__Expr)), .expr_types = new_array(0, 0, sizeof(bait__ast__Type)), .length_expr = length_expr, .cap_expr = cap_expr, .pos = pos} };
+		return (Result_bait__ast__ArrayInit_){ .is_error = false, .data = (bait__ast__ArrayInit){.typ = typ, .elem_type = elem_type, .exprs = new_array(0, 0, sizeof(bait__ast__ExprId)), .expr_types = new_array(0, 0, sizeof(bait__ast__Type)), .length_expr = length_expr, .cap_expr = cap_expr, .pos = pos} };
 	}
-	Array_bait__ast__Expr exprs = new_array(0, 0, sizeof(bait__ast__Expr));
+	Array_bait__ast__ExprId exprs = new_array(0, 0, sizeof(bait__ast__ExprId));
 	while (p->tok != bait__token__Token__rsqr) {
-		Result_bait__ast__Expr_ _r42_2988 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r42_2988.is_error) {
-			return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r42_2988.msg };
+		Result_bait__ast__Expr_ _r43_3357 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r43_3357.is_error) {
+			return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r43_3357.msg };
 		}
-		Array_push(&exprs, (bait__ast__Expr[]){_r42_2988.data});
+		Array_push(&exprs, (bait__ast__ExprId[]){bait__ast__Pool_add_expr(p->pool, _r43_3357.data)});
 		if (p->tok == bait__token__Token__comma) {
 			bait__parser__Parser_next(p);
 		}
 	}
-	Result_void_ _r42_3050 = bait__parser__Parser_check(p, bait__token__Token__rsqr);
-	if (_r42_3050.is_error) {
-		return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r42_3050.msg };
+	Result_void_ _r43_3420 = bait__parser__Parser_check(p, bait__token__Token__rsqr);
+	if (_r43_3420.is_error) {
+		return (Result_bait__ast__ArrayInit_){ .is_error = true, .msg = _r43_3420.msg };
 	}
 	;
 	bait__parser__Parser_skip(p, bait__token__Token__semicolon);
-	return (Result_bait__ast__ArrayInit_){ .is_error = false, .data = (bait__ast__ArrayInit){.typ = 0, .elem_type = 0, .exprs = exprs, .expr_types = new_array(0, 0, sizeof(bait__ast__Type)), .length_expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .cap_expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .pos = pos} };
+	return (Result_bait__ast__ArrayInit_){ .is_error = false, .data = (bait__ast__ArrayInit){.typ = 0, .elem_type = 0, .exprs = exprs, .expr_types = new_array(0, 0, sizeof(bait__ast__Type)), .length_expr = 0, .cap_expr = 0, .pos = pos} };
 }
 
 Result_bait__ast__AsCast_ bait__parser__Parser_as_cast(bait__parser__Parser* p, bait__ast__Expr left) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_void_ _r42_3223 = bait__parser__Parser_check(p, bait__token__Token__key_as);
-	if (_r42_3223.is_error) {
-		return (Result_bait__ast__AsCast_){ .is_error = true, .msg = _r42_3223.msg };
+	Result_void_ _r43_3593 = bait__parser__Parser_check(p, bait__token__Token__key_as);
+	if (_r43_3593.is_error) {
+		return (Result_bait__ast__AsCast_){ .is_error = true, .msg = _r43_3593.msg };
 	}
 	;
-	Result_bait__ast__Type_ _r42_3250 = bait__parser__Parser_parse_type(p);
-	if (_r42_3250.is_error) {
-		return (Result_bait__ast__AsCast_){ .is_error = true, .msg = _r42_3250.msg };
+	Result_bait__ast__Type_ _r43_3620 = bait__parser__Parser_parse_type(p);
+	if (_r43_3620.is_error) {
+		return (Result_bait__ast__AsCast_){ .is_error = true, .msg = _r43_3620.msg };
 	}
-	bait__ast__Type target = _r42_3250.data;
-	return (Result_bait__ast__AsCast_){ .is_error = false, .data = (bait__ast__AsCast){.expr_type = 0, .expr = left, .target = target, .pos = pos} };
+	bait__ast__Type target = _r43_3620.data;
+	return (Result_bait__ast__AsCast_){ .is_error = false, .data = (bait__ast__AsCast){.expr_type = 0, .expr = bait__ast__Pool_add_expr(p->pool, left), .target = target, .pos = pos} };
 }
 
 bait__ast__BoolLiteral bait__parser__Parser_bool_literal(bait__parser__Parser* p) {
@@ -9377,27 +8739,27 @@ bait__ast__CharLiteral bait__parser__Parser_char_literal(bait__parser__Parser* p
 
 Result_bait__ast__Expr_ bait__parser__Parser_comptime_expr(bait__parser__Parser* p) {
 	if (bait__parser__Parser_peek(p) == bait__token__Token__key_if) {
-		Result_bait__ast__IfMatch_ _r42_3719 = bait__parser__Parser_if_match(p, false);
-		if (_r42_3719.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_3719.msg };
+		Result_bait__ast__IfMatch_ _r43_4106 = bait__parser__Parser_if_match(p, false);
+		if (_r43_4106.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_4106.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__IfMatch_to_bait__ast__Expr(_r42_3719.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__IfMatch_to_bait__ast__Expr(_r43_4106.data) };
 	}
-	Result_bait__ast__ComptimeVar_ _r42_3748 = bait__parser__Parser_comptime_var(p);
-	if (_r42_3748.is_error) {
-		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_3748.msg };
+	Result_bait__ast__ComptimeVar_ _r43_4135 = bait__parser__Parser_comptime_var(p);
+	if (_r43_4135.is_error) {
+		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_4135.msg };
 	}
-	return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__ComptimeVar_to_bait__ast__Expr(_r42_3748.data) };
+	return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__ComptimeVar_to_bait__ast__Expr(_r43_4135.data) };
 }
 
 Result_bait__ast__ComptimeVar_ bait__parser__Parser_comptime_var(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bait__parser__Parser_next(p);
-	Result_string_ _r42_3858 = bait__parser__Parser_check_name(p);
-	if (_r42_3858.is_error) {
-		return (Result_bait__ast__ComptimeVar_){ .is_error = true, .msg = _r42_3858.msg };
+	Result_string_ _r43_4245 = bait__parser__Parser_check_name(p);
+	if (_r43_4245.is_error) {
+		return (Result_bait__ast__ComptimeVar_){ .is_error = true, .msg = _r43_4245.msg };
 	}
-	string name = _r42_3858.data;
+	string name = _r43_4245.data;
 	enum bait__token__ComptimeVar kind = bait__token__comptime_var_from_string(name);
 	if (kind == bait__token__ComptimeVar__unknown) {
 		return (Result_bait__ast__ComptimeVar_){ .is_error = true, .msg = (error(interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("invalid comptime var `$"), name, from_c_string("`"), })))).msg };
@@ -9407,77 +8769,77 @@ Result_bait__ast__ComptimeVar_ bait__parser__Parser_comptime_var(bait__parser__P
 
 Result_bait__ast__Expr_ bait__parser__Parser_dot_expr(bait__parser__Parser* p, bait__ast__Expr left) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_void_ _r42_4159 = bait__parser__Parser_check(p, bait__token__Token__dot);
-	if (_r42_4159.is_error) {
-		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_4159.msg };
+	Result_void_ _r43_4546 = bait__parser__Parser_check(p, bait__token__Token__dot);
+	if (_r43_4546.is_error) {
+		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_4546.msg };
 	}
 	;
 	if (bait__parser__Parser_peek(p) == bait__token__Token__lpar) {
-		Result_bait__ast__CallExpr_ _r42_4212 = bait__parser__Parser_method_call(p, left);
-		if (_r42_4212.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_4212.msg };
+		Result_bait__ast__CallExpr_ _r43_4599 = bait__parser__Parser_method_call(p, left);
+		if (_r43_4599.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_4599.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__CallExpr_to_bait__ast__Expr(_r42_4212.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__CallExpr_to_bait__ast__Expr(_r43_4599.data) };
 	}
-	Result_string_ _r42_4246 = bait__parser__Parser_check_name(p);
-	if (_r42_4246.is_error) {
-		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_4246.msg };
+	Result_string_ _r43_4633 = bait__parser__Parser_check_name(p);
+	if (_r43_4633.is_error) {
+		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_4633.msg };
 	}
-	string name = _r42_4246.data;
-	return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = left, .field_name = name, .pos = pos}) };
+	string name = _r43_4633.data;
+	return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = bait__ast__Pool_add_expr(p->pool, left), .field_name = name, .pos = pos}) };
 }
 
 Result_bait__ast__EnumVal_ bait__parser__Parser_enum_val(bait__parser__Parser* p, bool has_name) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	string name = from_c_string("");
 	if (has_name) {
-		Result_string_ _r42_4450 = bait__parser__Parser_check_name(p);
-		if (_r42_4450.is_error) {
-			return (Result_bait__ast__EnumVal_){ .is_error = true, .msg = _r42_4450.msg };
+		Result_string_ _r43_4854 = bait__parser__Parser_check_name(p);
+		if (_r43_4854.is_error) {
+			return (Result_bait__ast__EnumVal_){ .is_error = true, .msg = _r43_4854.msg };
 		}
-		name = _r42_4450.data;
+		name = _r43_4854.data;
 		if (p->expr_pkg.length > 0) {
 			name = bait__parser__Parser_prepend_expr_pkg(p, name);
 		} else {
 			name = bait__parser__Parser_prepend_pkg(*p, name);
 		}
 	}
-	Result_void_ _r42_4578 = bait__parser__Parser_check(p, bait__token__Token__dot);
-	if (_r42_4578.is_error) {
-		return (Result_bait__ast__EnumVal_){ .is_error = true, .msg = _r42_4578.msg };
+	Result_void_ _r43_4982 = bait__parser__Parser_check(p, bait__token__Token__dot);
+	if (_r43_4982.is_error) {
+		return (Result_bait__ast__EnumVal_){ .is_error = true, .msg = _r43_4982.msg };
 	}
 	;
-	Result_string_ _r42_4605 = bait__parser__Parser_check_name(p);
-	if (_r42_4605.is_error) {
-		return (Result_bait__ast__EnumVal_){ .is_error = true, .msg = _r42_4605.msg };
+	Result_string_ _r43_5009 = bait__parser__Parser_check_name(p);
+	if (_r43_5009.is_error) {
+		return (Result_bait__ast__EnumVal_){ .is_error = true, .msg = _r43_5009.msg };
 	}
-	string val = _r42_4605.data;
+	string val = _r43_5009.data;
 	return (Result_bait__ast__EnumVal_){ .is_error = false, .data = (bait__ast__EnumVal){.name = name, .typ = 0, .val = val, .pos = pos} };
 }
 
 Result_bait__ast__Expr_ bait__parser__Parser_hash_expr(bait__parser__Parser* p) {
-	Result_bait__ast__Language_ _r42_4733 = bait__parser__Parser_parse_lang(p);
-	if (_r42_4733.is_error) {
-		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_4733.msg };
+	Result_bait__ast__Language_ _r43_5137 = bait__parser__Parser_parse_lang(p);
+	if (_r43_5137.is_error) {
+		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_5137.msg };
 	}
-	enum bait__ast__Language lang = _r42_4733.data;
+	enum bait__ast__Language lang = _r43_5137.data;
 	if (p->tok != bait__token__Token__string) {
 		if (lang == bait__ast__Language__js) {
 			p->expr_pkg = from_c_string("JS");
 		} else if (lang == bait__ast__Language__c) {
 			p->expr_pkg = from_c_string("C");
 		}
-		Result_bait__ast__Expr_ _r42_4872 = bait__parser__Parser_name_expr(p, lang);
-		if (_r42_4872.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_4872.msg };
+		Result_bait__ast__Expr_ _r43_5276 = bait__parser__Parser_name_expr(p, lang);
+		if (_r43_5276.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_5276.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r42_4872.data };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r43_5276.data };
 	}
-	Result_bait__ast__Expr_ _r42_4914 = bait__parser__Parser_string_literal(p, bait__ast__Language__bait);
-	if (_r42_4914.is_error) {
-		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_4914.msg };
+	Result_bait__ast__Expr_ _r43_5318 = bait__parser__Parser_string_literal(p, bait__ast__Language__bait);
+	if (_r43_5318.is_error) {
+		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_5318.msg };
 	}
-	bait__ast__StringLiteral str_node = (*v_bait__ast__StringLiteral_from_bait__ast__Expr(_r42_4914.data));
+	bait__ast__StringLiteral str_node = (*v_bait__ast__StringLiteral_from_bait__ast__Expr(_r43_5318.data));
 	return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__HashExpr_to_bait__ast__Expr((bait__ast__HashExpr){.lang = lang, .val = str_node.val, .pos = str_node.pos}) };
 }
 
@@ -9490,81 +8852,81 @@ Result_bait__ast__Ident_ bait__parser__Parser_ident(bait__parser__Parser* p, enu
 	if (p->is_for_init) {
 		is_mut = true;
 	}
-	Result_string_ _r42_5220 = bait__parser__Parser_check_name(p);
-	if (_r42_5220.is_error) {
-		return (Result_bait__ast__Ident_){ .is_error = true, .msg = _r42_5220.msg };
+	Result_string_ _r43_5624 = bait__parser__Parser_check_name(p);
+	if (_r43_5624.is_error) {
+		return (Result_bait__ast__Ident_){ .is_error = true, .msg = _r43_5624.msg };
 	}
-	string name = _r42_5220.data;
+	string name = _r43_5624.data;
 	return (Result_bait__ast__Ident_){ .is_error = false, .data = (bait__ast__Ident){.name = name, .pkg = bait__parser__Parser_get_expr_pkg(p), .is_mut = is_mut, .smartcast_from = 0, .smartcast_to = 0, .pos = pos, .lang = lang} };
 }
 
 Result_bait__ast__IndexExpr_ bait__parser__Parser_index_expr(bait__parser__Parser* p, bait__ast__Expr left) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_void_ _r42_5422 = bait__parser__Parser_check(p, bait__token__Token__lsqr);
-	if (_r42_5422.is_error) {
-		return (Result_bait__ast__IndexExpr_){ .is_error = true, .msg = _r42_5422.msg };
+	Result_void_ _r43_5826 = bait__parser__Parser_check(p, bait__token__Token__lsqr);
+	if (_r43_5826.is_error) {
+		return (Result_bait__ast__IndexExpr_){ .is_error = true, .msg = _r43_5826.msg };
 	}
 	;
-	Result_bait__ast__Expr_ _r42_5445 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r42_5445.is_error) {
-		return (Result_bait__ast__IndexExpr_){ .is_error = true, .msg = _r42_5445.msg };
+	Result_bait__ast__Expr_ _r43_5849 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r43_5849.is_error) {
+		return (Result_bait__ast__IndexExpr_){ .is_error = true, .msg = _r43_5849.msg };
 	}
-	bait__ast__Expr index = _r42_5445.data;
-	Result_void_ _r42_5462 = bait__parser__Parser_check(p, bait__token__Token__rsqr);
-	if (_r42_5462.is_error) {
-		return (Result_bait__ast__IndexExpr_){ .is_error = true, .msg = _r42_5462.msg };
+	bait__ast__Expr index = _r43_5849.data;
+	Result_void_ _r43_5866 = bait__parser__Parser_check(p, bait__token__Token__rsqr);
+	if (_r43_5866.is_error) {
+		return (Result_bait__ast__IndexExpr_){ .is_error = true, .msg = _r43_5866.msg };
 	}
 	;
 	bait__parser__Parser_skip(p, bait__token__Token__semicolon);
-	return (Result_bait__ast__IndexExpr_){ .is_error = false, .data = (bait__ast__IndexExpr){.is_selector = 0, .left_type = 0, .left = left, .index = index, .pos = pos} };
+	return (Result_bait__ast__IndexExpr_){ .is_error = false, .data = (bait__ast__IndexExpr){.is_selector = 0, .left_type = 0, .index_type = 0, .left = bait__ast__Pool_add_expr(p->pool, left), .index = bait__ast__Pool_add_expr(p->pool, index), .pos = pos} };
 }
 
 Result_bait__ast__InfixExpr_ bait__parser__Parser_infix_expr(bait__parser__Parser* p, bait__ast__Expr left) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	enum bait__token__Token op_tok = p->tok;
 	bait__parser__Parser_next(p);
-	Result_bait__ast__Expr_ _r42_5702 = bait__parser__Parser_expr(p, bait__token__Token_precedence(op_tok));
-	if (_r42_5702.is_error) {
-		return (Result_bait__ast__InfixExpr_){ .is_error = true, .msg = _r42_5702.msg };
+	Result_bait__ast__Expr_ _r43_6140 = bait__parser__Parser_expr(p, bait__token__Token_precedence(op_tok));
+	if (_r43_6140.is_error) {
+		return (Result_bait__ast__InfixExpr_){ .is_error = true, .msg = _r43_6140.msg };
 	}
-	bait__ast__Expr right = _r42_5702.data;
-	return (Result_bait__ast__InfixExpr_){ .is_error = false, .data = (bait__ast__InfixExpr){.left_type = 0, .right_type = 0, .op = op_tok, .right = right, .left = left, .is_match = 0, .pos = pos} };
+	bait__ast__Expr right = _r43_6140.data;
+	return (Result_bait__ast__InfixExpr_){ .is_error = false, .data = (bait__ast__InfixExpr){.left_type = 0, .right_type = 0, .op = op_tok, .right = bait__ast__Pool_add_expr(p->pool, right), .left = bait__ast__Pool_add_expr(p->pool, left), .is_match = 0, .pos = pos} };
 }
 
 Result_bait__ast__MapInit_ bait__parser__Parser_map_init(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bait__parser__Parser_next(p);
 	if (p->tok == bait__token__Token__lsqr) {
-		Result_bait__ast__Type_ _r42_5912 = bait__parser__Parser_parse_map_type(p);
-		if (_r42_5912.is_error) {
-			return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r42_5912.msg };
+		Result_bait__ast__Type_ _r43_6384 = bait__parser__Parser_parse_map_type(p);
+		if (_r43_6384.is_error) {
+			return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r43_6384.msg };
 		}
-		bait__ast__Type map_type = _r42_5912.data;
-		return (Result_bait__ast__MapInit_){ .is_error = false, .data = (bait__ast__MapInit){.typ = map_type, .key_type = 0, .val_type = 0, .keys = new_array(0, 0, sizeof(bait__ast__Expr)), .vals = new_array(0, 0, sizeof(bait__ast__Expr)), .val_types = new_array(0, 0, sizeof(bait__ast__Type)), .pos = pos} };
+		bait__ast__Type map_type = _r43_6384.data;
+		return (Result_bait__ast__MapInit_){ .is_error = false, .data = (bait__ast__MapInit){.typ = map_type, .key_type = 0, .val_type = 0, .keys = new_array(0, 0, sizeof(bait__ast__ExprId)), .vals = new_array(0, 0, sizeof(bait__ast__ExprId)), .val_types = new_array(0, 0, sizeof(bait__ast__Type)), .pos = pos} };
 	}
-	Array_bait__ast__Expr keys = new_array(0, 0, sizeof(bait__ast__Expr));
-	Array_bait__ast__Expr vals = new_array(0, 0, sizeof(bait__ast__Expr));
-	Result_void_ _r42_6033 = bait__parser__Parser_check(p, bait__token__Token__lcur);
-	if (_r42_6033.is_error) {
-		return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r42_6033.msg };
+	Array_bait__ast__ExprId keys = new_array(0, 0, sizeof(bait__ast__ExprId));
+	Array_bait__ast__ExprId vals = new_array(0, 0, sizeof(bait__ast__ExprId));
+	Result_void_ _r43_6509 = bait__parser__Parser_check(p, bait__token__Token__lcur);
+	if (_r43_6509.is_error) {
+		return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r43_6509.msg };
 	}
 	;
 	while (p->tok != bait__token__Token__rcur) {
-		Result_bait__ast__Expr_ _r42_6080 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r42_6080.is_error) {
-			return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r42_6080.msg };
+		Result_bait__ast__Expr_ _r43_6572 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r43_6572.is_error) {
+			return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r43_6572.msg };
 		}
-		Array_push(&keys, (bait__ast__Expr[]){_r42_6080.data});
-		Result_void_ _r42_6106 = bait__parser__Parser_check(p, bait__token__Token__colon);
-		if (_r42_6106.is_error) {
-			return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r42_6106.msg };
+		Array_push(&keys, (bait__ast__ExprId[]){bait__ast__Pool_add_expr(p->pool, _r43_6572.data)});
+		Result_void_ _r43_6599 = bait__parser__Parser_check(p, bait__token__Token__colon);
+		if (_r43_6599.is_error) {
+			return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r43_6599.msg };
 		}
 		;
-		Result_bait__ast__Expr_ _r42_6129 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r42_6129.is_error) {
-			return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r42_6129.msg };
+		Result_bait__ast__Expr_ _r43_6638 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r43_6638.is_error) {
+			return (Result_bait__ast__MapInit_){ .is_error = true, .msg = _r43_6638.msg };
 		}
-		Array_push(&vals, (bait__ast__Expr[]){_r42_6129.data});
+		Array_push(&vals, (bait__ast__ExprId[]){bait__ast__Pool_add_expr(p->pool, _r43_6638.data)});
 	}
 	bait__parser__Parser_next(p);
 	return (Result_bait__ast__MapInit_){ .is_error = false, .data = (bait__ast__MapInit){.typ = 0, .key_type = 0, .val_type = 0, .keys = keys, .vals = vals, .val_types = new_array(0, 0, sizeof(bait__ast__Type)), .pos = pos} };
@@ -9578,14 +8940,14 @@ Result_bait__ast__Expr_ bait__parser__Parser_name_expr(bait__parser__Parser* p, 
 	}
 	if (bait__parser__Parser_peek(p) == bait__token__Token__dot) {
 		if (lang == bait__ast__Language__js) {
-			Result_string_ _r42_6448 = bait__parser__Parser_check_name(p);
-			if (_r42_6448.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_6448.msg };
+			Result_string_ _r43_6958 = bait__parser__Parser_check_name(p);
+			if (_r43_6958.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_6958.msg };
 			}
-			p->expr_pkg = string_add(p->expr_pkg, string_add(from_c_string("."), _r42_6448.data));
-			Result_void_ _r42_6465 = bait__parser__Parser_check(p, bait__token__Token__dot);
-			if (_r42_6465.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_6465.msg };
+			p->expr_pkg = string_add(p->expr_pkg, string_add(from_c_string("."), _r43_6958.data));
+			Result_void_ _r43_6975 = bait__parser__Parser_check(p, bait__token__Token__dot);
+			if (_r43_6975.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_6975.msg };
 			}
 			;
 		} else if (Map_contains(p->import_aliases, p->val)) {
@@ -9595,56 +8957,56 @@ Result_bait__ast__Expr_ bait__parser__Parser_name_expr(bait__parser__Parser* p, 
 		}
 	}
 	if (string_eq(p->val, from_c_string("map"))) {
-		Result_bait__ast__MapInit_ _r42_6627 = bait__parser__Parser_map_init(p);
-		if (_r42_6627.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_6627.msg };
+		Result_bait__ast__MapInit_ _r43_7137 = bait__parser__Parser_map_init(p);
+		if (_r43_7137.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_7137.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__MapInit_to_bait__ast__Expr(_r42_6627.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__MapInit_to_bait__ast__Expr(_r43_7137.data) };
 	}
 	if (bait__parser__Parser_peek(p) == bait__token__Token__lpar) {
-		Result_bait__ast__CallExpr_ _r42_6682 = bait__parser__Parser_fun_call(p, lang);
-		if (_r42_6682.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_6682.msg };
+		Result_bait__ast__CallExpr_ _r43_7192 = bait__parser__Parser_fun_call(p, lang);
+		if (_r43_7192.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_7192.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__CallExpr_to_bait__ast__Expr(_r42_6682.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__CallExpr_to_bait__ast__Expr(_r43_7192.data) };
 	}
 	bool capitalised = u8_is_upper(string_get(p->val, 0)) && !string_is_upper(p->val);
 	if (p->is_struct_possible) {
 		if (bait__parser__Parser_peek(p) == bait__token__Token__lcur && (u8_is_upper(string_get(p->val, 0)) || string_eq(p->val, from_c_string("string")) || lang == bait__ast__Language__c)) {
-			Result_bait__ast__StructInit_ _r42_7056 = bait__parser__Parser_struct_init(p);
-			if (_r42_7056.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_7056.msg };
+			Result_bait__ast__StructInit_ _r43_7566 = bait__parser__Parser_struct_init(p);
+			if (_r43_7566.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_7566.msg };
 			}
-			return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__StructInit_to_bait__ast__Expr(_r42_7056.data) };
+			return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__StructInit_to_bait__ast__Expr(_r43_7566.data) };
 		}
 		if (bait__parser__Parser_peek(p) == bait__token__Token__lsqr && capitalised) {
-			Result_bait__ast__StructInit_ _r42_7128 = bait__parser__Parser_struct_init(p);
-			if (_r42_7128.is_error) {
-				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_7128.msg };
+			Result_bait__ast__StructInit_ _r43_7638 = bait__parser__Parser_struct_init(p);
+			if (_r43_7638.is_error) {
+				return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_7638.msg };
 			}
-			return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__StructInit_to_bait__ast__Expr(_r42_7128.data) };
+			return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__StructInit_to_bait__ast__Expr(_r43_7638.data) };
 		}
 	}
 	if (capitalised && bait__parser__Parser_peek(p) == bait__token__Token__dot) {
-		Result_bait__ast__EnumVal_ _r42_7201 = bait__parser__Parser_enum_val(p, true);
-		if (_r42_7201.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_7201.msg };
+		Result_bait__ast__EnumVal_ _r43_7711 = bait__parser__Parser_enum_val(p, true);
+		if (_r43_7711.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_7711.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__EnumVal_to_bait__ast__Expr(_r42_7201.data) };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__EnumVal_to_bait__ast__Expr(_r43_7711.data) };
 	}
 	if (bait__parser__Parser_peek(p) == bait__token__Token__string && string_eq(p->val, from_c_string("js"))) {
 		bait__parser__Parser_next(p);
-		Result_bait__ast__Expr_ _r42_7292 = bait__parser__Parser_string_literal(p, bait__ast__Language__js);
-		if (_r42_7292.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_7292.msg };
+		Result_bait__ast__Expr_ _r43_7802 = bait__parser__Parser_string_literal(p, bait__ast__Language__js);
+		if (_r43_7802.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_7802.msg };
 		}
-		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r42_7292.data };
+		return (Result_bait__ast__Expr_){ .is_error = false, .data = _r43_7802.data };
 	}
-	Result_bait__ast__Ident_ _r42_7318 = bait__parser__Parser_ident(p, lang);
-	if (_r42_7318.is_error) {
-		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_7318.msg };
+	Result_bait__ast__Ident_ _r43_7828 = bait__parser__Parser_ident(p, lang);
+	if (_r43_7828.is_error) {
+		return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_7828.msg };
 	}
-	return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__Ident_to_bait__ast__Expr(_r42_7318.data) };
+	return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__Ident_to_bait__ast__Expr(_r43_7828.data) };
 }
 
 bait__ast__FloatLiteral bait__parser__Parser_float_literal(bait__parser__Parser* p) {
@@ -9662,50 +9024,50 @@ bait__ast__IntegerLiteral bait__parser__Parser_integer_literal(bait__parser__Par
 Result_bait__ast__ParExpr_ bait__parser__Parser_par_expr(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bait__parser__Parser_next(p);
-	Result_bait__ast__Expr_ _r42_7695 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r42_7695.is_error) {
-		return (Result_bait__ast__ParExpr_){ .is_error = true, .msg = _r42_7695.msg };
+	Result_bait__ast__Expr_ _r43_8205 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r43_8205.is_error) {
+		return (Result_bait__ast__ParExpr_){ .is_error = true, .msg = _r43_8205.msg };
 	}
-	bait__ast__Expr expr = _r42_7695.data;
-	Result_void_ _r42_7717 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-	if (_r42_7717.is_error) {
-		return (Result_bait__ast__ParExpr_){ .is_error = true, .msg = _r42_7717.msg };
+	bait__ast__Expr expr = _r43_8205.data;
+	Result_void_ _r43_8227 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r43_8227.is_error) {
+		return (Result_bait__ast__ParExpr_){ .is_error = true, .msg = _r43_8227.msg };
 	}
 	;
-	return (Result_bait__ast__ParExpr_){ .is_error = false, .data = (bait__ast__ParExpr){.expr = expr, .pos = pos} };
+	return (Result_bait__ast__ParExpr_){ .is_error = false, .data = (bait__ast__ParExpr){.expr = bait__ast__Pool_add_expr(p->pool, expr), .pos = pos} };
 }
 
 Result_bait__ast__PrefixExpr_ bait__parser__Parser_prefix_expr(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	enum bait__token__Token op = p->tok;
 	bait__parser__Parser_next(p);
-	Result_bait__ast__Expr_ _r42_7886 = bait__parser__Parser_expr(p, bait__token__Precedence__prefix);
-	if (_r42_7886.is_error) {
-		return (Result_bait__ast__PrefixExpr_){ .is_error = true, .msg = _r42_7886.msg };
+	Result_bait__ast__Expr_ _r43_8413 = bait__parser__Parser_expr(p, bait__token__Precedence__prefix);
+	if (_r43_8413.is_error) {
+		return (Result_bait__ast__PrefixExpr_){ .is_error = true, .msg = _r43_8413.msg };
 	}
-	bait__ast__Expr right = _r42_7886.data;
-	return (Result_bait__ast__PrefixExpr_){ .is_error = false, .data = (bait__ast__PrefixExpr){.typ = 0, .op = op, .right = right, .pos = pos} };
+	bait__ast__Expr right = _r43_8413.data;
+	return (Result_bait__ast__PrefixExpr_){ .is_error = false, .data = (bait__ast__PrefixExpr){.typ = 0, .op = op, .right = bait__ast__Pool_add_expr(p->pool, right), .pos = pos} };
 }
 
 Result_bait__ast__RangeExpr_ bait__parser__Parser_range_expr(bait__parser__Parser* p, bait__ast__Expr low) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_void_ _r42_8048 = bait__parser__Parser_check(p, bait__token__Token__dotdot);
-	if (_r42_8048.is_error) {
-		return (Result_bait__ast__RangeExpr_){ .is_error = true, .msg = _r42_8048.msg };
+	Result_void_ _r43_8592 = bait__parser__Parser_check(p, bait__token__Token__dotdot);
+	if (_r43_8592.is_error) {
+		return (Result_bait__ast__RangeExpr_){ .is_error = true, .msg = _r43_8592.msg };
 	}
 	;
-	bait__ast__Expr _t278;
+	bait__ast__Expr _t281;
 	if (p->tok == bait__token__Token__rsqr) {
-		_t278 = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){});
+		_t281 = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){});
 	} else {
-			Result_bait__ast__Expr_ _r42_8122 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r42_8122.is_error) {
-			return (Result_bait__ast__RangeExpr_){ .is_error = true, .msg = _r42_8122.msg };
+			Result_bait__ast__Expr_ _r43_8666 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r43_8666.is_error) {
+			return (Result_bait__ast__RangeExpr_){ .is_error = true, .msg = _r43_8666.msg };
 		}
-		_t278 = _r42_8122.data;
+		_t281 = _r43_8666.data;
 	}
-	bait__ast__Expr high = _t278;
-	return (Result_bait__ast__RangeExpr_){ .is_error = false, .data = (bait__ast__RangeExpr){.low = low, .high = high, .pos = pos} };
+	bait__ast__Expr high = _t281;
+	return (Result_bait__ast__RangeExpr_){ .is_error = false, .data = (bait__ast__RangeExpr){.low = bait__ast__Pool_add_expr(p->pool, low), .high = bait__ast__Pool_add_expr(p->pool, high), .pos = pos} };
 }
 
 Result_bait__ast__Expr_ bait__parser__Parser_string_literal(bait__parser__Parser* p, enum bait__ast__Language lang) {
@@ -9716,7 +9078,7 @@ Result_bait__ast__Expr_ bait__parser__Parser_string_literal(bait__parser__Parser
 		return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__StringLiteral_to_bait__ast__Expr((bait__ast__StringLiteral){.lang = lang, .val = val, .pos = pos}) };
 	}
 	Array_string vals = new_array(0, 0, sizeof(string));
-	Array_bait__ast__Expr exprs = new_array(0, 0, sizeof(bait__ast__Expr));
+	Array_bait__ast__ExprId exprs = new_array(0, 0, sizeof(bait__ast__ExprId));
 	while (p->tok == bait__token__Token__string) {
 		Array_push(&vals, (string[]){p->val});
 		bait__parser__Parser_next(p);
@@ -9724,43 +9086,43 @@ Result_bait__ast__Expr_ bait__parser__Parser_string_literal(bait__parser__Parser
 			break;
 		}
 		bait__parser__Parser_next(p);
-		Result_void_ _r42_8606 = bait__parser__Parser_check(p, bait__token__Token__lcur);
-		if (_r42_8606.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_8606.msg };
+		Result_void_ _r43_9186 = bait__parser__Parser_check(p, bait__token__Token__lcur);
+		if (_r43_9186.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_9186.msg };
 		}
 		;
-		Result_bait__ast__Expr_ _r42_8629 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r42_8629.is_error) {
-			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r42_8629.msg };
+		Result_bait__ast__Expr_ _r43_9225 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r43_9225.is_error) {
+			return (Result_bait__ast__Expr_){ .is_error = true, .msg = _r43_9225.msg };
 		}
-		Array_push(&exprs, (bait__ast__Expr[]){_r42_8629.data});
+		Array_push(&exprs, (bait__ast__ExprId[]){bait__ast__Pool_add_expr(p->pool, _r43_9225.data)});
 	}
 	return (Result_bait__ast__Expr_){ .is_error = false, .data = v_bait__ast__StringInterLiteral_to_bait__ast__Expr((bait__ast__StringInterLiteral){.vals = vals, .exprs = exprs, .expr_types = new_array(0, 0, sizeof(bait__ast__Type)), .pos = pos}) };
 }
 
 Result_bait__ast__TypeOf_ bait__parser__Parser_typeof_expr(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_void_ _r42_8801 = bait__parser__Parser_check(p, bait__token__Token__key_typeof);
-	if (_r42_8801.is_error) {
-		return (Result_bait__ast__TypeOf_){ .is_error = true, .msg = _r42_8801.msg };
+	Result_void_ _r43_9398 = bait__parser__Parser_check(p, bait__token__Token__key_typeof);
+	if (_r43_9398.is_error) {
+		return (Result_bait__ast__TypeOf_){ .is_error = true, .msg = _r43_9398.msg };
 	}
 	;
-	Result_void_ _r42_8821 = bait__parser__Parser_check(p, bait__token__Token__lpar);
-	if (_r42_8821.is_error) {
-		return (Result_bait__ast__TypeOf_){ .is_error = true, .msg = _r42_8821.msg };
+	Result_void_ _r43_9418 = bait__parser__Parser_check(p, bait__token__Token__lpar);
+	if (_r43_9418.is_error) {
+		return (Result_bait__ast__TypeOf_){ .is_error = true, .msg = _r43_9418.msg };
 	}
 	;
-	Result_bait__ast__Expr_ _r42_8844 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r42_8844.is_error) {
-		return (Result_bait__ast__TypeOf_){ .is_error = true, .msg = _r42_8844.msg };
+	Result_bait__ast__Expr_ _r43_9441 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r43_9441.is_error) {
+		return (Result_bait__ast__TypeOf_){ .is_error = true, .msg = _r43_9441.msg };
 	}
-	bait__ast__Expr expr = _r42_8844.data;
-	Result_void_ _r42_8866 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-	if (_r42_8866.is_error) {
-		return (Result_bait__ast__TypeOf_){ .is_error = true, .msg = _r42_8866.msg };
+	bait__ast__Expr expr = _r43_9441.data;
+	Result_void_ _r43_9463 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r43_9463.is_error) {
+		return (Result_bait__ast__TypeOf_){ .is_error = true, .msg = _r43_9463.msg };
 	}
 	;
-	return (Result_bait__ast__TypeOf_){ .is_error = false, .data = (bait__ast__TypeOf){.typ = 0, .expr = expr, .pos = pos} };
+	return (Result_bait__ast__TypeOf_){ .is_error = false, .data = (bait__ast__TypeOf){.typ = 0, .expr = bait__ast__Pool_add_expr(p->pool, expr), .pos = pos} };
 }
 
 
@@ -9768,78 +9130,78 @@ Result_bait__ast__Stmt_ bait__parser__Parser_for_loop(bait__parser__Parser* p, s
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bait__parser__Parser_next(p);
 	if (bait__parser__Parser_peek(p) == bait__token__Token__decl_assign) {
-		Result_bait__ast__ForClassicLoop_ _r43_304 = bait__parser__Parser_for_classic_loop(p, label, pos);
-		if (_r43_304.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r43_304.msg };
+		Result_bait__ast__ForClassicLoop_ _r44_304 = bait__parser__Parser_for_classic_loop(p, label, pos);
+		if (_r44_304.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r44_304.msg };
 		}
-		return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__ForClassicLoop_to_bait__ast__Stmt(_r43_304.data) };
+		return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__ForClassicLoop_to_bait__ast__Stmt(_r44_304.data) };
 	}
 	if (bait__parser__Parser_peek(p) == bait__token__Token__key_in || bait__parser__Parser_peek(p) == bait__token__Token__comma || p->tok == bait__token__Token__key_mut) {
-		Result_bait__ast__ForInLoop_ _r43_413 = bait__parser__Parser_for_in_loop(p, label, pos);
-		if (_r43_413.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r43_413.msg };
+		Result_bait__ast__ForInLoop_ _r44_413 = bait__parser__Parser_for_in_loop(p, label, pos);
+		if (_r44_413.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r44_413.msg };
 		}
-		return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__ForInLoop_to_bait__ast__Stmt(_r43_413.data) };
+		return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__ForInLoop_to_bait__ast__Stmt(_r44_413.data) };
 	}
 	p->is_struct_possible = false;
-	Result_bait__ast__Expr_ _r43_473 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r43_473.is_error) {
-		return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r43_473.msg };
+	Result_bait__ast__Expr_ _r44_473 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r44_473.is_error) {
+		return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r44_473.msg };
 	}
-	bait__ast__Expr cond = _r43_473.data;
+	bait__ast__Expr cond = _r44_473.data;
 	p->is_struct_possible = true;
-	Result_Array_bait__ast__Stmt_ _r43_536 = bait__parser__Parser_parse_block(p);
-	if (_r43_536.is_error) {
-		return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r43_536.msg };
+	Result_Array_bait__ast__StmtId_ _r44_536 = bait__parser__Parser_parse_block(p);
+	if (_r44_536.is_error) {
+		return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r44_536.msg };
 	}
-	Array_bait__ast__Stmt stmts = _r43_536.data;
-	return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__ForLoop_to_bait__ast__Stmt((bait__ast__ForLoop){.label = label, .cond = cond, .stmts = stmts, .pos = pos}) };
+	Array_bait__ast__StmtId stmts = _r44_536.data;
+	return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__ForLoop_to_bait__ast__Stmt((bait__ast__ForLoop){.label = label, .cond = bait__ast__Pool_add_expr(p->pool, cond), .stmts = stmts, .pos = pos}) };
 }
 
 Result_bait__ast__ForClassicLoop_ bait__parser__Parser_for_classic_loop(bait__parser__Parser* p, string label, bait__token__Pos pos) {
 	p->is_for_init = true;
-	Result_bait__ast__AssignStmt_ _r43_751 = bait__parser__Parser_assign_stmt(p);
-	if (_r43_751.is_error) {
-		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r43_751.msg };
+	Result_bait__ast__AssignStmt_ _r44_768 = bait__parser__Parser_assign_stmt(p);
+	if (_r44_768.is_error) {
+		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r44_768.msg };
 	}
-	bait__ast__AssignStmt init = _r43_751.data;
+	bait__ast__AssignStmt init = _r44_768.data;
 	p->is_for_init = false;
-	Result_void_ _r43_799 = bait__parser__Parser_check(p, bait__token__Token__semicolon);
-	if (_r43_799.is_error) {
-		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r43_799.msg };
+	Result_void_ _r44_816 = bait__parser__Parser_check(p, bait__token__Token__semicolon);
+	if (_r44_816.is_error) {
+		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r44_816.msg };
 	}
 	;
-	Result_bait__ast__Expr_ _r43_822 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r43_822.is_error) {
-		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r43_822.msg };
+	Result_bait__ast__Expr_ _r44_839 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r44_839.is_error) {
+		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r44_839.msg };
 	}
-	bait__ast__Expr cond = _r43_822.data;
-	Result_void_ _r43_846 = bait__parser__Parser_check(p, bait__token__Token__semicolon);
-	if (_r43_846.is_error) {
-		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r43_846.msg };
+	bait__ast__Expr cond = _r44_839.data;
+	Result_void_ _r44_863 = bait__parser__Parser_check(p, bait__token__Token__semicolon);
+	if (_r44_863.is_error) {
+		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r44_863.msg };
 	}
 	;
-	Result_bait__ast__Stmt_ _r43_867 = bait__parser__Parser_stmt(p);
-	if (_r43_867.is_error) {
-		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r43_867.msg };
+	Result_bait__ast__Stmt_ _r44_884 = bait__parser__Parser_stmt(p);
+	if (_r44_884.is_error) {
+		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r44_884.msg };
 	}
-	bait__ast__Stmt inc = _r43_867.data;
-	Result_Array_bait__ast__Stmt_ _r43_896 = bait__parser__Parser_parse_block(p);
-	if (_r43_896.is_error) {
-		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r43_896.msg };
+	bait__ast__Stmt inc = _r44_884.data;
+	Result_Array_bait__ast__StmtId_ _r44_913 = bait__parser__Parser_parse_block(p);
+	if (_r44_913.is_error) {
+		return (Result_bait__ast__ForClassicLoop_){ .is_error = true, .msg = _r44_913.msg };
 	}
-	Array_bait__ast__Stmt stmts = _r43_896.data;
-	return (Result_bait__ast__ForClassicLoop_){ .is_error = false, .data = (bait__ast__ForClassicLoop){.label = label, .init = v_bait__ast__AssignStmt_to_bait__ast__Stmt(init), .cond = cond, .inc = inc, .stmts = stmts, .pos = pos} };
+	Array_bait__ast__StmtId stmts = _r44_913.data;
+	return (Result_bait__ast__ForClassicLoop_){ .is_error = false, .data = (bait__ast__ForClassicLoop){.label = label, .init = bait__ast__Pool_add_stmt(p->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt(init)), .cond = bait__ast__Pool_add_expr(p->pool, cond), .inc = bait__ast__Pool_add_stmt(p->pool, inc), .stmts = stmts, .pos = pos} };
 }
 
 Result_bait__ast__ForInLoop_ bait__parser__Parser_for_in_loop(bait__parser__Parser* p, string label, bait__token__Pos pos) {
 	bait__ast__Expr idxvar = v_bait__ast__TmpVar_to_bait__ast__Expr((bait__ast__TmpVar){});
 	if (bait__parser__Parser_peek(p) == bait__token__Token__comma) {
-		Result_string_ _r43_1200 = bait__parser__Parser_check_name(p);
-		if (_r43_1200.is_error) {
-			return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r43_1200.msg };
+		Result_string_ _r44_1268 = bait__parser__Parser_check_name(p);
+		if (_r44_1268.is_error) {
+			return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r44_1268.msg };
 		}
-		idxvar = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = _r43_1200.data, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0});
+		idxvar = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = _r44_1268.data, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0});
 		bait__parser__Parser_next(p);
 	}
 	bool is_mut = false;
@@ -9847,38 +9209,38 @@ Result_bait__ast__ForInLoop_ bait__parser__Parser_for_in_loop(bait__parser__Pars
 		is_mut = true;
 		bait__parser__Parser_next(p);
 	}
-	Result_string_ _r43_1350 = bait__parser__Parser_check_name(p);
-	if (_r43_1350.is_error) {
-		return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r43_1350.msg };
+	Result_string_ _r44_1418 = bait__parser__Parser_check_name(p);
+	if (_r44_1418.is_error) {
+		return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r44_1418.msg };
 	}
-	bait__ast__Ident valvar = (bait__ast__Ident){.name = _r43_1350.data, .pkg = {0}, .is_mut = is_mut, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0};
-	Result_void_ _r43_1385 = bait__parser__Parser_check(p, bait__token__Token__key_in);
-	if (_r43_1385.is_error) {
-		return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r43_1385.msg };
+	bait__ast__Ident valvar = (bait__ast__Ident){.name = _r44_1418.data, .pkg = {0}, .is_mut = is_mut, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0};
+	Result_void_ _r44_1453 = bait__parser__Parser_check(p, bait__token__Token__key_in);
+	if (_r44_1453.is_error) {
+		return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r44_1453.msg };
 	}
 	;
 	p->is_struct_possible = false;
-	Result_bait__ast__Expr_ _r43_1441 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r43_1441.is_error) {
-		return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r43_1441.msg };
+	Result_bait__ast__Expr_ _r44_1509 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r44_1509.is_error) {
+		return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r44_1509.msg };
 	}
-	bait__ast__Expr expr = _r43_1441.data;
+	bait__ast__Expr expr = _r44_1509.data;
 	p->is_struct_possible = true;
-	Result_Array_bait__ast__Stmt_ _r43_1504 = bait__parser__Parser_parse_block(p);
-	if (_r43_1504.is_error) {
-		return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r43_1504.msg };
+	Result_Array_bait__ast__StmtId_ _r44_1572 = bait__parser__Parser_parse_block(p);
+	if (_r44_1572.is_error) {
+		return (Result_bait__ast__ForInLoop_){ .is_error = true, .msg = _r44_1572.msg };
 	}
-	Array_bait__ast__Stmt stmts = _r43_1504.data;
-	return (Result_bait__ast__ForInLoop_){ .is_error = false, .data = (bait__ast__ForInLoop){.expr_type = 0, .val_type = 0, .label = label, .idxvar = idxvar, .valvar = valvar, .expr = expr, .stmts = stmts, .pos = pos} };
+	Array_bait__ast__StmtId stmts = _r44_1572.data;
+	return (Result_bait__ast__ForInLoop_){ .is_error = false, .data = (bait__ast__ForInLoop){.expr_type = 0, .val_type = 0, .label = label, .idxvar = bait__ast__Pool_add_expr(p->pool, idxvar), .valvar = valvar, .expr = bait__ast__Pool_add_expr(p->pool, expr), .stmts = stmts, .pos = pos} };
 }
 
 
 Result_bait__ast__FunDecl_ bait__parser__Parser_fun_decl(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bool is_pub = bait__parser__Parser_check_pub(p);
-	Result_void_ _r44_259 = bait__parser__Parser_check(p, bait__token__Token__key_fun);
-	if (_r44_259.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_259.msg };
+	Result_void_ _r45_259 = bait__parser__Parser_check(p, bait__token__Token__key_fun);
+	if (_r45_259.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_259.msg };
 	}
 	;
 	Map_clear(&p->generic_scope);
@@ -9893,41 +9255,41 @@ Result_bait__ast__FunDecl_ bait__parser__Parser_fun_decl(bait__parser__Parser* p
 			is_mut = true;
 			bait__parser__Parser_next(p);
 		}
-		Result_string_ _r44_593 = bait__parser__Parser_check_name(p);
-		if (_r44_593.is_error) {
-			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_593.msg };
+		Result_string_ _r45_593 = bait__parser__Parser_check_name(p);
+		if (_r45_593.is_error) {
+			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_593.msg };
 		}
-		string rec_name = _r44_593.data;
-		Result_bait__ast__Type_ _r44_626 = bait__parser__Parser_parse_type(p);
-		if (_r44_626.is_error) {
-			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_626.msg };
+		string rec_name = _r45_593.data;
+		Result_bait__ast__Type_ _r45_626 = bait__parser__Parser_parse_type(p);
+		if (_r45_626.is_error) {
+			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_626.msg };
 		}
-		bait__ast__Type rec_type = _r44_626.data;
+		bait__ast__Type rec_type = _r45_626.data;
 		if (is_mut) {
 			rec_type = bait__ast__Type_set_nr_amp(rec_type, 1);
 		}
 		Array_push(&params, (bait__ast__Param[]){(bait__ast__Param){.is_mut = is_mut, .name = rec_name, .typ = rec_type, .pos = {0}}});
-		Result_void_ _r44_784 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-		if (_r44_784.is_error) {
-			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_784.msg };
+		Result_void_ _r45_784 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+		if (_r45_784.is_error) {
+			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_784.msg };
 		}
 		;
 	}
-	Result_bait__parser__FFIRes_ _r44_818 = bait__parser__Parser_parse_ffi_pkg(p);
-	if (_r44_818.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_818.msg };
+	Result_bait__parser__FFIRes_ _r45_818 = bait__parser__Parser_parse_ffi_pkg(p);
+	if (_r45_818.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_818.msg };
 	}
-	bait__parser__FFIRes ffi = _r44_818.data;
+	bait__parser__FFIRes ffi = _r45_818.data;
 	lang = ffi.lang;
 	string key = from_c_string("");
 	if (lang != bait__ast__Language__bait) {
 		key = string_add(ffi.pkg, from_c_string("."));
 	}
-	Result_string_ _r44_952 = bait__parser__Parser_check_name(p);
-	if (_r44_952.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_952.msg };
+	Result_string_ _r45_952 = bait__parser__Parser_check_name(p);
+	if (_r45_952.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_952.msg };
 	}
-	string name = _r44_952.data;
+	string name = _r45_952.data;
 	key = string_add(key, name);
 	bool is_test = string_starts_with(name, from_c_string("test_"));
 	if (is_method) {
@@ -9935,35 +9297,35 @@ Result_bait__ast__FunDecl_ bait__parser__Parser_fun_decl(bait__parser__Parser* p
 	} else if (lang == bait__ast__Language__bait) {
 		key = bait__parser__Parser_prepend_pkg(*p, key);
 	}
-	Result_Array_string_ _r44_1177 = bait__parser__Parser_generic_type_names(p);
-	if (_r44_1177.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_1177.msg };
+	Result_Array_string_ _r45_1177 = bait__parser__Parser_generic_type_names(p);
+	if (_r45_1177.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_1177.msg };
 	}
-	Array_string generic_names = _r44_1177.data;
-	Result_void_ _r44_1199 = bait__parser__Parser_check(p, bait__token__Token__lpar);
-	if (_r44_1199.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_1199.msg };
+	Array_string generic_names = _r45_1177.data;
+	Result_void_ _r45_1199 = bait__parser__Parser_check(p, bait__token__Token__lpar);
+	if (_r45_1199.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_1199.msg };
 	}
 	;
-	Result_Array_bait__ast__Param_ _r44_1226 = bait__parser__Parser_fun_params(p);
-	if (_r44_1226.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_1226.msg };
+	Result_Array_bait__ast__Param_ _r45_1226 = bait__parser__Parser_fun_params(p);
+	if (_r45_1226.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_1226.msg };
 	}
-	Array_push_many(&params, &(Array[]){_r44_1226.data}[0]);
-	Result_void_ _r44_1249 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-	if (_r44_1249.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_1249.msg };
+	Array_push_many(&params, &(Array[]){_r45_1226.data}[0]);
+	Result_void_ _r45_1249 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r45_1249.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_1249.msg };
 	}
 	;
 	bait__ast__Type return_type = bait__ast__VOID_TYPE;
 	if (p->tok != bait__token__Token__lcur && pos.line == p->line) {
-		Result_bait__ast__Type_ _r44_1357 = bait__parser__Parser_parse_type(p);
-		if (_r44_1357.is_error) {
-			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_1357.msg };
+		Result_bait__ast__Type_ _r45_1357 = bait__parser__Parser_parse_type(p);
+		if (_r45_1357.is_error) {
+			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_1357.msg };
 		}
-		return_type = _r44_1357.data;
+		return_type = _r45_1357.data;
 	}
-	bait__ast__FunDecl node = (bait__ast__FunDecl){.is_pub = is_pub, .lang = lang, .name = name, .key = key, .params = params, .return_type = return_type, .is_test = is_test, .attrs = p->attributes, .pos = pos, .typ = 0, .is_method = 0, .noreturn = Array_bait__ast__Attribute_has(p->attributes, from_c_string("noreturn")), .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = generic_names};
+	bait__ast__FunDecl node = (bait__ast__FunDecl){.is_pub = is_pub, .lang = lang, .name = name, .key = key, .params = params, .return_type = return_type, .is_test = is_test, .attrs = p->attributes, .pos = pos, .typ = 0, .is_method = 0, .noreturn = Array_bait__ast__Attribute_has(p->attributes, from_c_string("noreturn")), .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = generic_names};
 	if (is_method) {
 		bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*p->table, (*(bait__ast__Param*)(Array_get(params, 0))).typ);
 		if (lang == bait__ast__Language__bait && bait__ast__TypeSymbol_has_method(*sym, name)) {
@@ -9973,8 +9335,8 @@ Result_bait__ast__FunDecl_ bait__parser__Parser_fun_decl(bait__parser__Parser* p
 		Array_set(&p->table->type_symbols, bait__ast__Type_idx((*(bait__ast__Param*)(Array_get(params, 0))).typ), (bait__ast__TypeSymbol*[]){sym});
 	} else {
 		Array_bait__ast__Type param_types = new_array(0, 0, sizeof(bait__ast__Type));
-		for (i32 _t292 = 0; _t292 < params.length; _t292++) {
-			bait__ast__Param param = (*(bait__ast__Param*)(Array_get(params, _t292)));
+		for (i32 _t295 = 0; _t295 < params.length; _t295++) {
+			bait__ast__Param param = (*(bait__ast__Param*)(Array_get(params, _t295)));
 			Array_push(&param_types, (bait__ast__Type[]){param.typ});
 		}
 		node.typ = bait__ast__Table_find_or_register_fun(p->table, param_types, return_type, false);
@@ -9987,11 +9349,11 @@ Result_bait__ast__FunDecl_ bait__parser__Parser_fun_decl(bait__parser__Parser* p
 	}
 	p->attributes = new_array(0, 0, sizeof(bait__ast__Attribute));
 	if (lang == bait__ast__Language__bait) {
-		Result_Array_bait__ast__Stmt_ _r44_2787 = bait__parser__Parser_parse_block(p);
-		if (_r44_2787.is_error) {
-			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r44_2787.msg };
+		Result_Array_bait__ast__StmtId_ _r45_2787 = bait__parser__Parser_parse_block(p);
+		if (_r45_2787.is_error) {
+			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r45_2787.msg };
 		}
-		node.stmts = _r44_2787.data;
+		node.stmts = _r45_2787.data;
 	}
 	Map_clear(&p->generic_scope);
 	node.is_method = is_method;
@@ -10000,46 +9362,46 @@ Result_bait__ast__FunDecl_ bait__parser__Parser_fun_decl(bait__parser__Parser* p
 
 Result_bait__ast__AnonFun_ bait__parser__Parser_anon_fun(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_void_ _r44_2940 = bait__parser__Parser_check(p, bait__token__Token__key_fun);
-	if (_r44_2940.is_error) {
-		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r44_2940.msg };
+	Result_void_ _r45_2940 = bait__parser__Parser_check(p, bait__token__Token__key_fun);
+	if (_r45_2940.is_error) {
+		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r45_2940.msg };
 	}
 	;
-	Result_void_ _r44_2962 = bait__parser__Parser_check(p, bait__token__Token__lpar);
-	if (_r44_2962.is_error) {
-		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r44_2962.msg };
+	Result_void_ _r45_2962 = bait__parser__Parser_check(p, bait__token__Token__lpar);
+	if (_r45_2962.is_error) {
+		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r45_2962.msg };
 	}
 	;
-	Result_Array_bait__ast__Param_ _r44_2984 = bait__parser__Parser_fun_params(p);
-	if (_r44_2984.is_error) {
-		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r44_2984.msg };
+	Result_Array_bait__ast__Param_ _r45_2984 = bait__parser__Parser_fun_params(p);
+	if (_r45_2984.is_error) {
+		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r45_2984.msg };
 	}
-	Array_bait__ast__Param params = _r44_2984.data;
-	Result_void_ _r44_3003 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-	if (_r44_3003.is_error) {
-		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r44_3003.msg };
+	Array_bait__ast__Param params = _r45_2984.data;
+	Result_void_ _r45_3003 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r45_3003.is_error) {
+		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r45_3003.msg };
 	}
 	;
 	bait__ast__Type return_type = bait__ast__VOID_TYPE;
 	if (p->tok != bait__token__Token__lcur) {
-		Result_bait__ast__Type_ _r44_3088 = bait__parser__Parser_parse_type(p);
-		if (_r44_3088.is_error) {
-			return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r44_3088.msg };
+		Result_bait__ast__Type_ _r45_3088 = bait__parser__Parser_parse_type(p);
+		if (_r45_3088.is_error) {
+			return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r45_3088.msg };
 		}
-		return_type = _r44_3088.data;
+		return_type = _r45_3088.data;
 	}
 	Array_bait__ast__Type param_types = new_array(0, 0, sizeof(bait__ast__Type));
-	for (i32 _t295 = 0; _t295 < params.length; _t295++) {
-		bait__ast__Param param = (*(bait__ast__Param*)(Array_get(params, _t295)));
+	for (i32 _t298 = 0; _t298 < params.length; _t298++) {
+		bait__ast__Param param = (*(bait__ast__Param*)(Array_get(params, _t298)));
 		Array_push(&param_types, (bait__ast__Type[]){param.typ});
 	}
 	bait__ast__Type typ = bait__ast__Table_find_or_register_fun(p->table, param_types, return_type, true);
-	Result_Array_bait__ast__Stmt_ _r44_3279 = bait__parser__Parser_parse_block(p);
-	if (_r44_3279.is_error) {
-		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r44_3279.msg };
+	Result_Array_bait__ast__StmtId_ _r45_3279 = bait__parser__Parser_parse_block(p);
+	if (_r45_3279.is_error) {
+		return (Result_bait__ast__AnonFun_){ .is_error = true, .msg = _r45_3279.msg };
 	}
-	Array_bait__ast__Stmt stmts = _r44_3279.data;
-	return (Result_bait__ast__AnonFun_){ .is_error = false, .data = (bait__ast__AnonFun){.decl = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("_anon_"), i32_str(p->file_uid), from_c_string("_"), i32_str(bait__lexer__Lexer_offset(p->lexer)), from_c_string(""), })), .key = {0}, .params = params, .return_type = return_type, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = stmts, .generic_names = new_array(0, 0, sizeof(string))}, .typ = typ, .pos = pos} };
+	Array_bait__ast__StmtId stmts = _r45_3279.data;
+	return (Result_bait__ast__AnonFun_){ .is_error = false, .data = (bait__ast__AnonFun){.decl = bait__ast__Pool_add_stmt(p->pool, v_bait__ast__FunDecl_to_bait__ast__Stmt((bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("_anon_"), i32_str(p->file_uid), from_c_string("_"), i32_str(bait__lexer__Lexer_offset(p->lexer)), from_c_string(""), })), .key = {0}, .params = params, .return_type = return_type, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = stmts, .generic_names = new_array(0, 0, sizeof(string))})), .typ = typ, .pos = pos} };
 }
 
 Result_Array_bait__ast__Param_ bait__parser__Parser_fun_params(bait__parser__Parser* p) {
@@ -10051,20 +9413,20 @@ Result_Array_bait__ast__Param_ bait__parser__Parser_fun_params(bait__parser__Par
 			is_mut = true;
 			bait__parser__Parser_next(p);
 		}
-		Result_string_ _r44_3730 = bait__parser__Parser_check_name(p);
-		if (_r44_3730.is_error) {
-			return (Result_Array_bait__ast__Param_){ .is_error = true, .msg = _r44_3730.msg };
+		Result_string_ _r45_3747 = bait__parser__Parser_check_name(p);
+		if (_r45_3747.is_error) {
+			return (Result_Array_bait__ast__Param_){ .is_error = true, .msg = _r45_3747.msg };
 		}
-		Result_bait__ast__Type_ _r44_3755 = bait__parser__Parser_parse_type(p);
-		if (_r44_3755.is_error) {
-			return (Result_Array_bait__ast__Param_){ .is_error = true, .msg = _r44_3755.msg };
+		Result_bait__ast__Type_ _r45_3772 = bait__parser__Parser_parse_type(p);
+		if (_r45_3772.is_error) {
+			return (Result_Array_bait__ast__Param_){ .is_error = true, .msg = _r45_3772.msg };
 		}
-		bait__ast__Param param = (bait__ast__Param){.is_mut = is_mut, .name = _r44_3730.data, .typ = _r44_3755.data, .pos = pos};
+		bait__ast__Param param = (bait__ast__Param){.is_mut = is_mut, .name = _r45_3747.data, .typ = _r45_3772.data, .pos = pos};
 		Array_push(&params, (bait__ast__Param[]){param});
 		if (p->tok != bait__token__Token__rpar) {
-			Result_void_ _r44_3831 = bait__parser__Parser_check(p, bait__token__Token__comma);
-			if (_r44_3831.is_error) {
-				return (Result_Array_bait__ast__Param_){ .is_error = true, .msg = _r44_3831.msg };
+			Result_void_ _r45_3848 = bait__parser__Parser_check(p, bait__token__Token__comma);
+			if (_r45_3848.is_error) {
+				return (Result_Array_bait__ast__Param_){ .is_error = true, .msg = _r45_3848.msg };
 			}
 			;
 		}
@@ -10074,81 +9436,106 @@ Result_Array_bait__ast__Param_ bait__parser__Parser_fun_params(bait__parser__Par
 
 Result_bait__ast__CallExpr_ bait__parser__Parser_fun_call(bait__parser__Parser* p, enum bait__ast__Language lang) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_string_ _r44_3960 = bait__parser__Parser_check_name(p);
-	if (_r44_3960.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_3960.msg };
+	Result_string_ _r45_3977 = bait__parser__Parser_check_name(p);
+	if (_r45_3977.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_3977.msg };
 	}
-	string name = _r44_3960.data;
+	string name = _r45_3977.data;
 	string pkg = bait__parser__Parser_get_expr_pkg(p);
-	Result_void_ _r44_4003 = bait__parser__Parser_check(p, bait__token__Token__lpar);
-	if (_r44_4003.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4003.msg };
+	Result_void_ _r45_4020 = bait__parser__Parser_check(p, bait__token__Token__lpar);
+	if (_r45_4020.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4020.msg };
 	}
 	;
-	Result_Array_bait__ast__CallArg_ _r44_4024 = bait__parser__Parser_call_args(p);
-	if (_r44_4024.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4024.msg };
+	Result_Array_bait__ast__CallArg_ _r45_4041 = bait__parser__Parser_call_args(p);
+	if (_r45_4041.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4041.msg };
 	}
-	Array_bait__ast__CallArg args = _r44_4024.data;
-	Result_void_ _r44_4049 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-	if (_r44_4049.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4049.msg };
+	Array_bait__ast__CallArg args = _r45_4041.data;
+	Result_void_ _r45_4066 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r45_4066.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4066.msg };
 	}
 	;
-	Result_bait__ast__OrBlock_ _r44_4075 = bait__parser__Parser_or_block(p);
-	if (_r44_4075.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4075.msg };
+	Result_bait__ast__OrBlock_ _r45_4092 = bait__parser__Parser_or_block(p);
+	if (_r45_4092.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4092.msg };
 	}
-	bait__ast__OrBlock or_block = _r44_4075.data;
-	return (Result_bait__ast__CallExpr_){ .is_error = false, .data = (bait__ast__CallExpr){.lang = lang, .pkg = pkg, .name = name, .return_type = 0, .left_type = 0, .elem_type = 0, .left = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = args, .or_block = or_block, .is_method = 0, .pos = pos} };
+	bait__ast__OrBlock or_block = _r45_4092.data;
+	return (Result_bait__ast__CallExpr_){ .is_error = false, .data = (bait__ast__CallExpr){.lang = lang, .pkg = pkg, .name = name, .return_type = 0, .left_type = 0, .elem_type = 0, .left = 0, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = args, .or_block = or_block, .is_method = 0, .pos = pos} };
 }
 
 Result_bait__ast__CallExpr_ bait__parser__Parser_method_call(bait__parser__Parser* p, bait__ast__Expr left) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_string_ _r44_4289 = bait__parser__Parser_check_name(p);
-	if (_r44_4289.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4289.msg };
+	Result_string_ _r45_4306 = bait__parser__Parser_check_name(p);
+	if (_r45_4306.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4306.msg };
 	}
-	string name = _r44_4289.data;
-	Result_void_ _r44_4309 = bait__parser__Parser_check(p, bait__token__Token__lpar);
-	if (_r44_4309.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4309.msg };
-	}
-	;
-	Result_Array_bait__ast__CallArg_ _r44_4330 = bait__parser__Parser_call_args(p);
-	if (_r44_4330.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4330.msg };
-	}
-	Array_bait__ast__CallArg args = _r44_4330.data;
-	Result_void_ _r44_4355 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-	if (_r44_4355.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4355.msg };
+	string name = _r45_4306.data;
+	Result_void_ _r45_4326 = bait__parser__Parser_check(p, bait__token__Token__lpar);
+	if (_r45_4326.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4326.msg };
 	}
 	;
-	Result_bait__ast__OrBlock_ _r44_4381 = bait__parser__Parser_or_block(p);
-	if (_r44_4381.is_error) {
-		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r44_4381.msg };
+	Result_Array_bait__ast__CallArg_ _r45_4347 = bait__parser__Parser_call_args(p);
+	if (_r45_4347.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4347.msg };
 	}
-	bait__ast__OrBlock or_block = _r44_4381.data;
-	return (Result_bait__ast__CallExpr_){ .is_error = false, .data = (bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = name, .return_type = 0, .left_type = 0, .elem_type = 0, .left = left, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = args, .or_block = or_block, .is_method = true, .pos = pos} };
+	Array_bait__ast__CallArg args = _r45_4347.data;
+	Result_void_ _r45_4372 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r45_4372.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4372.msg };
+	}
+	;
+	Result_bait__ast__OrBlock_ _r45_4398 = bait__parser__Parser_or_block(p);
+	if (_r45_4398.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4398.msg };
+	}
+	bait__ast__OrBlock or_block = _r45_4398.data;
+	return (Result_bait__ast__CallExpr_){ .is_error = false, .data = (bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = name, .return_type = 0, .left_type = 0, .elem_type = 0, .left = bait__ast__Pool_add_expr(p->pool, left), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = args, .or_block = or_block, .is_method = true, .pos = pos} };
+}
+
+Result_bait__ast__CallExpr_ bait__parser__Parser_expr_call(bait__parser__Parser* p, bait__ast__Expr callee) {
+	bait__token__Pos pos = bait__parser__Parser_pos(*p);
+	Result_void_ _r45_4688 = bait__parser__Parser_check(p, bait__token__Token__lpar);
+	if (_r45_4688.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4688.msg };
+	}
+	;
+	Result_Array_bait__ast__CallArg_ _r45_4709 = bait__parser__Parser_call_args(p);
+	if (_r45_4709.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4709.msg };
+	}
+	Array_bait__ast__CallArg args = _r45_4709.data;
+	Result_void_ _r45_4734 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r45_4734.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4734.msg };
+	}
+	;
+	Result_bait__ast__OrBlock_ _r45_4760 = bait__parser__Parser_or_block(p);
+	if (_r45_4760.is_error) {
+		return (Result_bait__ast__CallExpr_){ .is_error = true, .msg = _r45_4760.msg };
+	}
+	bait__ast__OrBlock or_block = _r45_4760.data;
+	return (Result_bait__ast__CallExpr_){ .is_error = false, .data = (bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = {0}, .return_type = 0, .left_type = 0, .elem_type = 0, .left = bait__ast__Pool_add_expr(p->pool, callee), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = args, .or_block = or_block, .is_method = 0, .pos = pos} };
 }
 
 Result_Array_bait__ast__CallArg_ bait__parser__Parser_call_args(bait__parser__Parser* p) {
 	Array_bait__ast__CallArg args = new_array(0, 0, sizeof(bait__ast__CallArg));
 	while (p->tok != bait__token__Token__rpar) {
 		bool is_mut = p->tok == bait__token__Token__key_mut;
-		Result_bait__ast__Expr_ _r44_4763 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r44_4763.is_error) {
-			return (Result_Array_bait__ast__CallArg_){ .is_error = true, .msg = _r44_4763.msg };
+		Result_bait__ast__Expr_ _r45_5141 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r45_5141.is_error) {
+			return (Result_Array_bait__ast__CallArg_){ .is_error = true, .msg = _r45_5141.msg };
 		}
-		Array_push(&args, (bait__ast__CallArg[]){(bait__ast__CallArg){.typ = 0, .exp_type = 0, .expr = _r44_4763.data, .is_mut = is_mut, .is_ref_param = 0}});
+		Array_push(&args, (bait__ast__CallArg[]){(bait__ast__CallArg){.typ = 0, .exp_type = 0, .expr = bait__ast__Pool_add_expr(p->pool, _r45_5141.data), .is_mut = is_mut, .is_ref_param = 0}});
 		if (p->tok != bait__token__Token__rpar) {
 			if (p->tok == bait__token__Token__eof) {
 				break;
 			}
-			Result_void_ _r44_4847 = bait__parser__Parser_check(p, bait__token__Token__comma);
-			if (_r44_4847.is_error) {
-				return (Result_Array_bait__ast__CallArg_){ .is_error = true, .msg = _r44_4847.msg };
+			Result_void_ _r45_5229 = bait__parser__Parser_check(p, bait__token__Token__comma);
+			if (_r45_5229.is_error) {
+				return (Result_Array_bait__ast__CallArg_){ .is_error = true, .msg = _r45_5229.msg };
 			}
 			;
 		}
@@ -10159,18 +9546,18 @@ Result_Array_bait__ast__CallArg_ bait__parser__Parser_call_args(bait__parser__Pa
 Result_bait__ast__OrBlock_ bait__parser__Parser_or_block(bait__parser__Parser* p) {
 	if (p->tok == bait__token__Token__excl) {
 		bait__parser__Parser_next(p);
-		return (Result_bait__ast__OrBlock_){ .is_error = false, .data = (bait__ast__OrBlock){.kind = bait__ast__OrKind__prop, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("_r"), i32_str(p->file_uid), from_c_string("_"), i32_str(bait__lexer__Lexer_offset(p->lexer)), from_c_string(""), }))} };
+		return (Result_bait__ast__OrBlock_){ .is_error = false, .data = (bait__ast__OrBlock){.kind = bait__ast__OrKind__prop, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("_r"), i32_str(p->file_uid), from_c_string("_"), i32_str(bait__lexer__Lexer_offset(p->lexer)), from_c_string(""), }))} };
 	}
 	if (p->tok == bait__token__Token__key_or && bait__parser__Parser_peek(p) == bait__token__Token__lcur) {
 		bait__parser__Parser_next(p);
-		Result_Array_bait__ast__Stmt_ _r44_5163 = bait__parser__Parser_parse_block(p);
-		if (_r44_5163.is_error) {
-			return (Result_bait__ast__OrBlock_){ .is_error = true, .msg = _r44_5163.msg };
+		Result_Array_bait__ast__StmtId_ _r45_5545 = bait__parser__Parser_parse_block(p);
+		if (_r45_5545.is_error) {
+			return (Result_bait__ast__OrBlock_){ .is_error = true, .msg = _r45_5545.msg };
 		}
-		Array_bait__ast__Stmt stmts = _r44_5163.data;
+		Array_bait__ast__StmtId stmts = _r45_5545.data;
 		return (Result_bait__ast__OrBlock_){ .is_error = false, .data = (bait__ast__OrBlock){.kind = bait__ast__OrKind__block, .stmts = stmts, .uid = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("_r"), i32_str(p->file_uid), from_c_string("_"), i32_str(bait__lexer__Lexer_offset(p->lexer)), from_c_string(""), }))} };
 	}
-	return (Result_bait__ast__OrBlock_){ .is_error = false, .data = (bait__ast__OrBlock){.kind = bait__ast__OrKind__none, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = {0}} };
+	return (Result_bait__ast__OrBlock_){ .is_error = false, .data = (bait__ast__OrBlock){.kind = bait__ast__OrKind__none, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}} };
 }
 
 
@@ -10182,9 +9569,9 @@ Result_bait__ast__IfMatch_ bait__parser__Parser_if_match(bait__parser__Parser* p
 	while (true) {
 		bait__token__Pos bpos = bait__parser__Parser_pos(*p);
 		if (is_comptime) {
-			Result_void_ _r45_388 = bait__parser__Parser_check(p, bait__token__Token__dollar);
-			if (_r45_388.is_error) {
-				return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_388.msg };
+			Result_void_ _r46_388 = bait__parser__Parser_check(p, bait__token__Token__dollar);
+			if (_r46_388.is_error) {
+				return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_388.msg };
 			}
 			;
 		}
@@ -10192,66 +9579,66 @@ Result_bait__ast__IfMatch_ bait__parser__Parser_if_match(bait__parser__Parser* p
 			bait__parser__Parser_next(p);
 			if (p->tok == bait__token__Token__lcur) {
 				has_else = true;
-				Result_Array_bait__ast__Stmt_ _r45_529 = bait__parser__Parser_parse_block(p);
-				if (_r45_529.is_error) {
-					return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_529.msg };
+				Result_Array_bait__ast__StmtId_ _r46_529 = bait__parser__Parser_parse_block(p);
+				if (_r46_529.is_error) {
+					return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_529.msg };
 				}
-				Array_bait__ast__Stmt stmts = _r45_529.data;
-				Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .stmts = stmts, .pos = bpos}});
+				Array_bait__ast__StmtId stmts = _r46_529.data;
+				Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = bait__ast__NO_EXPR, .stmts = stmts, .pos = bpos}});
 				break;
 			}
 			if (is_comptime) {
-				Result_void_ _r45_683 = bait__parser__Parser_check(p, bait__token__Token__dollar);
-				if (_r45_683.is_error) {
-					return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_683.msg };
+				Result_void_ _r46_677 = bait__parser__Parser_check(p, bait__token__Token__dollar);
+				if (_r46_677.is_error) {
+					return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_677.msg };
 				}
 				;
 			}
 		}
-		Result_void_ _r45_737 = bait__parser__Parser_check(p, bait__token__Token__key_if);
-		if (_r45_737.is_error) {
-			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_737.msg };
+		Result_void_ _r46_731 = bait__parser__Parser_check(p, bait__token__Token__key_if);
+		if (_r46_731.is_error) {
+			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_731.msg };
 		}
 		;
 		p->is_struct_possible = false;
-		Result_bait__ast__Expr_ _r45_795 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r45_795.is_error) {
-			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_795.msg };
+		Result_bait__ast__Expr_ _r46_789 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r46_789.is_error) {
+			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_789.msg };
 		}
-		bait__ast__Expr cond = _r45_795.data;
+		bait__ast__Expr cond = _r46_789.data;
 		p->is_struct_possible = true;
-		Result_Array_bait__ast__Stmt_ _r45_861 = bait__parser__Parser_parse_block(p);
-		if (_r45_861.is_error) {
-			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_861.msg };
+		Result_Array_bait__ast__StmtId_ _r46_855 = bait__parser__Parser_parse_block(p);
+		if (_r46_855.is_error) {
+			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_855.msg };
 		}
-		Array_bait__ast__Stmt stmts = _r45_861.data;
-		Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = cond, .stmts = stmts, .pos = bpos}});
+		Array_bait__ast__StmtId stmts = _r46_855.data;
+		Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = bait__ast__Pool_add_expr(p->pool, cond), .stmts = stmts, .pos = bpos}});
 		if ((is_comptime && p->tok != bait__token__Token__dollar) || (!is_comptime && p->tok != bait__token__Token__key_else)) {
 			break;
 		}
 	}
-	return (Result_bait__ast__IfMatch_){ .is_error = false, .data = (bait__ast__IfMatch){.typ = bait__ast__VOID_TYPE, .is_expr = is_expr, .ct_eval_branch = -1, .is_comptime = is_comptime, .is_match = 0, .has_else = has_else, .branches = branches, .pos = pos} };
+	return (Result_bait__ast__IfMatch_){ .is_error = false, .data = (bait__ast__IfMatch){.typ = bait__ast__VOID_TYPE, .is_expr = is_expr, .ct_eval_branch = -1, .is_comptime = is_comptime, .is_match = 0, .has_else = has_else, .branches = branches, .subject_type = 0, .subject = 0, .subject_var = {0}, .pos = pos} };
 }
 
 Result_bait__ast__IfMatch_ bait__parser__Parser_match_as_if_expr(bait__parser__Parser* p, bool is_expr) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bool has_else = false;
 	Array_bait__ast__IfBranch branches = new_array(0, 0, sizeof(bait__ast__IfBranch));
-	Result_void_ _r45_1329 = bait__parser__Parser_check(p, bait__token__Token__key_match);
-	if (_r45_1329.is_error) {
-		return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_1329.msg };
+	Result_void_ _r46_1340 = bait__parser__Parser_check(p, bait__token__Token__key_match);
+	if (_r46_1340.is_error) {
+		return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_1340.msg };
 	}
 	;
 	p->is_struct_possible = false;
-	Result_bait__ast__Expr_ _r45_1390 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r45_1390.is_error) {
-		return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_1390.msg };
+	Result_bait__ast__Expr_ _r46_1401 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r46_1401.is_error) {
+		return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_1401.msg };
 	}
-	bait__ast__Expr cond_left = _r45_1390.data;
+	bait__ast__Expr cond_left = _r46_1401.data;
 	p->is_struct_possible = true;
-	Result_void_ _r45_1439 = bait__parser__Parser_check(p, bait__token__Token__lcur);
-	if (_r45_1439.is_error) {
-		return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_1439.msg };
+	Result_void_ _r46_1450 = bait__parser__Parser_check(p, bait__token__Token__lcur);
+	if (_r46_1450.is_error) {
+		return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_1450.msg };
 	}
 	;
 	while (p->tok != bait__token__Token__rcur) {
@@ -10259,40 +9646,40 @@ Result_bait__ast__IfMatch_ bait__parser__Parser_match_as_if_expr(bait__parser__P
 		if (p->tok == bait__token__Token__key_else) {
 			bait__parser__Parser_next(p);
 			has_else = true;
-			Result_Array_bait__ast__Stmt_ _r45_1573 = bait__parser__Parser_parse_block(p);
-			if (_r45_1573.is_error) {
-				return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_1573.msg };
+			Result_Array_bait__ast__StmtId_ _r46_1584 = bait__parser__Parser_parse_block(p);
+			if (_r46_1584.is_error) {
+				return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_1584.msg };
 			}
-			Array_bait__ast__Stmt stmts = _r45_1573.data;
-			Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .stmts = stmts, .pos = bpos}});
+			Array_bait__ast__StmtId stmts = _r46_1584.data;
+			Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = bait__ast__NO_EXPR, .stmts = stmts, .pos = bpos}});
 			break;
 		}
 		p->is_struct_possible = false;
-		Result_Array_bait__ast__Expr_ _r45_1741 = bait__parser__Parser_expr_list(p);
-		if (_r45_1741.is_error) {
-			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_1741.msg };
+		Result_Array_bait__ast__Expr_ _r46_1746 = bait__parser__Parser_expr_list(p);
+		if (_r46_1746.is_error) {
+			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_1746.msg };
 		}
-		Array_bait__ast__Expr right_conds = _r45_1741.data;
+		Array_bait__ast__Expr right_conds = _r46_1746.data;
 		p->is_struct_possible = true;
-		Result_Array_bait__ast__Stmt_ _r45_1807 = bait__parser__Parser_parse_block(p);
-		if (_r45_1807.is_error) {
-			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_1807.msg };
+		Result_Array_bait__ast__StmtId_ _r46_1812 = bait__parser__Parser_parse_block(p);
+		if (_r46_1812.is_error) {
+			return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_1812.msg };
 		}
-		Array_bait__ast__Stmt stmts = _r45_1807.data;
-		Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = v_bait__ast__InfixExpr_to_bait__ast__Expr(bait__parser__Parser_cond_list_to_infix(*p, cond_left, right_conds, bpos)), .stmts = stmts, .pos = bpos}});
+		Array_bait__ast__StmtId stmts = _r46_1812.data;
+		Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = bait__ast__Pool_add_expr(p->pool, v_bait__ast__InfixExpr_to_bait__ast__Expr(bait__parser__Parser_cond_list_to_infix(p, cond_left, right_conds, bpos))), .stmts = stmts, .pos = bpos}});
 	}
-	Result_void_ _r45_1953 = bait__parser__Parser_check(p, bait__token__Token__rcur);
-	if (_r45_1953.is_error) {
-		return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r45_1953.msg };
+	Result_void_ _r46_1975 = bait__parser__Parser_check(p, bait__token__Token__rcur);
+	if (_r46_1975.is_error) {
+		return (Result_bait__ast__IfMatch_){ .is_error = true, .msg = _r46_1975.msg };
 	}
 	;
-	return (Result_bait__ast__IfMatch_){ .is_error = false, .data = (bait__ast__IfMatch){.typ = bait__ast__VOID_TYPE, .is_expr = is_expr, .ct_eval_branch = -1, .is_comptime = 0, .is_match = true, .has_else = has_else, .branches = branches, .pos = pos} };
+	return (Result_bait__ast__IfMatch_){ .is_error = false, .data = (bait__ast__IfMatch){.typ = bait__ast__VOID_TYPE, .is_expr = is_expr, .ct_eval_branch = -1, .is_comptime = 0, .is_match = true, .has_else = has_else, .branches = branches, .subject_type = 0, .subject = 0, .subject_var = {0}, .pos = pos} };
 }
 
-bait__ast__InfixExpr bait__parser__Parser_cond_list_to_infix(bait__parser__Parser p, bait__ast__Expr left, Array_bait__ast__Expr right_conds, bait__token__Pos pos) {
-	bait__ast__InfixExpr cond = (bait__ast__InfixExpr){.left_type = 0, .right_type = 0, .op = bait__token__Token__eq, .right = (*(bait__ast__Expr*)(Array_last(right_conds))), .left = left, .is_match = true, .pos = pos};
+bait__ast__InfixExpr bait__parser__Parser_cond_list_to_infix(bait__parser__Parser* p, bait__ast__Expr left, Array_bait__ast__Expr right_conds, bait__token__Pos pos) {
+	bait__ast__InfixExpr cond = (bait__ast__InfixExpr){.left_type = 0, .right_type = 0, .op = bait__token__Token__eq, .right = bait__ast__Pool_add_expr(p->pool, (*(bait__ast__Expr*)(Array_last(right_conds)))), .left = bait__ast__Pool_add_expr(p->pool, left), .is_match = true, .pos = pos};
 	for (i32 i = (i32)(right_conds.length - 2); i >= 0; i -= 1) {
-		cond = (bait__ast__InfixExpr){.left_type = 0, .right_type = 0, .op = bait__token__Token__key_or, .right = v_bait__ast__InfixExpr_to_bait__ast__Expr(cond), .left = v_bait__ast__InfixExpr_to_bait__ast__Expr((bait__ast__InfixExpr){.left_type = 0, .right_type = 0, .op = bait__token__Token__eq, .right = (*(bait__ast__Expr*)(Array_get(right_conds, i))), .left = left, .is_match = true, .pos = pos}), .is_match = 0, .pos = pos};
+		cond = (bait__ast__InfixExpr){.left_type = 0, .right_type = 0, .op = bait__token__Token__key_or, .right = bait__ast__Pool_add_expr(p->pool, v_bait__ast__InfixExpr_to_bait__ast__Expr(cond)), .left = bait__ast__Pool_add_expr(p->pool, v_bait__ast__InfixExpr_to_bait__ast__Expr((bait__ast__InfixExpr){.left_type = 0, .right_type = 0, .op = bait__token__Token__eq, .right = bait__ast__Pool_add_expr(p->pool, (*(bait__ast__Expr*)(Array_get(right_conds, i)))), .left = bait__ast__Pool_add_expr(p->pool, left), .is_match = true, .pos = pos})), .is_match = 0, .pos = pos};
 	}
 	return cond;
 }
@@ -10313,58 +9700,58 @@ Array_bait__ast__Import bait__parser__Parser_add_builtin_imports(bait__parser__P
 Result_bait__ast__Import_ bait__parser__Parser_foreign_import(bait__parser__Parser* p, bait__token__Pos pos) {
 	string name = p->val;
 	bait__parser__Parser_next(p);
-	Result_void_ _r46_681 = bait__parser__Parser_check(p, bait__token__Token__key_as);
-	if (_r46_681.is_error) {
-		return (Result_bait__ast__Import_){ .is_error = true, .msg = _r46_681.msg };
+	Result_void_ _r47_681 = bait__parser__Parser_check(p, bait__token__Token__key_as);
+	if (_r47_681.is_error) {
+		return (Result_bait__ast__Import_){ .is_error = true, .msg = _r47_681.msg };
 	}
 	;
-	Result_bait__ast__Language_ _r46_706 = bait__parser__Parser_parse_lang(p);
-	if (_r46_706.is_error) {
-		return (Result_bait__ast__Import_){ .is_error = true, .msg = _r46_706.msg };
+	Result_bait__ast__Language_ _r47_706 = bait__parser__Parser_parse_lang(p);
+	if (_r47_706.is_error) {
+		return (Result_bait__ast__Import_){ .is_error = true, .msg = _r47_706.msg };
 	}
-	enum bait__ast__Language lang = _r46_706.data;
+	enum bait__ast__Language lang = _r47_706.data;
 	string alias = from_c_string("");
 	if (lang == bait__ast__Language__js) {
-		Result_string_ _r46_779 = bait__parser__Parser_check_name(p);
-		if (_r46_779.is_error) {
-			return (Result_bait__ast__Import_){ .is_error = true, .msg = _r46_779.msg };
+		Result_string_ _r47_779 = bait__parser__Parser_check_name(p);
+		if (_r47_779.is_error) {
+			return (Result_bait__ast__Import_){ .is_error = true, .msg = _r47_779.msg };
 		}
-		alias = bait__ast__Language_prepend_to(lang, _r46_779.data);
+		alias = bait__ast__Language_prepend_to(lang, _r47_779.data);
 	} else if (lang == bait__ast__Language__c) {
 		{
-			Result_string_ _r46_828 = bait__parser__Parser_check_name(p);
-			if (_r46_828.is_error) {
-				return (Result_bait__ast__Import_){ .is_error = true, .msg = _r46_828.msg };
+			Result_string_ _r47_828 = bait__parser__Parser_check_name(p);
+			if (_r47_828.is_error) {
+				return (Result_bait__ast__Import_){ .is_error = true, .msg = _r47_828.msg };
 			}
-			(void)(_r46_828.data);
+			(void)(_r47_828.data);
 		}
 	}
 	return (Result_bait__ast__Import_){ .is_error = false, .data = (bait__ast__Import){.name = name, .alias = alias, .lang = lang, .pos = pos} };
 }
 
 Result_bait__ast__Import_ bait__parser__Parser_bait_import(bait__parser__Parser* p, bait__token__Pos pos) {
-		Result_string_ _r46_1043 = bait__parser__Parser_check_name(p);
-		if (_r46_1043.is_error) {
-			return (Result_bait__ast__Import_){ .is_error = true, .msg = _r46_1043.msg };
+		Result_string_ _r47_1043 = bait__parser__Parser_check_name(p);
+		if (_r47_1043.is_error) {
+			return (Result_bait__ast__Import_){ .is_error = true, .msg = _r47_1043.msg };
 		}
-		Array_string name_parts = new_array_from_c(1, 1, sizeof(string), (string[1]){_r46_1043.data, });
+		Array_string name_parts = new_array_from_c(1, 1, sizeof(string), (string[1]){_r47_1043.data, });
 	while (p->tok == bait__token__Token__dot) {
 		bait__parser__Parser_next(p);
-		Result_string_ _r46_1110 = bait__parser__Parser_check_name(p);
-		if (_r46_1110.is_error) {
-			return (Result_bait__ast__Import_){ .is_error = true, .msg = _r46_1110.msg };
+		Result_string_ _r47_1110 = bait__parser__Parser_check_name(p);
+		if (_r47_1110.is_error) {
+			return (Result_bait__ast__Import_){ .is_error = true, .msg = _r47_1110.msg };
 		}
-		Array_push(&name_parts, (string[]){_r46_1110.data});
+		Array_push(&name_parts, (string[]){_r47_1110.data});
 	}
 	string name = Array_string_join(name_parts, from_c_string("."));
 	string alias = (*(string*)(Array_last(name_parts)));
 	if (p->tok == bait__token__Token__key_as) {
 		bait__parser__Parser_next(p);
-		Result_string_ _r46_1274 = bait__parser__Parser_check_name(p);
-		if (_r46_1274.is_error) {
-			return (Result_bait__ast__Import_){ .is_error = true, .msg = _r46_1274.msg };
+		Result_string_ _r47_1274 = bait__parser__Parser_check_name(p);
+		if (_r47_1274.is_error) {
+			return (Result_bait__ast__Import_){ .is_error = true, .msg = _r47_1274.msg };
 		}
-		alias = _r46_1274.data;
+		alias = _r47_1274.data;
 	}
 	return (Result_bait__ast__Import_){ .is_error = false, .data = (bait__ast__Import){.name = name, .alias = alias, .lang = 0, .pos = pos} };
 }
@@ -10374,21 +9761,21 @@ Result_Array_bait__ast__Import_ bait__parser__Parser_import_stmts(bait__parser__
 	while (p->tok == bait__token__Token__key_import) {
 		bait__token__Pos pos = bait__parser__Parser_pos(*p);
 		bait__parser__Parser_next(p);
-		bait__ast__Import _t312;
+		bait__ast__Import _t315;
 		if (p->tok == bait__token__Token__string) {
-					Result_bait__ast__Import_ _r46_1550 = bait__parser__Parser_foreign_import(p, pos);
-			if (_r46_1550.is_error) {
-				return (Result_Array_bait__ast__Import_){ .is_error = true, .msg = _r46_1550.msg };
+					Result_bait__ast__Import_ _r47_1550 = bait__parser__Parser_foreign_import(p, pos);
+			if (_r47_1550.is_error) {
+				return (Result_Array_bait__ast__Import_){ .is_error = true, .msg = _r47_1550.msg };
 			}
-			_t312 = _r46_1550.data;
+			_t315 = _r47_1550.data;
 		} else {
-					Result_bait__ast__Import_ _r46_1579 = bait__parser__Parser_bait_import(p, pos);
-			if (_r46_1579.is_error) {
-				return (Result_Array_bait__ast__Import_){ .is_error = true, .msg = _r46_1579.msg };
+					Result_bait__ast__Import_ _r47_1579 = bait__parser__Parser_bait_import(p, pos);
+			if (_r47_1579.is_error) {
+				return (Result_Array_bait__ast__Import_){ .is_error = true, .msg = _r47_1579.msg };
 			}
-			_t312 = _r46_1579.data;
+			_t315 = _r47_1579.data;
 		}
-		bait__ast__Import imp = _t312;
+		bait__ast__Import imp = _t315;
 		map_set((Map*)&p->import_aliases, imp.alias, (string[]){imp.name});
 		Array_push(&imports, (bait__ast__Import[]){imp});
 	}
@@ -10396,12 +9783,12 @@ Result_Array_bait__ast__Import_ bait__parser__Parser_import_stmts(bait__parser__
 }
 
 
-bait__parser__Parser bait__parser__new(bait__ast__Table* table, bait__context__SemanticContext* sema_ctx, bait__preference__Prefs pref) {
-	return (bait__parser__Parser){.pref = pref, .path = {0}, .file_uid = 0, .eofs = 0, .tok = 0, .next_tok = 0, .val = {0}, .prev_line = 0, .line = 0, .col = 0, .pkg_name = {0}, .pkg_scope = (bait__context__Scope*)(0), .import_aliases = new_map(sizeof(string), 0), .generic_scope = new_map(sizeof(bait__ast__Type), 0), .attributes = new_array(0, 0, sizeof(bait__ast__Attribute)), .expr_pkg = {0}, .is_for_init = 0, .is_struct_possible = 0, .table = table, .sema_ctx = sema_ctx, .lexer = (bait__lexer__Lexer){.comment_mode = 0, .text = {0}, .insert_semi = 0, .val = {0}, .line_starts = new_array(0, 0, sizeof(i32)), .cur_line = 0, .start = 0, .pos = 0, .is_str_interpol = 0, .is_str_dollar = 0, .str_quote = 0}, .infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message))};
+bait__parser__Parser bait__parser__new(bait__ast__Table* table, bait__ast__Pool* pool, bait__context__SemanticContext* sema_ctx, bait__preference__Prefs pref) {
+	return (bait__parser__Parser){.pref = pref, .path = {0}, .file_uid = 0, .eofs = 0, .tok = 0, .next_tok = 0, .val = {0}, .prev_line = 0, .line = 0, .col = 0, .pkg_name = {0}, .pkg_scope = (bait__context__Scope*)(0), .import_aliases = new_map(sizeof(string), 0), .generic_scope = new_map(sizeof(bait__ast__Type), 0), .attributes = new_array(0, 0, sizeof(bait__ast__Attribute)), .expr_pkg = {0}, .is_for_init = 0, .is_struct_possible = 0, .table = table, .pool = pool, .sema_ctx = sema_ctx, .lexer = (bait__lexer__Lexer){.comment_mode = 0, .text = {0}, .insert_semi = 0, .val = {0}, .line_starts = new_array(0, 0, sizeof(i32)), .cur_line = 0, .start = 0, .pos = 0, .is_str_interpol = 0, .is_str_dollar = 0, .str_quote = 0}, .infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message))};
 }
 
 bait__parser__Parser bait__parser__new_default() {
-	return bait__parser__new(bait__ast__new_table(), (bait__context__SemanticContext*)memcpy(malloc(sizeof(bait__context__SemanticContext)), &(bait__context__SemanticContext){.scopes = new_map(sizeof(bait__context__Scope*), 0)}, sizeof(bait__context__SemanticContext)), (bait__preference__Prefs){.command = {0}, .out_name = {0}, .args = new_array(0, 0, sizeof(string)), .user_args = new_array(0, 0, sizeof(string)), .build_options = new_array(0, 0, sizeof(string)), .should_run = 0, .is_verbose = 0, .show_timings = 0, .backend = 0, .os = 0, .is_test = 0, .is_script = 0, .is_library = 0, .keep_exe = 0, .cc = from_c_string("cc"), .hide_warnings = 0, .warn_is_error = 0});
+	return bait__parser__new(bait__ast__new_table(), bait__ast__new_pool(), (bait__context__SemanticContext*)memcpy(malloc(sizeof(bait__context__SemanticContext)), &(bait__context__SemanticContext){.scopes = new_map(sizeof(bait__context__Scope*), 0)}, sizeof(bait__context__SemanticContext)), (bait__preference__Prefs){.command = {0}, .out_name = {0}, .args = new_array(0, 0, sizeof(string)), .user_args = new_array(0, 0, sizeof(string)), .build_options = new_array(0, 0, sizeof(string)), .should_run = 0, .is_verbose = 0, .show_timings = 0, .backend = 0, .os = 0, .is_test = 0, .is_script = 0, .is_library = 0, .keep_exe = 0, .cc = from_c_string("cc"), .hide_warnings = 0, .warn_is_error = 0});
 }
 
 void bait__parser__Parser_init(bait__parser__Parser* p, string text, string path, string expected_pkg) {
@@ -10422,51 +9809,51 @@ void bait__parser__Parser_init(bait__parser__Parser* p, string text, string path
 }
 
 bait__ast__File bait__parser__Parser_parse(bait__parser__Parser* p) {
-	Result_bait__ast__File_ _r47_1710 = bait__parser__Parser_parse_result(p);
-	if (_r47_1710.is_error) {
-		string err = _r47_1710.msg;
-		_r47_1710.data = bait__parser__Parser_file_error(*p, err);
+	Result_bait__ast__File_ _r48_1780 = bait__parser__Parser_parse_result(p);
+	if (_r48_1780.is_error) {
+		string err = _r48_1780.msg;
+		_r48_1780.data = bait__parser__Parser_file_error(*p, err);
 	}
-	return _r47_1710.data;
+	return _r48_1780.data;
 }
 
 Result_bait__ast__File_ bait__parser__Parser_parse_result(bait__parser__Parser* p) {
-	Result_void_ _r47_1787 = bait__parser__Parser_parse_attributes(p);
-	if (_r47_1787.is_error) {
-		return (Result_bait__ast__File_){ .is_error = true, .msg = _r47_1787.msg };
+	Result_void_ _r48_1857 = bait__parser__Parser_parse_attributes(p);
+	if (_r48_1857.is_error) {
+		return (Result_bait__ast__File_){ .is_error = true, .msg = _r48_1857.msg };
 	}
 	;
-	Result_string_ _r47_1866 = bait__parser__Parser_package_decl(p);
-	if (_r47_1866.is_error) {
-		return (Result_bait__ast__File_){ .is_error = true, .msg = _r47_1866.msg };
+	Result_string_ _r48_1936 = bait__parser__Parser_package_decl(p);
+	if (_r48_1936.is_error) {
+		return (Result_bait__ast__File_){ .is_error = true, .msg = _r48_1936.msg };
 	}
-	p->pkg_name = _r47_1866.data;
+	p->pkg_name = _r48_1936.data;
 	if (p->pkg_name.length == 0) {
-		return (Result_bait__ast__File_){ .is_error = false, .data = (bait__ast__File){.infos = p->infos, .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__FunDecl)), .path = {0}, .lang = 0, .pkg_name = {0}, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__Stmt))} };
+		return (Result_bait__ast__File_){ .is_error = false, .data = (bait__ast__File){.infos = p->infos, .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__StmtId)), .path = {0}, .lang = 0, .pkg_name = {0}, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__StmtId))} };
 	}
 	if (!p->pref.is_test && string_eq(p->pkg_name, from_c_string("builtin")) && string_ends_with(p->path, from_c_string("assert.bt"))) {
-		return (Result_bait__ast__File_){ .is_error = false, .data = (bait__ast__File){.infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__FunDecl)), .path = p->path, .lang = 0, .pkg_name = p->pkg_name, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__Stmt))} };
+		return (Result_bait__ast__File_){ .is_error = false, .data = (bait__ast__File){.infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__StmtId)), .path = p->path, .lang = 0, .pkg_name = p->pkg_name, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__StmtId))} };
 	}
 	p->pkg_scope = bait__context__SemanticContext_obtain_pkg_scope(p->sema_ctx, p->pkg_name);
-	Result_Array_bait__ast__Import_ _r47_2229 = bait__parser__Parser_import_stmts(p);
-	if (_r47_2229.is_error) {
-		return (Result_bait__ast__File_){ .is_error = true, .msg = _r47_2229.msg };
+	Result_Array_bait__ast__Import_ _r48_2299 = bait__parser__Parser_import_stmts(p);
+	if (_r48_2299.is_error) {
+		return (Result_bait__ast__File_){ .is_error = true, .msg = _r48_2299.msg };
 	}
-	Array_bait__ast__Import imports = _r47_2229.data;
-	Array_bait__ast__Stmt stmts = new_array(0, 0, sizeof(bait__ast__Stmt));
+	Array_bait__ast__Import imports = _r48_2299.data;
+	Array_bait__ast__StmtId stmts = new_array(0, 0, sizeof(bait__ast__StmtId));
 	while (p->tok != bait__token__Token__eof) {
-		Result_void_ _r47_2302 = bait__parser__Parser_parse_attributes(p);
-		if (_r47_2302.is_error) {
-			return (Result_bait__ast__File_){ .is_error = true, .msg = _r47_2302.msg };
+		Result_void_ _r48_2374 = bait__parser__Parser_parse_attributes(p);
+		if (_r48_2374.is_error) {
+			return (Result_bait__ast__File_){ .is_error = true, .msg = _r48_2374.msg };
 		}
 		;
-		Result_bait__ast__Stmt_ _r47_2327 = bait__parser__Parser_toplevel_stmt(p);
-		if (_r47_2327.is_error) {
-			return (Result_bait__ast__File_){ .is_error = true, .msg = _r47_2327.msg };
+		Result_bait__ast__Stmt_ _r48_2415 = bait__parser__Parser_toplevel_stmt(p);
+		if (_r48_2415.is_error) {
+			return (Result_bait__ast__File_){ .is_error = true, .msg = _r48_2415.msg };
 		}
-		Array_push(&stmts, (bait__ast__Stmt[]){_r47_2327.data});
+		Array_push(&stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(p->pool, _r48_2415.data)});
 	}
-	return (Result_bait__ast__File_){ .is_error = false, .data = (bait__ast__File){.infos = p->infos, .warnings = p->warnings, .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__FunDecl)), .path = p->path, .lang = bait__ast__path_to_lang(p->path), .pkg_name = p->pkg_name, .imports = imports, .stmts = stmts} };
+	return (Result_bait__ast__File_){ .is_error = false, .data = (bait__ast__File){.infos = p->infos, .warnings = p->warnings, .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__StmtId)), .path = p->path, .lang = bait__ast__path_to_lang(p->path), .pkg_name = p->pkg_name, .imports = imports, .stmts = stmts} };
 }
 
 Result_string_ bait__parser__Parser_package_decl(bait__parser__Parser* p) {
@@ -10474,11 +9861,11 @@ Result_string_ bait__parser__Parser_package_decl(bait__parser__Parser* p) {
 		return (Result_string_){ .is_error = false, .data = from_c_string("main") };
 	}
 	bait__parser__Parser_next(p);
-	Result_string_ _r47_2689 = bait__parser__Parser_check_name(p);
-	if (_r47_2689.is_error) {
-		return (Result_string_){ .is_error = true, .msg = _r47_2689.msg };
+	Result_string_ _r48_2778 = bait__parser__Parser_check_name(p);
+	if (_r48_2778.is_error) {
+		return (Result_string_){ .is_error = true, .msg = _r48_2778.msg };
 	}
-	string name = _r47_2689.data;
+	string name = _r48_2778.data;
 	if (p->pkg_name.length == 0) {
 		return (Result_string_){ .is_error = false, .data = name };
 	}
@@ -10502,14 +9889,14 @@ Result_void_ bait__parser__Parser_parse_attributes(bait__parser__Parser* p) {
 		if (p->tok == bait__token__Token__lpar) {
 			bait__parser__Parser_next(p);
 			value = p->val;
-			Result_void_ _r47_3322 = bait__parser__Parser_check(p, bait__token__Token__string);
-			if (_r47_3322.is_error) {
-				return (Result_void_){ .is_error = true, .msg = _r47_3322.msg };
+			Result_void_ _r48_3411 = bait__parser__Parser_check(p, bait__token__Token__string);
+			if (_r48_3411.is_error) {
+				return (Result_void_){ .is_error = true, .msg = _r48_3411.msg };
 			}
 			;
-			Result_void_ _r47_3340 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-			if (_r47_3340.is_error) {
-				return (Result_void_){ .is_error = true, .msg = _r47_3340.msg };
+			Result_void_ _r48_3429 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+			if (_r48_3429.is_error) {
+				return (Result_void_){ .is_error = true, .msg = _r48_3429.msg };
 			}
 			;
 		}
@@ -10518,26 +9905,26 @@ Result_void_ bait__parser__Parser_parse_attributes(bait__parser__Parser* p) {
 	return (Result_void_){ .is_error = false };
 }
 
-Result_Array_bait__ast__Stmt_ bait__parser__Parser_parse_block(bait__parser__Parser* p) {
-	Result_void_ _r47_3501 = bait__parser__Parser_check(p, bait__token__Token__lcur);
-	if (_r47_3501.is_error) {
-		return (Result_Array_bait__ast__Stmt_){ .is_error = true, .msg = _r47_3501.msg };
+Result_Array_bait__ast__StmtId_ bait__parser__Parser_parse_block(bait__parser__Parser* p) {
+	Result_void_ _r48_3592 = bait__parser__Parser_check(p, bait__token__Token__lcur);
+	if (_r48_3592.is_error) {
+		return (Result_Array_bait__ast__StmtId_){ .is_error = true, .msg = _r48_3592.msg };
 	}
 	;
-	Array_bait__ast__Stmt stmts = new_array(0, 0, sizeof(bait__ast__Stmt));
+	Array_bait__ast__StmtId stmts = new_array(0, 0, sizeof(bait__ast__StmtId));
 	while (p->tok != bait__token__Token__rcur && p->tok != bait__token__Token__eof) {
-		Result_bait__ast__Stmt_ _r47_3585 = bait__parser__Parser_stmt(p);
-		if (_r47_3585.is_error) {
-			return (Result_Array_bait__ast__Stmt_){ .is_error = true, .msg = _r47_3585.msg };
+		Result_bait__ast__Stmt_ _r48_3694 = bait__parser__Parser_stmt(p);
+		if (_r48_3694.is_error) {
+			return (Result_Array_bait__ast__StmtId_){ .is_error = true, .msg = _r48_3694.msg };
 		}
-		Array_push(&stmts, (bait__ast__Stmt[]){_r47_3585.data});
+		Array_push(&stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(p->pool, _r48_3694.data)});
 	}
-	Result_void_ _r47_3613 = bait__parser__Parser_check(p, bait__token__Token__rcur);
-	if (_r47_3613.is_error) {
-		return (Result_Array_bait__ast__Stmt_){ .is_error = true, .msg = _r47_3613.msg };
+	Result_void_ _r48_3723 = bait__parser__Parser_check(p, bait__token__Token__rcur);
+	if (_r48_3723.is_error) {
+		return (Result_Array_bait__ast__StmtId_){ .is_error = true, .msg = _r48_3723.msg };
 	}
 	;
-	return (Result_Array_bait__ast__Stmt_){ .is_error = false, .data = stmts };
+	return (Result_Array_bait__ast__StmtId_){ .is_error = false, .data = stmts };
 }
 
 void bait__parser__Parser_skip(bait__parser__Parser* p, enum bait__token__Token tok) {
@@ -10556,9 +9943,9 @@ Result_void_ bait__parser__Parser_check(bait__parser__Parser* p, enum bait__toke
 
 Result_string_ bait__parser__Parser_check_name(bait__parser__Parser* p) {
 	string val = p->val;
-	Result_void_ _r47_3935 = bait__parser__Parser_check(p, bait__token__Token__name);
-	if (_r47_3935.is_error) {
-		return (Result_string_){ .is_error = true, .msg = _r47_3935.msg };
+	Result_void_ _r48_4045 = bait__parser__Parser_check(p, bait__token__Token__name);
+	if (_r48_4045.is_error) {
+		return (Result_string_){ .is_error = true, .msg = _r48_4045.msg };
 	}
 	;
 	return (Result_string_){ .is_error = false, .data = val };
@@ -10578,9 +9965,9 @@ Result_bait__ast__Language_ bait__parser__Parser_parse_lang(bait__parser__Parser
 	}
 	enum bait__ast__Language lang = bait__ast__prefix_to_lang(p->val);
 	bait__parser__Parser_next(p);
-	Result_void_ _r47_4206 = bait__parser__Parser_check(p, bait__token__Token__dot);
-	if (_r47_4206.is_error) {
-		return (Result_bait__ast__Language_){ .is_error = true, .msg = _r47_4206.msg };
+	Result_void_ _r48_4316 = bait__parser__Parser_check(p, bait__token__Token__dot);
+	if (_r48_4316.is_error) {
+		return (Result_bait__ast__Language_){ .is_error = true, .msg = _r48_4316.msg };
 	}
 	;
 	return (Result_bait__ast__Language_){ .is_error = false, .data = lang };
@@ -10591,18 +9978,18 @@ Result_bait__parser__FFIRes_ bait__parser__Parser_parse_ffi_pkg(bait__parser__Pa
 		return (Result_bait__parser__FFIRes_){ .is_error = false, .data = (bait__parser__FFIRes){.lang = bait__ast__Language__bait, .pkg = {0}} };
 	}
 	bait__parser__FFIRes r = (bait__parser__FFIRes){.lang = 0, .pkg = {0}};
-	Result_bait__ast__Language_ _r47_4453 = bait__parser__Parser_parse_lang(p);
-	if (_r47_4453.is_error) {
-		return (Result_bait__parser__FFIRes_){ .is_error = true, .msg = _r47_4453.msg };
+	Result_bait__ast__Language_ _r48_4563 = bait__parser__Parser_parse_lang(p);
+	if (_r48_4563.is_error) {
+		return (Result_bait__parser__FFIRes_){ .is_error = true, .msg = _r48_4563.msg };
 	}
-	r.lang = _r47_4453.data;
+	r.lang = _r48_4563.data;
 	r.pkg = bait__ast__Language_str(r.lang);
 	if (r.lang == bait__ast__Language__js && bait__parser__Parser_peek(p) == bait__token__Token__dot) {
-		Result_string_ _r47_4611 = bait__parser__Parser_check_name(p);
-		if (_r47_4611.is_error) {
-			return (Result_bait__parser__FFIRes_){ .is_error = true, .msg = _r47_4611.msg };
+		Result_string_ _r48_4721 = bait__parser__Parser_check_name(p);
+		if (_r48_4721.is_error) {
+			return (Result_bait__parser__FFIRes_){ .is_error = true, .msg = _r48_4721.msg };
 		}
-		r.pkg = string_add(r.pkg, string_add(from_c_string("."), _r47_4611.data));
+		r.pkg = string_add(r.pkg, string_add(from_c_string("."), _r48_4721.data));
 		bait__parser__Parser_next(p);
 	}
 	return (Result_bait__parser__FFIRes_){ .is_error = false, .data = r };
@@ -10655,7 +10042,7 @@ enum bait__token__Token bait__parser__Parser_peek(bait__parser__Parser* p) {
 }
 
 bait__ast__File bait__parser__Parser_file_error(bait__parser__Parser p, string msg) {
-	return (bait__ast__File){.infos = p.infos, .warnings = p.warnings, .errors = new_array_from_c(1, 1, sizeof(bait__errors__Message), (bait__errors__Message[1]){bait__parser__Parser_to_error(p, msg), }), .generic_funs = new_array(0, 0, sizeof(bait__ast__FunDecl)), .path = p.path, .lang = 0, .pkg_name = p.pkg_name, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__Stmt))};
+	return (bait__ast__File){.infos = p.infos, .warnings = p.warnings, .errors = new_array_from_c(1, 1, sizeof(bait__errors__Message), (bait__errors__Message[1]){bait__parser__Parser_to_error(p, msg), }), .generic_funs = new_array(0, 0, sizeof(bait__ast__StmtId)), .path = p.path, .lang = 0, .pkg_name = p.pkg_name, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__StmtId))};
 }
 
 void bait__parser__Parser_info(bait__parser__Parser* p, string msg) {
@@ -10672,123 +10059,124 @@ bait__errors__Message bait__parser__Parser_to_error(bait__parser__Parser p, stri
 
 
 Result_bait__ast__Stmt_ bait__parser__Parser_toplevel_stmt(bait__parser__Parser* p) {
-	bait__ast__Stmt _t330;
+	bait__ast__Stmt _t333;
 	if (p->tok == bait__token__Token__key_pub) {
-			Result_bait__ast__Stmt_ _r48_266 = bait__parser__Parser_pub_stmt(p);
-		if (_r48_266.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_266.msg };
+			Result_bait__ast__Stmt_ _r49_266 = bait__parser__Parser_pub_stmt(p);
+		if (_r49_266.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_266.msg };
 		}
-		_t330 = _r48_266.data;
+		_t333 = _r49_266.data;
 	} else if (p->tok == bait__token__Token__hash) {
-			Result_bait__ast__ExprStmt_ _r48_293 = bait__parser__Parser_expr_stmt(p);
-		if (_r48_293.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_293.msg };
+			Result_bait__ast__ExprStmt_ _r49_293 = bait__parser__Parser_expr_stmt(p);
+		if (_r49_293.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_293.msg };
 		}
-		_t330 = v_bait__ast__ExprStmt_to_bait__ast__Stmt(_r48_293.data);
+		_t333 = v_bait__ast__ExprStmt_to_bait__ast__Stmt(_r49_293.data);
 	} else if (p->tok == bait__token__Token__key_const) {
-			Result_bait__ast__ConstDecl_ _r48_325 = bait__parser__Parser_const_decl(p);
-		if (_r48_325.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_325.msg };
+			Result_bait__ast__ConstDecl_ _r49_325 = bait__parser__Parser_const_decl(p);
+		if (_r49_325.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_325.msg };
 		}
-		_t330 = v_bait__ast__ConstDecl_to_bait__ast__Stmt(_r48_325.data);
+		_t333 = v_bait__ast__ConstDecl_to_bait__ast__Stmt(_r49_325.data);
 	} else if (p->tok == bait__token__Token__key_enum) {
-			Result_bait__ast__EnumDecl_ _r48_355 = bait__parser__Parser_enum_decl(p);
-		if (_r48_355.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_355.msg };
+			Result_bait__ast__EnumDecl_ _r49_355 = bait__parser__Parser_enum_decl(p);
+		if (_r49_355.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_355.msg };
 		}
-		_t330 = v_bait__ast__EnumDecl_to_bait__ast__Stmt(_r48_355.data);
+		_t333 = v_bait__ast__EnumDecl_to_bait__ast__Stmt(_r49_355.data);
 	} else if (p->tok == bait__token__Token__key_fun) {
-			Result_bait__ast__FunDecl_ _r48_383 = bait__parser__Parser_fun_decl(p);
-		if (_r48_383.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_383.msg };
+			Result_bait__ast__FunDecl_ _r49_383 = bait__parser__Parser_fun_decl(p);
+		if (_r49_383.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_383.msg };
 		}
-		_t330 = v_bait__ast__FunDecl_to_bait__ast__Stmt(_r48_383.data);
+		_t333 = v_bait__ast__FunDecl_to_bait__ast__Stmt(_r49_383.data);
 	} else if (p->tok == bait__token__Token__key_interface) {
-			Result_bait__ast__InterfaceDecl_ _r48_423 = bait__parser__Parser_interface_decl(p);
-		if (_r48_423.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_423.msg };
+			Result_bait__ast__InterfaceDecl_ _r49_423 = bait__parser__Parser_interface_decl(p);
+		if (_r49_423.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_423.msg };
 		}
-		_t330 = v_bait__ast__InterfaceDecl_to_bait__ast__Stmt(_r48_423.data);
+		_t333 = v_bait__ast__InterfaceDecl_to_bait__ast__Stmt(_r49_423.data);
 	} else if (p->tok == bait__token__Token__key_static) {
-			Result_bait__ast__StaticDecl_ _r48_458 = bait__parser__Parser_static_decl(p);
-		if (_r48_458.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_458.msg };
+			Result_bait__ast__StaticDecl_ _r49_458 = bait__parser__Parser_static_decl(p);
+		if (_r49_458.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_458.msg };
 		}
-		_t330 = v_bait__ast__StaticDecl_to_bait__ast__Stmt(_r48_458.data);
+		_t333 = v_bait__ast__StaticDecl_to_bait__ast__Stmt(_r49_458.data);
 	} else if (p->tok == bait__token__Token__key_struct) {
-			Result_bait__ast__StructDecl_ _r48_492 = bait__parser__Parser_struct_decl(p);
-		if (_r48_492.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_492.msg };
+			Result_bait__ast__StructDecl_ _r49_492 = bait__parser__Parser_struct_decl(p);
+		if (_r49_492.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_492.msg };
 		}
-		_t330 = v_bait__ast__StructDecl_to_bait__ast__Stmt(_r48_492.data);
+		_t333 = v_bait__ast__StructDecl_to_bait__ast__Stmt(_r49_492.data);
 	} else if (p->tok == bait__token__Token__key_type) {
-			Result_bait__ast__TypeDecl_ _r48_522 = bait__parser__Parser_type_decl(p);
-		if (_r48_522.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_522.msg };
+			Result_bait__ast__TypeDecl_ _r49_522 = bait__parser__Parser_type_decl(p);
+		if (_r49_522.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_522.msg };
 		}
-		_t330 = v_bait__ast__TypeDecl_to_bait__ast__Stmt(_r48_522.data);
+		_t333 = v_bait__ast__TypeDecl_to_bait__ast__Stmt(_r49_522.data);
 	} else {
-			Result_bait__ast__Stmt_ _r48_559 = bait__parser__Parser_script_mode_or_error(p);
-		if (_r48_559.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_559.msg };
+			Result_bait__ast__Stmt_ _r49_559 = bait__parser__Parser_script_mode_or_error(p);
+		if (_r49_559.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_559.msg };
 		}
-		_t330 = _r48_559.data;
+		_t333 = _r49_559.data;
 	}
-	return (Result_bait__ast__Stmt_){ .is_error = false, .data = _t330 };
+	return (Result_bait__ast__Stmt_){ .is_error = false, .data = _t333 };
 }
 
 Result_bait__ast__Stmt_ bait__parser__Parser_pub_stmt(bait__parser__Parser* p) {
-	bait__ast__Stmt _t331;
-	if (bait__parser__Parser_peek(p) == bait__token__Token__key_const) {
-			Result_bait__ast__ConstDecl_ _r48_664 = bait__parser__Parser_const_decl(p);
-		if (_r48_664.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_664.msg };
+	bait__ast__Stmt _t334;
+	enum bait__token__Token _ms1 = bait__parser__Parser_peek(p);
+	if (_ms1 == bait__token__Token__key_const) {
+			Result_bait__ast__ConstDecl_ _r49_664 = bait__parser__Parser_const_decl(p);
+		if (_r49_664.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_664.msg };
 		}
-		_t331 = v_bait__ast__ConstDecl_to_bait__ast__Stmt(_r48_664.data);
-	} else if (bait__parser__Parser_peek(p) == bait__token__Token__key_enum) {
-			Result_bait__ast__EnumDecl_ _r48_694 = bait__parser__Parser_enum_decl(p);
-		if (_r48_694.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_694.msg };
+		_t334 = v_bait__ast__ConstDecl_to_bait__ast__Stmt(_r49_664.data);
+	} else if (_ms1 == bait__token__Token__key_enum) {
+			Result_bait__ast__EnumDecl_ _r49_694 = bait__parser__Parser_enum_decl(p);
+		if (_r49_694.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_694.msg };
 		}
-		_t331 = v_bait__ast__EnumDecl_to_bait__ast__Stmt(_r48_694.data);
-	} else if (bait__parser__Parser_peek(p) == bait__token__Token__key_fun) {
-			Result_bait__ast__FunDecl_ _r48_722 = bait__parser__Parser_fun_decl(p);
-		if (_r48_722.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_722.msg };
+		_t334 = v_bait__ast__EnumDecl_to_bait__ast__Stmt(_r49_694.data);
+	} else if (_ms1 == bait__token__Token__key_fun) {
+			Result_bait__ast__FunDecl_ _r49_722 = bait__parser__Parser_fun_decl(p);
+		if (_r49_722.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_722.msg };
 		}
-		_t331 = v_bait__ast__FunDecl_to_bait__ast__Stmt(_r48_722.data);
-	} else if (bait__parser__Parser_peek(p) == bait__token__Token__key_interface) {
-			Result_bait__ast__InterfaceDecl_ _r48_762 = bait__parser__Parser_interface_decl(p);
-		if (_r48_762.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_762.msg };
+		_t334 = v_bait__ast__FunDecl_to_bait__ast__Stmt(_r49_722.data);
+	} else if (_ms1 == bait__token__Token__key_interface) {
+			Result_bait__ast__InterfaceDecl_ _r49_762 = bait__parser__Parser_interface_decl(p);
+		if (_r49_762.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_762.msg };
 		}
-		_t331 = v_bait__ast__InterfaceDecl_to_bait__ast__Stmt(_r48_762.data);
-	} else if (bait__parser__Parser_peek(p) == bait__token__Token__key_static) {
-			Result_bait__ast__StaticDecl_ _r48_797 = bait__parser__Parser_static_decl(p);
-		if (_r48_797.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_797.msg };
+		_t334 = v_bait__ast__InterfaceDecl_to_bait__ast__Stmt(_r49_762.data);
+	} else if (_ms1 == bait__token__Token__key_static) {
+			Result_bait__ast__StaticDecl_ _r49_797 = bait__parser__Parser_static_decl(p);
+		if (_r49_797.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_797.msg };
 		}
-		_t331 = v_bait__ast__StaticDecl_to_bait__ast__Stmt(_r48_797.data);
-	} else if (bait__parser__Parser_peek(p) == bait__token__Token__key_struct) {
-			Result_bait__ast__StructDecl_ _r48_831 = bait__parser__Parser_struct_decl(p);
-		if (_r48_831.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_831.msg };
+		_t334 = v_bait__ast__StaticDecl_to_bait__ast__Stmt(_r49_797.data);
+	} else if (_ms1 == bait__token__Token__key_struct) {
+			Result_bait__ast__StructDecl_ _r49_831 = bait__parser__Parser_struct_decl(p);
+		if (_r49_831.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_831.msg };
 		}
-		_t331 = v_bait__ast__StructDecl_to_bait__ast__Stmt(_r48_831.data);
-	} else if (bait__parser__Parser_peek(p) == bait__token__Token__key_type) {
-			Result_bait__ast__TypeDecl_ _r48_861 = bait__parser__Parser_type_decl(p);
-		if (_r48_861.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_861.msg };
+		_t334 = v_bait__ast__StructDecl_to_bait__ast__Stmt(_r49_831.data);
+	} else if (_ms1 == bait__token__Token__key_type) {
+			Result_bait__ast__TypeDecl_ _r49_861 = bait__parser__Parser_type_decl(p);
+		if (_r49_861.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_861.msg };
 		}
-		_t331 = v_bait__ast__TypeDecl_to_bait__ast__Stmt(_r48_861.data);
+		_t334 = v_bait__ast__TypeDecl_to_bait__ast__Stmt(_r49_861.data);
 	} else {
-			Result_bait__ast__Stmt_ _r48_888 = bait__parser__Parser_invalid_pub(p);
-		if (_r48_888.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_888.msg };
+			Result_bait__ast__Stmt_ _r49_888 = bait__parser__Parser_invalid_pub(p);
+		if (_r49_888.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_888.msg };
 		}
-		_t331 = _r48_888.data;
+		_t334 = _r49_888.data;
 	}
-	return (Result_bait__ast__Stmt_){ .is_error = false, .data = _t331 };
+	return (Result_bait__ast__Stmt_){ .is_error = false, .data = _t334 };
 }
 
 Result_bait__ast__Stmt_ bait__parser__Parser_invalid_pub(bait__parser__Parser* p) {
@@ -10797,11 +10185,11 @@ Result_bait__ast__Stmt_ bait__parser__Parser_invalid_pub(bait__parser__Parser* p
 
 Result_bait__ast__Stmt_ bait__parser__Parser_script_mode_or_error(bait__parser__Parser* p) {
 	if (string_eq(p->pkg_name, from_c_string("main"))) {
-		Result_bait__ast__FunDecl_ _r48_1116 = bait__parser__Parser_script_mode_main(p);
-		if (_r48_1116.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1116.msg };
+		Result_bait__ast__FunDecl_ _r49_1116 = bait__parser__Parser_script_mode_main(p);
+		if (_r49_1116.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1116.msg };
 		}
-		return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__FunDecl_to_bait__ast__Stmt(_r48_1116.data) };
+		return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__FunDecl_to_bait__ast__Stmt(_r49_1116.data) };
 	}
 	return (Result_bait__ast__Stmt_){ .is_error = true, .msg = (error(interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("bad toplevel token: kind = "), bait__token__Token_str(p->tok), from_c_string(", val = "), p->val, from_c_string(""), })))).msg };
 }
@@ -10810,83 +10198,83 @@ Result_bait__ast__FunDecl_ bait__parser__Parser_script_mode_main(bait__parser__P
 	if (!p->pref.is_script) {
 		bait__parser__Parser_warn(p, from_c_string("declare the main function or use the --script option"));
 	}
-	Array_bait__ast__Stmt stmts = new_array(0, 0, sizeof(bait__ast__Stmt));
+	Array_bait__ast__StmtId stmts = new_array(0, 0, sizeof(bait__ast__StmtId));
 	while (p->tok != bait__token__Token__eof) {
-		Result_bait__ast__Stmt_ _r48_1408 = bait__parser__Parser_stmt(p);
-		if (_r48_1408.is_error) {
-			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r48_1408.msg };
+		Result_bait__ast__Stmt_ _r49_1426 = bait__parser__Parser_stmt(p);
+		if (_r49_1426.is_error) {
+			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r49_1426.msg };
 		}
-		Array_push(&stmts, (bait__ast__Stmt[]){_r48_1408.data});
+		Array_push(&stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(p->pool, _r49_1426.data)});
 	}
-	bait__ast__FunDecl node = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = from_c_string("main"), .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = bait__ast__VOID_TYPE, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))};
+	bait__ast__FunDecl node = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = from_c_string("main"), .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = bait__ast__VOID_TYPE, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))};
 	node.stmts = stmts;
 	return (Result_bait__ast__FunDecl_){ .is_error = false, .data = node };
 }
 
 Result_bait__ast__Stmt_ bait__parser__Parser_stmt(bait__parser__Parser* p) {
-	bait__ast__Stmt _t334;
+	bait__ast__Stmt _t337;
 	if (p->tok == bait__token__Token__lcur) {
-			Result_bait__ast__Block_ _r48_1611 = bait__parser__Parser_block_stmt(p);
-		if (_r48_1611.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1611.msg };
+			Result_bait__ast__Block_ _r49_1630 = bait__parser__Parser_block_stmt(p);
+		if (_r49_1630.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1630.msg };
 		}
-		_t334 = v_bait__ast__Block_to_bait__ast__Stmt(_r48_1611.data);
+		_t337 = v_bait__ast__Block_to_bait__ast__Stmt(_r49_1630.data);
 	} else if (p->tok == bait__token__Token__name) {
-			Result_bait__ast__Stmt_ _r48_1643 = bait__parser__Parser_stmt_with_name(p);
-		if (_r48_1643.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1643.msg };
+			Result_bait__ast__Stmt_ _r49_1662 = bait__parser__Parser_stmt_with_name(p);
+		if (_r49_1662.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1662.msg };
 		}
-		_t334 = _r48_1643.data;
+		_t337 = _r49_1662.data;
 	} else if (p->tok == bait__token__Token__key_assert) {
-			Result_bait__ast__AssertStmt_ _r48_1678 = bait__parser__Parser_assert_stmt(p);
-		if (_r48_1678.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1678.msg };
+			Result_bait__ast__AssertStmt_ _r49_1697 = bait__parser__Parser_assert_stmt(p);
+		if (_r49_1697.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1697.msg };
 		}
-		_t334 = v_bait__ast__AssertStmt_to_bait__ast__Stmt(_r48_1678.data);
+		_t337 = v_bait__ast__AssertStmt_to_bait__ast__Stmt(_r49_1697.data);
 	} else if (p->tok == bait__token__Token__key_break || p->tok == bait__token__Token__key_continue) {
-			Result_bait__ast__LoopControlStmt_ _r48_1733 = bait__parser__Parser_loop_control_stmt(p);
-		if (_r48_1733.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1733.msg };
+			Result_bait__ast__LoopControlStmt_ _r49_1752 = bait__parser__Parser_loop_control_stmt(p);
+		if (_r49_1752.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1752.msg };
 		}
-		_t334 = v_bait__ast__LoopControlStmt_to_bait__ast__Stmt(_r48_1733.data);
+		_t337 = v_bait__ast__LoopControlStmt_to_bait__ast__Stmt(_r49_1752.data);
 	} else if (p->tok == bait__token__Token__key_for) {
-			Result_bait__ast__Stmt_ _r48_1764 = bait__parser__Parser_for_loop(p, from_c_string(""));
-		if (_r48_1764.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1764.msg };
+			Result_bait__ast__Stmt_ _r49_1783 = bait__parser__Parser_for_loop(p, from_c_string(""));
+		if (_r49_1783.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1783.msg };
 		}
-		_t334 = _r48_1764.data;
+		_t337 = _r49_1783.data;
 	} else if (p->tok == bait__token__Token__key_if) {
-			Result_bait__ast__IfMatch_ _r48_1797 = bait__parser__Parser_if_match(p, false);
-		if (_r48_1797.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1797.msg };
+			Result_bait__ast__IfMatch_ _r49_1816 = bait__parser__Parser_if_match(p, false);
+		if (_r49_1816.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1816.msg };
 		}
-		_t334 = v_bait__ast__IfMatch_to_bait__ast__Stmt(_r48_1797.data);
+		_t337 = v_bait__ast__IfMatch_to_bait__ast__Stmt(_r49_1816.data);
 	} else if (p->tok == bait__token__Token__key_match) {
-			Result_bait__ast__IfMatch_ _r48_1841 = bait__parser__Parser_match_as_if_expr(p, false);
-		if (_r48_1841.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1841.msg };
+			Result_bait__ast__IfMatch_ _r49_1860 = bait__parser__Parser_match_as_if_expr(p, false);
+		if (_r49_1860.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1860.msg };
 		}
-		_t334 = v_bait__ast__IfMatch_to_bait__ast__Stmt(_r48_1841.data);
+		_t337 = v_bait__ast__IfMatch_to_bait__ast__Stmt(_r49_1860.data);
 	} else if (p->tok == bait__token__Token__key_mut) {
-			Result_bait__ast__AssignStmt_ _r48_1873 = bait__parser__Parser_assign_stmt(p);
-		if (_r48_1873.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1873.msg };
+			Result_bait__ast__AssignStmt_ _r49_1892 = bait__parser__Parser_assign_stmt(p);
+		if (_r49_1892.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1892.msg };
 		}
-		_t334 = v_bait__ast__AssignStmt_to_bait__ast__Stmt(_r48_1873.data);
+		_t337 = v_bait__ast__AssignStmt_to_bait__ast__Stmt(_r49_1892.data);
 	} else if (p->tok == bait__token__Token__key_return) {
-			Result_bait__ast__ReturnStmt_ _r48_1908 = bait__parser__Parser_return_stmt(p);
-		if (_r48_1908.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1908.msg };
+			Result_bait__ast__ReturnStmt_ _r49_1927 = bait__parser__Parser_return_stmt(p);
+		if (_r49_1927.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1927.msg };
 		}
-		_t334 = v_bait__ast__ReturnStmt_to_bait__ast__Stmt(_r48_1908.data);
+		_t337 = v_bait__ast__ReturnStmt_to_bait__ast__Stmt(_r49_1927.data);
 	} else {
-			Result_bait__ast__ExprStmt_ _r48_1933 = bait__parser__Parser_expr_stmt(p);
-		if (_r48_1933.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_1933.msg };
+			Result_bait__ast__ExprStmt_ _r49_1952 = bait__parser__Parser_expr_stmt(p);
+		if (_r49_1952.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_1952.msg };
 		}
-		_t334 = v_bait__ast__ExprStmt_to_bait__ast__Stmt(_r48_1933.data);
+		_t337 = v_bait__ast__ExprStmt_to_bait__ast__Stmt(_r49_1952.data);
 	}
-	return (Result_bait__ast__Stmt_){ .is_error = false, .data = _t334 };
+	return (Result_bait__ast__Stmt_){ .is_error = false, .data = _t337 };
 }
 
 Result_bait__ast__Stmt_ bait__parser__Parser_stmt_with_name(bait__parser__Parser* p) {
@@ -10894,69 +10282,69 @@ Result_bait__ast__Stmt_ bait__parser__Parser_stmt_with_name(bait__parser__Parser
 		string label = p->val;
 		bait__parser__Parser_next(p);
 		bait__parser__Parser_next(p);
-		Result_bait__ast__Stmt_ _r48_2096 = bait__parser__Parser_for_loop(p, label);
-		if (_r48_2096.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_2096.msg };
+		Result_bait__ast__Stmt_ _r49_2115 = bait__parser__Parser_for_loop(p, label);
+		if (_r49_2115.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_2115.msg };
 		}
-		return (Result_bait__ast__Stmt_){ .is_error = false, .data = _r48_2096.data };
+		return (Result_bait__ast__Stmt_){ .is_error = false, .data = _r49_2115.data };
 	}
-	Result_bait__ast__Expr_ _r48_2138 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r48_2138.is_error) {
-		return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_2138.msg };
+	Result_bait__ast__Expr_ _r49_2157 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r49_2157.is_error) {
+		return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_2157.msg };
 	}
-	bait__ast__Expr left = _r48_2138.data;
+	bait__ast__Expr left = _r49_2157.data;
 	if (bait__token__Token_is_assign(p->tok)) {
-		Result_bait__ast__AssignStmt_ _r48_2199 = bait__parser__Parser_partial_assign_stmt(p, left);
-		if (_r48_2199.is_error) {
-			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r48_2199.msg };
+		Result_bait__ast__AssignStmt_ _r49_2218 = bait__parser__Parser_partial_assign_stmt(p, left);
+		if (_r49_2218.is_error) {
+			return (Result_bait__ast__Stmt_){ .is_error = true, .msg = _r49_2218.msg };
 		}
-		return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__AssignStmt_to_bait__ast__Stmt(_r48_2199.data) };
+		return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__AssignStmt_to_bait__ast__Stmt(_r49_2218.data) };
 	}
-	return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = left, .typ = 0}) };
+	return (Result_bait__ast__Stmt_){ .is_error = false, .data = v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = bait__ast__Pool_add_expr(p->pool, left), .typ = 0}) };
 }
 
 Result_bait__ast__AssertStmt_ bait__parser__Parser_assert_stmt(bait__parser__Parser* p) {
 	bait__parser__Parser_next(p);
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_bait__ast__Expr_ _r48_2362 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r48_2362.is_error) {
-		return (Result_bait__ast__AssertStmt_){ .is_error = true, .msg = _r48_2362.msg };
+	Result_bait__ast__Expr_ _r49_2398 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r49_2398.is_error) {
+		return (Result_bait__ast__AssertStmt_){ .is_error = true, .msg = _r49_2398.msg };
 	}
-	bait__ast__Expr expr = _r48_2362.data;
-	return (Result_bait__ast__AssertStmt_){ .is_error = false, .data = (bait__ast__AssertStmt){.expr = expr, .pos = pos} };
+	bait__ast__Expr expr = _r49_2398.data;
+	return (Result_bait__ast__AssertStmt_){ .is_error = false, .data = (bait__ast__AssertStmt){.expr = bait__ast__Pool_add_expr(p->pool, expr), .pos = pos} };
 }
 
 Result_bait__ast__AssignStmt_ bait__parser__Parser_assign_stmt(bait__parser__Parser* p) {
-	Result_bait__ast__Expr_ _r48_2495 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r48_2495.is_error) {
-		return (Result_bait__ast__AssignStmt_){ .is_error = true, .msg = _r48_2495.msg };
+	Result_bait__ast__Expr_ _r49_2548 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r49_2548.is_error) {
+		return (Result_bait__ast__AssignStmt_){ .is_error = true, .msg = _r49_2548.msg };
 	}
-	bait__ast__Expr left = _r48_2495.data;
-	Result_bait__ast__AssignStmt_ _r48_2526 = bait__parser__Parser_partial_assign_stmt(p, left);
-	if (_r48_2526.is_error) {
-		return (Result_bait__ast__AssignStmt_){ .is_error = true, .msg = _r48_2526.msg };
+	bait__ast__Expr left = _r49_2548.data;
+	Result_bait__ast__AssignStmt_ _r49_2579 = bait__parser__Parser_partial_assign_stmt(p, left);
+	if (_r49_2579.is_error) {
+		return (Result_bait__ast__AssignStmt_){ .is_error = true, .msg = _r49_2579.msg };
 	}
-	return (Result_bait__ast__AssignStmt_){ .is_error = false, .data = _r48_2526.data };
+	return (Result_bait__ast__AssignStmt_){ .is_error = false, .data = _r49_2579.data };
 }
 
 Result_bait__ast__AssignStmt_ bait__parser__Parser_partial_assign_stmt(bait__parser__Parser* p, bait__ast__Expr left) {
 	enum bait__token__Token op = p->tok;
 	bait__parser__Parser_next(p);
-	Result_bait__ast__Expr_ _r48_2666 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r48_2666.is_error) {
-		return (Result_bait__ast__AssignStmt_){ .is_error = true, .msg = _r48_2666.msg };
+	Result_bait__ast__Expr_ _r49_2719 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r49_2719.is_error) {
+		return (Result_bait__ast__AssignStmt_){ .is_error = true, .msg = _r49_2719.msg };
 	}
-	bait__ast__Expr right = _r48_2666.data;
-	return (Result_bait__ast__AssignStmt_){ .is_error = false, .data = (bait__ast__AssignStmt){.left_type = 0, .right_type = 0, .op = op, .left = left, .right = right, .pos = bait__ast__Expr_pos(left)} };
+	bait__ast__Expr right = _r49_2719.data;
+	return (Result_bait__ast__AssignStmt_){ .is_error = false, .data = (bait__ast__AssignStmt){.left_type = 0, .right_type = 0, .op = op, .left = bait__ast__Pool_add_expr(p->pool, left), .right = bait__ast__Pool_add_expr(p->pool, right), .pos = bait__ast__Expr_pos(left)} };
 }
 
 Result_bait__ast__Block_ bait__parser__Parser_block_stmt(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_Array_bait__ast__Stmt_ _r48_2843 = bait__parser__Parser_parse_block(p);
-	if (_r48_2843.is_error) {
-		return (Result_bait__ast__Block_){ .is_error = true, .msg = _r48_2843.msg };
+	Result_Array_bait__ast__StmtId_ _r49_2930 = bait__parser__Parser_parse_block(p);
+	if (_r49_2930.is_error) {
+		return (Result_bait__ast__Block_){ .is_error = true, .msg = _r49_2930.msg };
 	}
-	Array_bait__ast__Stmt stmts = _r48_2843.data;
+	Array_bait__ast__StmtId stmts = _r49_2930.data;
 	return (Result_bait__ast__Block_){ .is_error = false, .data = (bait__ast__Block){.stmts = stmts, .pos = pos} };
 }
 
@@ -10964,118 +10352,118 @@ Result_bait__ast__ConstDecl_ bait__parser__Parser_const_decl(bait__parser__Parse
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bool is_pub = bait__parser__Parser_check_pub(p);
 	bait__parser__Parser_next(p);
-	Result_bait__parser__FFIRes_ _r48_3044 = bait__parser__Parser_parse_ffi_pkg(p);
-	if (_r48_3044.is_error) {
-		return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r48_3044.msg };
+	Result_bait__parser__FFIRes_ _r49_3131 = bait__parser__Parser_parse_ffi_pkg(p);
+	if (_r49_3131.is_error) {
+		return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r49_3131.msg };
 	}
-	bait__parser__FFIRes ffi = _r48_3044.data;
-	Result_string_ _r48_3067 = bait__parser__Parser_check_name(p);
-	if (_r48_3067.is_error) {
-		return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r48_3067.msg };
+	bait__parser__FFIRes ffi = _r49_3131.data;
+	Result_string_ _r49_3154 = bait__parser__Parser_check_name(p);
+	if (_r49_3154.is_error) {
+		return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r49_3154.msg };
 	}
-	string name = _r48_3067.data;
-	Result_void_ _r48_3093 = bait__parser__Parser_check(p, bait__token__Token__decl_assign);
-	if (_r48_3093.is_error) {
-		return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r48_3093.msg };
+	string name = _r49_3154.data;
+	Result_void_ _r49_3180 = bait__parser__Parser_check(p, bait__token__Token__decl_assign);
+	if (_r49_3180.is_error) {
+		return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r49_3180.msg };
 	}
 	;
 	if (ffi.lang != bait__ast__Language__bait) {
-		Result_bait__ast__Type_ _r48_3145 = bait__parser__Parser_parse_type(p);
-		if (_r48_3145.is_error) {
-			return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r48_3145.msg };
+		Result_bait__ast__Type_ _r49_3232 = bait__parser__Parser_parse_type(p);
+		if (_r49_3232.is_error) {
+			return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r49_3232.msg };
 		}
-		bait__ast__Type typ = _r48_3145.data;
+		bait__ast__Type typ = _r49_3232.data;
 		bait__context__Scope* ffi_scope = bait__context__SemanticContext_obtain_root_scope(p->sema_ctx, ffi.pkg);
 		bait__context__Scope_register(ffi_scope, name, (bait__context__ScopeObject){.kind = bait__context__ObjectKind__constant, .typ = typ, .smartcast_from = 0, .is_pub = true, .is_mut = 0, .pkg = ffi.pkg, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}});
-		return (Result_bait__ast__ConstDecl_){ .is_error = false, .data = (bait__ast__ConstDecl){.name = name, .expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .pos = pos, .lang = ffi.lang, .typ = typ} };
+		return (Result_bait__ast__ConstDecl_){ .is_error = false, .data = (bait__ast__ConstDecl){.name = name, .expr = 0, .pos = pos, .lang = ffi.lang, .typ = typ} };
 	}
-	Result_bait__ast__Expr_ _r48_3539 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r48_3539.is_error) {
-		return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r48_3539.msg };
+	Result_bait__ast__Expr_ _r49_3626 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r49_3626.is_error) {
+		return (Result_bait__ast__ConstDecl_){ .is_error = true, .msg = _r49_3626.msg };
 	}
-	bait__ast__Expr expr = _r48_3539.data;
+	bait__ast__Expr expr = _r49_3626.data;
 	bait__context__Scope_register_unique(p->pkg_scope, name, (bait__context__ScopeObject){.kind = bait__context__ObjectKind__constant, .typ = bait__ast__VOID_TYPE, .smartcast_from = 0, .is_pub = is_pub, .is_mut = 0, .pkg = p->pkg_name, .expr = expr, .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}});
-	return (Result_bait__ast__ConstDecl_){ .is_error = false, .data = (bait__ast__ConstDecl){.name = name, .expr = expr, .pos = pos, .lang = ffi.lang, .typ = 0} };
+	return (Result_bait__ast__ConstDecl_){ .is_error = false, .data = (bait__ast__ConstDecl){.name = name, .expr = bait__ast__Pool_add_expr(p->pool, expr), .pos = pos, .lang = ffi.lang, .typ = 0} };
 }
 
 Result_bait__ast__LoopControlStmt_ bait__parser__Parser_loop_control_stmt(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	enum bait__token__Token kind = p->tok;
 	bait__parser__Parser_next(p);
-	string _t338;
+	string _t341;
 	if (p->tok == bait__token__Token__semicolon) {
-		_t338 = from_c_string("");
+		_t341 = from_c_string("");
 	} else {
-			Result_string_ _r48_3944 = bait__parser__Parser_check_name(p);
-		if (_r48_3944.is_error) {
-			return (Result_bait__ast__LoopControlStmt_){ .is_error = true, .msg = _r48_3944.msg };
+			Result_string_ _r49_4048 = bait__parser__Parser_check_name(p);
+		if (_r49_4048.is_error) {
+			return (Result_bait__ast__LoopControlStmt_){ .is_error = true, .msg = _r49_4048.msg };
 		}
-		_t338 = _r48_3944.data;
+		_t341 = _r49_4048.data;
 	}
-	string label = _t338;
+	string label = _t341;
 	bait__parser__Parser_skip(p, bait__token__Token__semicolon);
 	return (Result_bait__ast__LoopControlStmt_){ .is_error = false, .data = (bait__ast__LoopControlStmt){.kind = kind, .label = label, .pos = pos} };
 }
 
 Result_bait__ast__ExprStmt_ bait__parser__Parser_expr_stmt(bait__parser__Parser* p) {
-	Result_bait__ast__Expr_ _r48_4122 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r48_4122.is_error) {
-		return (Result_bait__ast__ExprStmt_){ .is_error = true, .msg = _r48_4122.msg };
+	Result_bait__ast__Expr_ _r49_4226 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r49_4226.is_error) {
+		return (Result_bait__ast__ExprStmt_){ .is_error = true, .msg = _r49_4226.msg };
 	}
-	bait__ast__Expr expr = _r48_4122.data;
-	return (Result_bait__ast__ExprStmt_){ .is_error = false, .data = (bait__ast__ExprStmt){.expr = expr, .typ = 0} };
+	bait__ast__Expr expr = _r49_4226.data;
+	return (Result_bait__ast__ExprStmt_){ .is_error = false, .data = (bait__ast__ExprStmt){.expr = bait__ast__Pool_add_expr(p->pool, expr), .typ = 0} };
 }
 
 Result_bait__ast__EnumDecl_ bait__parser__Parser_enum_decl(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bool is_pub = bait__parser__Parser_check_pub(p);
 	bait__parser__Parser_next(p);
-	Result_bait__ast__Language_ _r48_4284 = bait__parser__Parser_parse_lang(p);
-	if (_r48_4284.is_error) {
-		return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r48_4284.msg };
+	Result_bait__ast__Language_ _r49_4405 = bait__parser__Parser_parse_lang(p);
+	if (_r49_4405.is_error) {
+		return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r49_4405.msg };
 	}
-	enum bait__ast__Language lang = _r48_4284.data;
-	Result_string_ _r48_4314 = bait__parser__Parser_check_name(p);
-	if (_r48_4314.is_error) {
-		return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r48_4314.msg };
+	enum bait__ast__Language lang = _r49_4405.data;
+	Result_string_ _r49_4435 = bait__parser__Parser_check_name(p);
+	if (_r49_4435.is_error) {
+		return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r49_4435.msg };
 	}
-	string name = _r48_4314.data;
-	string _t339;
+	string name = _r49_4435.data;
+	string _t342;
 	if (lang == bait__ast__Language__bait) {
-		_t339 = bait__parser__Parser_prepend_pkg(*p, name);
+		_t342 = bait__parser__Parser_prepend_pkg(*p, name);
 	} else {
-		_t339 = bait__ast__Language_prepend_to(lang, name);
+		_t342 = bait__ast__Language_prepend_to(lang, name);
 	}
-	name = _t339;
-	Result_void_ _r48_4411 = bait__parser__Parser_check(p, bait__token__Token__lcur);
-	if (_r48_4411.is_error) {
-		return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r48_4411.msg };
+	name = _t342;
+	Result_void_ _r49_4532 = bait__parser__Parser_check(p, bait__token__Token__lcur);
+	if (_r49_4532.is_error) {
+		return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r49_4532.msg };
 	}
 	;
 	Array_string variants = new_array(0, 0, sizeof(string));
 	Array_bait__ast__EnumField fields = new_array(0, 0, sizeof(bait__ast__EnumField));
 	while (p->tok != bait__token__Token__rcur) {
 		bait__token__Pos fpos = bait__parser__Parser_pos(*p);
-		Result_string_ _r48_4536 = bait__parser__Parser_check_name(p);
-		if (_r48_4536.is_error) {
-			return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r48_4536.msg };
+		Result_string_ _r49_4657 = bait__parser__Parser_check_name(p);
+		if (_r49_4657.is_error) {
+			return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r49_4657.msg };
 		}
-		string fname = _r48_4536.data;
-		bait__ast__Expr expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}});
+		string fname = _r49_4657.data;
+		bait__ast__ExprId expr = bait__ast__NO_EXPR;
 		if (p->tok == bait__token__Token__decl_assign) {
 			bait__parser__Parser_next(p);
-			Result_bait__ast__Expr_ _r48_4647 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-			if (_r48_4647.is_error) {
-				return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r48_4647.msg };
+			Result_bait__ast__Expr_ _r49_4763 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+			if (_r49_4763.is_error) {
+				return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r49_4763.msg };
 			}
-			expr = _r48_4647.data;
+			expr = bait__ast__Pool_add_expr(p->pool, _r49_4763.data);
 		}
 		Array_push(&variants, (string[]){fname});
 		Array_push(&fields, (bait__ast__EnumField[]){(bait__ast__EnumField){.expr = expr, .name = fname, .pos = fpos}});
 	}
-	Result_void_ _r48_4775 = bait__parser__Parser_check(p, bait__token__Token__rcur);
-	if (_r48_4775.is_error) {
-		return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r48_4775.msg };
+	Result_void_ _r49_4895 = bait__parser__Parser_check(p, bait__token__Token__rcur);
+	if (_r49_4895.is_error) {
+		return (Result_bait__ast__EnumDecl_){ .is_error = true, .msg = _r49_4895.msg };
 	}
 	;
 	bait__ast__Type typ = bait__ast__Table_register_sym(p->table, (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = p->pkg_name, .mix_name = name, .key = {0}, .kind = bait__ast__TypeKind__enum_, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = 0, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = is_pub, .info = v_bait__ast__EnumInfo_to_bait__ast__TypeInfo((bait__ast__EnumInfo){.vals = variants})}, sizeof(bait__ast__TypeSymbol)));
@@ -11086,64 +10474,65 @@ Result_bait__ast__EnumDecl_ bait__parser__Parser_enum_decl(bait__parser__Parser*
 Result_bait__ast__StaticDecl_ bait__parser__Parser_static_decl(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bool is_pub = bait__parser__Parser_check_pub(p);
-	Result_void_ _r48_5232 = bait__parser__Parser_check(p, bait__token__Token__key_static);
-	if (_r48_5232.is_error) {
-		return (Result_bait__ast__StaticDecl_){ .is_error = true, .msg = _r48_5232.msg };
+	Result_void_ _r49_5352 = bait__parser__Parser_check(p, bait__token__Token__key_static);
+	if (_r49_5352.is_error) {
+		return (Result_bait__ast__StaticDecl_){ .is_error = true, .msg = _r49_5352.msg };
 	}
 	;
-	Result_string_ _r48_5254 = bait__parser__Parser_check_name(p);
-	if (_r48_5254.is_error) {
-		return (Result_bait__ast__StaticDecl_){ .is_error = true, .msg = _r48_5254.msg };
+	Result_string_ _r49_5374 = bait__parser__Parser_check_name(p);
+	if (_r49_5374.is_error) {
+		return (Result_bait__ast__StaticDecl_){ .is_error = true, .msg = _r49_5374.msg };
 	}
-	string name = _r48_5254.data;
-	Result_void_ _r48_5281 = bait__parser__Parser_check(p, bait__token__Token__decl_assign);
-	if (_r48_5281.is_error) {
-		return (Result_bait__ast__StaticDecl_){ .is_error = true, .msg = _r48_5281.msg };
+	string name = _r49_5374.data;
+	Result_void_ _r49_5401 = bait__parser__Parser_check(p, bait__token__Token__decl_assign);
+	if (_r49_5401.is_error) {
+		return (Result_bait__ast__StaticDecl_){ .is_error = true, .msg = _r49_5401.msg };
 	}
 	;
-	Result_bait__ast__Expr_ _r48_5305 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r48_5305.is_error) {
-		return (Result_bait__ast__StaticDecl_){ .is_error = true, .msg = _r48_5305.msg };
+	Result_bait__ast__Expr_ _r49_5425 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r49_5425.is_error) {
+		return (Result_bait__ast__StaticDecl_){ .is_error = true, .msg = _r49_5425.msg };
 	}
-	bait__ast__Expr expr = _r48_5305.data;
+	bait__ast__Expr expr = _r49_5425.data;
 	bait__context__Scope_register_unique(p->pkg_scope, name, (bait__context__ScopeObject){.kind = bait__context__ObjectKind__static_, .typ = bait__ast__VOID_TYPE, .smartcast_from = 0, .is_pub = is_pub, .is_mut = true, .pkg = p->pkg_name, .expr = expr, .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}});
-	return (Result_bait__ast__StaticDecl_){ .is_error = false, .data = (bait__ast__StaticDecl){.typ = 0, .name = name, .expr = expr, .pos = pos} };
+	return (Result_bait__ast__StaticDecl_){ .is_error = false, .data = (bait__ast__StaticDecl){.typ = 0, .name = name, .expr = bait__ast__Pool_add_expr(p->pool, expr), .pos = pos} };
 }
 
 Result_bait__ast__InterfaceDecl_ bait__parser__Parser_interface_decl(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bool is_pub = bait__parser__Parser_check_pub(p);
-	Result_void_ _r48_5669 = bait__parser__Parser_check(p, bait__token__Token__key_interface);
-	if (_r48_5669.is_error) {
-		return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r48_5669.msg };
+	Result_void_ _r49_5806 = bait__parser__Parser_check(p, bait__token__Token__key_interface);
+	if (_r49_5806.is_error) {
+		return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r49_5806.msg };
 	}
 	;
-	Result_bait__ast__Language_ _r48_5693 = bait__parser__Parser_parse_lang(p);
-	if (_r48_5693.is_error) {
-		return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r48_5693.msg };
+	Result_bait__ast__Language_ _r49_5830 = bait__parser__Parser_parse_lang(p);
+	if (_r49_5830.is_error) {
+		return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r49_5830.msg };
 	}
-	enum bait__ast__Language lang = _r48_5693.data;
-	Result_string_ _r48_5734 = bait__parser__Parser_check_name(p);
-	if (_r48_5734.is_error) {
-		return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r48_5734.msg };
+	enum bait__ast__Language lang = _r49_5830.data;
+	Result_string_ _r49_5871 = bait__parser__Parser_check_name(p);
+	if (_r49_5871.is_error) {
+		return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r49_5871.msg };
 	}
-	string name = bait__ast__Language_prepend_to(lang, _r48_5734.data);
+	string name = bait__ast__Language_prepend_to(lang, _r49_5871.data);
 	if (lang != bait__ast__Language__bait && p->tok == bait__token__Token__dot) {
 		name = string_add(name, from_c_string("."));
 		bait__parser__Parser_next(p);
-		Result_string_ _r48_5826 = bait__parser__Parser_check_name(p);
-		if (_r48_5826.is_error) {
-			return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r48_5826.msg };
+		Result_string_ _r49_5963 = bait__parser__Parser_check_name(p);
+		if (_r49_5963.is_error) {
+			return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r49_5963.msg };
 		}
-		name = string_add(name, _r48_5826.data);
+		name = string_add(name, _r49_5963.data);
 	}
 	bait__ast__TypeSymbol* tsym = (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = p->pkg_name, .mix_name = name, .key = {0}, .kind = bait__ast__TypeKind__interface_, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = 0, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = is_pub, .info = v_bait__ast__EmptyInfo_to_bait__ast__TypeInfo((bait__ast__EmptyInfo){})}, sizeof(bait__ast__TypeSymbol));
 	bait__ast__Type typ = bait__ast__Table_register_sym(p->table, tsym);
 	Array_bait__ast__FunDecl methods = new_array(0, 0, sizeof(bait__ast__FunDecl));
+	Array_bait__ast__StmtId method_ids = new_array(0, 0, sizeof(bait__ast__StmtId));
 	Array_bait__ast__StructField fields = new_array(0, 0, sizeof(bait__ast__StructField));
-	Result_void_ _r48_6117 = bait__parser__Parser_check(p, bait__token__Token__lcur);
-	if (_r48_6117.is_error) {
-		return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r48_6117.msg };
+	Result_void_ _r49_6286 = bait__parser__Parser_check(p, bait__token__Token__lcur);
+	if (_r49_6286.is_error) {
+		return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r49_6286.msg };
 	}
 	;
 	while (p->tok != bait__token__Token__rcur) {
@@ -11162,113 +10551,114 @@ Result_bait__ast__InterfaceDecl_ bait__parser__Parser_interface_decl(bait__parse
 			}
 			bait__parser__Parser_next(p);
 		}
-		Result_string_ _r48_6442 = bait__parser__Parser_check_name(p);
-		if (_r48_6442.is_error) {
-			return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r48_6442.msg };
+		Result_string_ _r49_6611 = bait__parser__Parser_check_name(p);
+		if (_r49_6611.is_error) {
+			return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r49_6611.msg };
 		}
-		string fname = _r48_6442.data;
+		string fname = _r49_6611.data;
 		if (p->tok == bait__token__Token__lpar) {
-			Result_bait__ast__FunDecl_ _r48_6510 = bait__parser__Parser_interface_method(p, fname, typ);
-			if (_r48_6510.is_error) {
-				return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r48_6510.msg };
+			Result_bait__ast__FunDecl_ _r49_6679 = bait__parser__Parser_interface_method(p, fname, typ);
+			if (_r49_6679.is_error) {
+				return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r49_6679.msg };
 			}
-			bait__ast__FunDecl m = _r48_6510.data;
+			bait__ast__FunDecl m = _r49_6679.data;
 			Array_push(&methods, (bait__ast__FunDecl[]){m});
+			Array_push(&method_ids, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(p->pool, v_bait__ast__FunDecl_to_bait__ast__Stmt(m))});
 			continue;
 		}
-		Result_bait__ast__Type_ _r48_6617 = bait__parser__Parser_parse_type(p);
-		if (_r48_6617.is_error) {
-			return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r48_6617.msg };
+		Result_bait__ast__Type_ _r49_6825 = bait__parser__Parser_parse_type(p);
+		if (_r49_6825.is_error) {
+			return (Result_bait__ast__InterfaceDecl_){ .is_error = true, .msg = _r49_6825.msg };
 		}
-		Array_push(&fields, (bait__ast__StructField[]){(bait__ast__StructField){.name = fname, .typ = _r48_6617.data, .expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .expr_type = 0, .pos = {0}, .is_mut = f_is_mut || f_is_global, .is_pub = f_is_pub || f_is_global, .is_global = f_is_global, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute))}});
+		Array_push(&fields, (bait__ast__StructField[]){(bait__ast__StructField){.name = fname, .typ = _r49_6825.data, .expr = 0, .expr_type = 0, .pos = {0}, .is_mut = f_is_mut || f_is_global, .is_pub = f_is_pub || f_is_global, .is_global = f_is_global, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute))}});
 	}
 	bait__parser__Parser_next(p);
 	bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*p->table, typ);
 	Array_push_many(&sym->methods, &methods);
 	sym->info = v_bait__ast__StructInfo_to_bait__ast__TypeInfo((bait__ast__StructInfo){.fields = fields, .generic_names = new_array(0, 0, sizeof(string))});
 	Array_set(&p->table->type_symbols, bait__ast__Type_idx(typ), (bait__ast__TypeSymbol*[]){sym});
-	return (Result_bait__ast__InterfaceDecl_){ .is_error = false, .data = (bait__ast__InterfaceDecl){.lang = lang, .name = name, .typ = typ, .methods = methods, .fields = fields, .pos = pos} };
+	return (Result_bait__ast__InterfaceDecl_){ .is_error = false, .data = (bait__ast__InterfaceDecl){.lang = lang, .name = name, .typ = typ, .methods = method_ids, .fields = fields, .pos = pos} };
 }
 
 Result_bait__ast__FunDecl_ bait__parser__Parser_interface_method(bait__parser__Parser* p, string name, bait__ast__Type rec_type) {
-	Result_void_ _r48_7218 = bait__parser__Parser_check(p, bait__token__Token__lpar);
-	if (_r48_7218.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r48_7218.msg };
+	Result_void_ _r49_7429 = bait__parser__Parser_check(p, bait__token__Token__lpar);
+	if (_r49_7429.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r49_7429.msg };
 	}
 	;
 	Array_bait__ast__Param params = new_array_from_c(1, 1, sizeof(bait__ast__Param), (bait__ast__Param[1]){(bait__ast__Param){.is_mut = 0, .name = from_c_string("_"), .typ = rec_type, .pos = {0}}, });
-	Result_Array_bait__ast__Param_ _r48_7309 = bait__parser__Parser_fun_params(p);
-	if (_r48_7309.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r48_7309.msg };
+	Result_Array_bait__ast__Param_ _r49_7520 = bait__parser__Parser_fun_params(p);
+	if (_r49_7520.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r49_7520.msg };
 	}
-	Array_push_many(&params, &(Array[]){_r48_7309.data}[0]);
+	Array_push_many(&params, &(Array[]){_r49_7520.data}[0]);
 	i32 par_line = p->line;
-	Result_void_ _r48_7351 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-	if (_r48_7351.is_error) {
-		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r48_7351.msg };
+	Result_void_ _r49_7562 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r49_7562.is_error) {
+		return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r49_7562.msg };
 	}
 	;
 	bait__ast__Type return_type = bait__ast__VOID_TYPE;
 	if (p->line == par_line) {
-		Result_bait__ast__Type_ _r48_7440 = bait__parser__Parser_parse_type(p);
-		if (_r48_7440.is_error) {
-			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r48_7440.msg };
+		Result_bait__ast__Type_ _r49_7651 = bait__parser__Parser_parse_type(p);
+		if (_r49_7651.is_error) {
+			return (Result_bait__ast__FunDecl_){ .is_error = true, .msg = _r49_7651.msg };
 		}
-		return_type = _r48_7440.data;
+		return_type = _r49_7651.data;
 	}
-	return (Result_bait__ast__FunDecl_){ .is_error = false, .data = (bait__ast__FunDecl){.is_pub = true, .lang = bait__ast__Language__js, .name = name, .key = {0}, .params = params, .return_type = return_type, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = true, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))} };
+	return (Result_bait__ast__FunDecl_){ .is_error = false, .data = (bait__ast__FunDecl){.is_pub = true, .lang = bait__ast__Language__js, .name = name, .key = {0}, .params = params, .return_type = return_type, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = true, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))} };
 }
 
 Result_bait__ast__ReturnStmt_ bait__parser__Parser_return_stmt(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_void_ _r48_7669 = bait__parser__Parser_check(p, bait__token__Token__key_return);
-	if (_r48_7669.is_error) {
-		return (Result_bait__ast__ReturnStmt_){ .is_error = true, .msg = _r48_7669.msg };
+	Result_void_ _r49_7880 = bait__parser__Parser_check(p, bait__token__Token__key_return);
+	if (_r49_7880.is_error) {
+		return (Result_bait__ast__ReturnStmt_){ .is_error = true, .msg = _r49_7880.msg };
 	}
 	;
 	bait__ast__Expr expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){});
 	if (p->tok != bait__token__Token__semicolon) {
-		Result_bait__ast__Expr_ _r48_7755 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r48_7755.is_error) {
-			return (Result_bait__ast__ReturnStmt_){ .is_error = true, .msg = _r48_7755.msg };
+		Result_bait__ast__Expr_ _r49_7966 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r49_7966.is_error) {
+			return (Result_bait__ast__ReturnStmt_){ .is_error = true, .msg = _r49_7966.msg };
 		}
-		expr = _r48_7755.data;
+		expr = _r49_7966.data;
 	}
 	bait__parser__Parser_skip(p, bait__token__Token__semicolon);
-	return (Result_bait__ast__ReturnStmt_){ .is_error = false, .data = (bait__ast__ReturnStmt){.expr = expr, .typ = 0, .pos = pos} };
+	return (Result_bait__ast__ReturnStmt_){ .is_error = false, .data = (bait__ast__ReturnStmt){.expr = bait__ast__Pool_add_expr(p->pool, expr), .typ = 0, .pos = pos} };
 }
 
 Result_bait__ast__TypeDecl_ bait__parser__Parser_type_decl(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bool is_pub = bait__parser__Parser_check_pub(p);
 	bait__parser__Parser_next(p);
-	Result_bait__ast__Language_ _r48_7960 = bait__parser__Parser_parse_lang(p);
-	if (_r48_7960.is_error) {
-		return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r48_7960.msg };
+	Result_bait__ast__Language_ _r49_8188 = bait__parser__Parser_parse_lang(p);
+	if (_r49_8188.is_error) {
+		return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r49_8188.msg };
 	}
-	enum bait__ast__Language lang = _r48_7960.data;
-	Result_string_ _r48_7988 = bait__parser__Parser_check_name(p);
-	if (_r48_7988.is_error) {
-		return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r48_7988.msg };
+	enum bait__ast__Language lang = _r49_8188.data;
+	Result_string_ _r49_8216 = bait__parser__Parser_check_name(p);
+	if (_r49_8216.is_error) {
+		return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r49_8216.msg };
 	}
-	string name = _r48_7988.data;
+	string name = _r49_8216.data;
 	if (lang == bait__ast__Language__bait) {
 		name = bait__parser__Parser_prepend_pkg(*p, name);
 	} else {
 		name = bait__ast__Language_prepend_to(lang, name);
 	}
-	Result_void_ _r48_8115 = bait__parser__Parser_check(p, bait__token__Token__decl_assign);
-	if (_r48_8115.is_error) {
-		return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r48_8115.msg };
+	Result_void_ _r49_8343 = bait__parser__Parser_check(p, bait__token__Token__decl_assign);
+	if (_r49_8343.is_error) {
+		return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r49_8343.msg };
 	}
 	;
 	bool is_fun_type = p->tok == bait__token__Token__key_fun;
 	Array_bait__ast__Type variants = new_array(0, 0, sizeof(bait__ast__Type));
-	Result_bait__ast__Type_ _r48_8196 = bait__parser__Parser_parse_type(p);
-	if (_r48_8196.is_error) {
-		return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r48_8196.msg };
+	Result_bait__ast__Type_ _r49_8424 = bait__parser__Parser_parse_type(p);
+	if (_r49_8424.is_error) {
+		return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r49_8424.msg };
 	}
-	Array_push(&variants, (bait__ast__Type[]){_r48_8196.data});
+	Array_push(&variants, (bait__ast__Type[]){_r49_8424.data});
 	if (is_fun_type) {
 		bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*p->table, (*(bait__ast__Type*)(Array_get(variants, 0))));
 		bait__ast__Type typ = bait__ast__Table_register_sym(p->table, (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = p->pkg_name, .mix_name = name, .key = {0}, .kind = bait__ast__TypeKind__fun_, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = 0, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = is_pub, .info = sym->info}, sizeof(bait__ast__TypeSymbol)));
@@ -11282,11 +10672,11 @@ Result_bait__ast__TypeDecl_ bait__parser__Parser_type_decl(bait__parser__Parser*
 	}
 	while (p->tok == bait__token__Token__pipe) {
 		bait__parser__Parser_next(p);
-		Result_bait__ast__Type_ _r48_9047 = bait__parser__Parser_parse_type(p);
-		if (_r48_9047.is_error) {
-			return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r48_9047.msg };
+		Result_bait__ast__Type_ _r49_9275 = bait__parser__Parser_parse_type(p);
+		if (_r49_9275.is_error) {
+			return (Result_bait__ast__TypeDecl_){ .is_error = true, .msg = _r49_9275.msg };
 		}
-		Array_push(&variants, (bait__ast__Type[]){_r48_9047.data});
+		Array_push(&variants, (bait__ast__Type[]){_r49_9275.data});
 	}
 	bait__ast__Type typ = bait__ast__Table_register_sym(p->table, (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = p->pkg_name, .mix_name = name, .key = {0}, .kind = bait__ast__TypeKind__sum_type, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = 0, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = is_pub, .info = v_bait__ast__SumTypeInfo_to_bait__ast__TypeInfo((bait__ast__SumTypeInfo){.variants = variants})}, sizeof(bait__ast__TypeSymbol)));
 	bait__context__Scope_register_unique(p->pkg_scope, name, (bait__context__ScopeObject){.kind = bait__context__ObjectKind__type_, .typ = typ, .smartcast_from = 0, .is_pub = 0, .is_mut = 0, .pkg = {0}, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}});
@@ -11297,36 +10687,36 @@ Result_bait__ast__TypeDecl_ bait__parser__Parser_type_decl(bait__parser__Parser*
 Result_bait__ast__StructDecl_ bait__parser__Parser_struct_decl(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	bool is_pub = bait__parser__Parser_check_pub(p);
-	Result_void_ _r49_286 = bait__parser__Parser_check(p, bait__token__Token__key_struct);
-	if (_r49_286.is_error) {
-		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r49_286.msg };
+	Result_void_ _r50_286 = bait__parser__Parser_check(p, bait__token__Token__key_struct);
+	if (_r50_286.is_error) {
+		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r50_286.msg };
 	}
 	;
 	Map_clear(&p->generic_scope);
-	Result_bait__ast__Language_ _r49_339 = bait__parser__Parser_parse_lang(p);
-	if (_r49_339.is_error) {
-		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r49_339.msg };
+	Result_bait__ast__Language_ _r50_339 = bait__parser__Parser_parse_lang(p);
+	if (_r50_339.is_error) {
+		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r50_339.msg };
 	}
-	enum bait__ast__Language lang = _r49_339.data;
-	Result_string_ _r49_437 = bait__parser__Parser_check_name(p);
-	if (_r49_437.is_error) {
-		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r49_437.msg };
+	enum bait__ast__Language lang = _r50_339.data;
+	Result_string_ _r50_437 = bait__parser__Parser_check_name(p);
+	if (_r50_437.is_error) {
+		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r50_437.msg };
 	}
-	string name = _r49_437.data;
+	string name = _r50_437.data;
 	string mix_name = bait__parser__Parser_prepend_pkg(*p, name);
 	if (lang != bait__ast__Language__bait) {
 		name = bait__ast__Language_prepend_to(lang, name);
 		mix_name = name;
 	}
-	Result_Array_string_ _r49_590 = bait__parser__Parser_generic_type_names(p);
-	if (_r49_590.is_error) {
-		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r49_590.msg };
+	Result_Array_string_ _r50_590 = bait__parser__Parser_generic_type_names(p);
+	if (_r50_590.is_error) {
+		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r50_590.msg };
 	}
-	Array_string generic_names = _r49_590.data;
+	Array_string generic_names = _r50_590.data;
 	Array_bait__ast__StructField fields = new_array(0, 0, sizeof(bait__ast__StructField));
-	Result_void_ _r49_641 = bait__parser__Parser_check(p, bait__token__Token__lcur);
-	if (_r49_641.is_error) {
-		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r49_641.msg };
+	Result_void_ _r50_641 = bait__parser__Parser_check(p, bait__token__Token__lcur);
+	if (_r50_641.is_error) {
+		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r50_641.msg };
 	}
 	;
 	while (p->tok != bait__token__Token__rcur) {
@@ -11345,20 +10735,20 @@ Result_bait__ast__StructDecl_ bait__parser__Parser_struct_decl(bait__parser__Par
 			}
 			bait__parser__Parser_next(p);
 		}
-		Result_void_ _r49_967 = bait__parser__Parser_parse_attributes(p);
-		if (_r49_967.is_error) {
-			return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r49_967.msg };
+		Result_void_ _r50_967 = bait__parser__Parser_parse_attributes(p);
+		if (_r50_967.is_error) {
+			return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r50_967.msg };
 		}
 		;
-		Result_bait__ast__StructField_ _r49_1027 = bait__parser__Parser_struct_decl_field(p, f_is_mut, f_is_pub, f_is_global);
-		if (_r49_1027.is_error) {
-			return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r49_1027.msg };
+		Result_bait__ast__StructField_ _r50_1027 = bait__parser__Parser_struct_decl_field(p, f_is_mut, f_is_pub, f_is_global);
+		if (_r50_1027.is_error) {
+			return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r50_1027.msg };
 		}
-		Array_push(&fields, (bait__ast__StructField[]){_r49_1027.data});
+		Array_push(&fields, (bait__ast__StructField[]){_r50_1027.data});
 	}
-	Result_void_ _r49_1054 = bait__parser__Parser_check(p, bait__token__Token__rcur);
-	if (_r49_1054.is_error) {
-		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r49_1054.msg };
+	Result_void_ _r50_1054 = bait__parser__Parser_check(p, bait__token__Token__rcur);
+	if (_r50_1054.is_error) {
+		return (Result_bait__ast__StructDecl_){ .is_error = true, .msg = _r50_1054.msg };
 	}
 	;
 	bait__ast__TypeSymbol* tsym = (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = p->pkg_name, .mix_name = mix_name, .key = {0}, .kind = bait__ast__TypeKind__struct_, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = 0, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = is_pub, .info = v_bait__ast__StructInfo_to_bait__ast__TypeInfo((bait__ast__StructInfo){.fields = fields, .generic_names = generic_names})}, sizeof(bait__ast__TypeSymbol));
@@ -11370,24 +10760,24 @@ Result_bait__ast__StructDecl_ bait__parser__Parser_struct_decl(bait__parser__Par
 
 Result_bait__ast__StructField_ bait__parser__Parser_struct_decl_field(bait__parser__Parser* p, bool is_mut, bool is_pub, bool is_global) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_string_ _r49_1696 = bait__parser__Parser_check_name(p);
-	if (_r49_1696.is_error) {
-		return (Result_bait__ast__StructField_){ .is_error = true, .msg = _r49_1696.msg };
+	Result_string_ _r50_1696 = bait__parser__Parser_check_name(p);
+	if (_r50_1696.is_error) {
+		return (Result_bait__ast__StructField_){ .is_error = true, .msg = _r50_1696.msg };
 	}
-	string fname = _r49_1696.data;
-	Result_bait__ast__Type_ _r49_1720 = bait__parser__Parser_parse_type(p);
-	if (_r49_1720.is_error) {
-		return (Result_bait__ast__StructField_){ .is_error = true, .msg = _r49_1720.msg };
+	string fname = _r50_1696.data;
+	Result_bait__ast__Type_ _r50_1720 = bait__parser__Parser_parse_type(p);
+	if (_r50_1720.is_error) {
+		return (Result_bait__ast__StructField_){ .is_error = true, .msg = _r50_1720.msg };
 	}
-	bait__ast__Type ftyp = _r49_1720.data;
-	bait__ast__Expr expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}});
+	bait__ast__Type ftyp = _r50_1720.data;
+	bait__ast__ExprId expr = bait__ast__NO_EXPR;
 	if (p->tok == bait__token__Token__decl_assign) {
 		bait__parser__Parser_next(p);
-		Result_bait__ast__Expr_ _r49_1826 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-		if (_r49_1826.is_error) {
-			return (Result_bait__ast__StructField_){ .is_error = true, .msg = _r49_1826.msg };
+		Result_bait__ast__Expr_ _r50_1822 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+		if (_r50_1822.is_error) {
+			return (Result_bait__ast__StructField_){ .is_error = true, .msg = _r50_1822.msg };
 		}
-		expr = _r49_1826.data;
+		expr = bait__ast__Pool_add_expr(p->pool, _r50_1822.data);
 	}
 	bait__ast__StructField field = (bait__ast__StructField){.name = fname, .typ = ftyp, .expr = expr, .expr_type = 0, .pos = pos, .is_mut = is_mut || is_global, .is_pub = is_pub || is_global, .is_global = is_global, .attrs = p->attributes};
 	p->attributes = new_array(0, 0, sizeof(bait__ast__Attribute));
@@ -11397,35 +10787,35 @@ Result_bait__ast__StructField_ bait__parser__Parser_struct_decl_field(bait__pars
 Result_bait__ast__StructInit_ bait__parser__Parser_struct_init(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
 	string name = p->val;
-	Result_bait__ast__Type_ _r49_2191 = bait__parser__Parser_parse_type(p);
-	if (_r49_2191.is_error) {
-		return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r49_2191.msg };
+	Result_bait__ast__Type_ _r50_2190 = bait__parser__Parser_parse_type(p);
+	if (_r50_2190.is_error) {
+		return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r50_2190.msg };
 	}
-	bait__ast__Type typ = _r49_2191.data;
-	Result_Array_bait__ast__Type_ _r49_2218 = bait__parser__Parser_concrete_types(p);
-	if (_r49_2218.is_error) {
-		return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r49_2218.msg };
+	bait__ast__Type typ = _r50_2190.data;
+	Result_Array_bait__ast__Type_ _r50_2217 = bait__parser__Parser_concrete_types(p);
+	if (_r50_2217.is_error) {
+		return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r50_2217.msg };
 	}
-	Array_bait__ast__Type conc_types = _r49_2218.data;
+	Array_bait__ast__Type conc_types = _r50_2217.data;
 	if (conc_types.length > 0) {
 		typ = bait__ast__Table_find_or_register_generic_inst(p->table, typ, conc_types);
 	}
-	Result_void_ _r49_2331 = bait__parser__Parser_check(p, bait__token__Token__lcur);
-	if (_r49_2331.is_error) {
-		return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r49_2331.msg };
+	Result_void_ _r50_2330 = bait__parser__Parser_check(p, bait__token__Token__lcur);
+	if (_r50_2330.is_error) {
+		return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r50_2330.msg };
 	}
 	;
 	Array_bait__ast__StructInitField fields = new_array(0, 0, sizeof(bait__ast__StructInitField));
 	while (p->tok != bait__token__Token__rcur) {
-		Result_bait__ast__StructInitField_ _r49_2423 = bait__parser__Parser_struct_init_field(p);
-		if (_r49_2423.is_error) {
-			return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r49_2423.msg };
+		Result_bait__ast__StructInitField_ _r50_2422 = bait__parser__Parser_struct_init_field(p);
+		if (_r50_2422.is_error) {
+			return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r50_2422.msg };
 		}
-		Array_push(&fields, (bait__ast__StructInitField[]){_r49_2423.data});
+		Array_push(&fields, (bait__ast__StructInitField[]){_r50_2422.data});
 	}
-	Result_void_ _r49_2452 = bait__parser__Parser_check(p, bait__token__Token__rcur);
-	if (_r49_2452.is_error) {
-		return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r49_2452.msg };
+	Result_void_ _r50_2451 = bait__parser__Parser_check(p, bait__token__Token__rcur);
+	if (_r50_2451.is_error) {
+		return (Result_bait__ast__StructInit_){ .is_error = true, .msg = _r50_2451.msg };
 	}
 	;
 	return (Result_bait__ast__StructInit_){ .is_error = false, .data = (bait__ast__StructInit){.typ = typ, .pos = pos, .name = name, .fields = fields, .concrete_types = conc_types} };
@@ -11433,21 +10823,21 @@ Result_bait__ast__StructInit_ bait__parser__Parser_struct_init(bait__parser__Par
 
 Result_bait__ast__StructInitField_ bait__parser__Parser_struct_init_field(bait__parser__Parser* p) {
 	bait__token__Pos pos = bait__parser__Parser_pos(*p);
-	Result_string_ _r49_2666 = bait__parser__Parser_check_name(p);
-	if (_r49_2666.is_error) {
-		return (Result_bait__ast__StructInitField_){ .is_error = true, .msg = _r49_2666.msg };
+	Result_string_ _r50_2665 = bait__parser__Parser_check_name(p);
+	if (_r50_2665.is_error) {
+		return (Result_bait__ast__StructInitField_){ .is_error = true, .msg = _r50_2665.msg };
 	}
-	string name = _r49_2666.data;
-	Result_void_ _r49_2688 = bait__parser__Parser_check(p, bait__token__Token__assign);
-	if (_r49_2688.is_error) {
-		return (Result_bait__ast__StructInitField_){ .is_error = true, .msg = _r49_2688.msg };
+	string name = _r50_2665.data;
+	Result_void_ _r50_2687 = bait__parser__Parser_check(p, bait__token__Token__assign);
+	if (_r50_2687.is_error) {
+		return (Result_bait__ast__StructInitField_){ .is_error = true, .msg = _r50_2687.msg };
 	}
 	;
-	Result_bait__ast__Expr_ _r49_2717 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
-	if (_r49_2717.is_error) {
-		return (Result_bait__ast__StructInitField_){ .is_error = true, .msg = _r49_2717.msg };
+	Result_bait__ast__Expr_ _r50_2724 = bait__parser__Parser_expr(p, bait__token__Precedence__lowest);
+	if (_r50_2724.is_error) {
+		return (Result_bait__ast__StructInitField_){ .is_error = true, .msg = _r50_2724.msg };
 	}
-	bait__ast__Expr expr = _r49_2717.data;
+	bait__ast__ExprId expr = bait__ast__Pool_add_expr(p->pool, _r50_2724.data);
 	return (Result_bait__ast__StructInitField_){ .is_error = false, .data = (bait__ast__StructInitField){.name = name, .expr = expr, .typ = 0, .pos = pos} };
 }
 
@@ -11458,11 +10848,11 @@ Result_bait__ast__Type_ bait__parser__Parser_parse_type(bait__parser__Parser* p)
 		if (p->tok == bait__token__Token__lcur) {
 			return (Result_bait__ast__Type_){ .is_error = false, .data = bait__ast__Table_register_sym(p->table, (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = {0}, .mix_name = from_c_string("Result[void]"), .key = {0}, .kind = bait__ast__TypeKind__result, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = bait__ast__VOID_TYPE, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = 0, .info = v_bait__ast__EmptyInfo_to_bait__ast__TypeInfo((bait__ast__EmptyInfo){})}, sizeof(bait__ast__TypeSymbol))) };
 		}
-		Result_bait__ast__Type_ _r50_430 = bait__parser__Parser_parse_type(p);
-		if (_r50_430.is_error) {
-			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_430.msg };
+		Result_bait__ast__Type_ _r51_430 = bait__parser__Parser_parse_type(p);
+		if (_r51_430.is_error) {
+			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_430.msg };
 		}
-		bait__ast__Type typ = _r50_430.data;
+		bait__ast__Type typ = _r51_430.data;
 		bait__ast__TypeSymbol* tsym = bait__ast__Table_get_sym(*p->table, typ);
 		return (Result_bait__ast__Type_){ .is_error = false, .data = bait__ast__Table_register_sym(p->table, (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = {0}, .mix_name = string_add(string_add(from_c_string("Result["), tsym->mix_name), from_c_string("]")), .key = string_add(string_add(from_c_string("Result["), bait__ast__TypeSymbol_lookup_key(*tsym)), from_c_string("]")), .kind = bait__ast__TypeKind__result, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = typ, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = 0, .info = v_bait__ast__EmptyInfo_to_bait__ast__TypeInfo((bait__ast__EmptyInfo){})}, sizeof(bait__ast__TypeSymbol))) };
 	}
@@ -11473,48 +10863,48 @@ Result_bait__ast__Type_ bait__parser__Parser_parse_type(bait__parser__Parser* p)
 	}
 	if (p->tok == bait__token__Token__lsqr) {
 		bait__parser__Parser_next(p);
-		Result_void_ _r50_790 = bait__parser__Parser_check(p, bait__token__Token__rsqr);
-		if (_r50_790.is_error) {
-			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_790.msg };
+		Result_void_ _r51_790 = bait__parser__Parser_check(p, bait__token__Token__rsqr);
+		if (_r51_790.is_error) {
+			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_790.msg };
 		}
 		;
-		Result_bait__ast__Type_ _r50_845 = bait__parser__Parser_parse_type(p);
-		if (_r50_845.is_error) {
-			string err = _r50_845.msg;
-			_r50_845.data = bait__ast__PLACEHOLDER_TYPE;
+		Result_bait__ast__Type_ _r51_845 = bait__parser__Parser_parse_type(p);
+		if (_r51_845.is_error) {
+			string err = _r51_845.msg;
+			_r51_845.data = bait__ast__PLACEHOLDER_TYPE;
 		}
-		bait__ast__Type elem_type = _r50_845.data;
+		bait__ast__Type elem_type = _r51_845.data;
 		return (Result_bait__ast__Type_){ .is_error = false, .data = bait__ast__Table_find_or_register_array(p->table, elem_type) };
 	}
 	if (p->tok == bait__token__Token__key_fun) {
-		Result_bait__ast__Type_ _r50_965 = bait__parser__Parser_parse_fun_type(p);
-		if (_r50_965.is_error) {
-			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_965.msg };
+		Result_bait__ast__Type_ _r51_965 = bait__parser__Parser_parse_fun_type(p);
+		if (_r51_965.is_error) {
+			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_965.msg };
 		}
-		return (Result_bait__ast__Type_){ .is_error = false, .data = _r50_965.data };
+		return (Result_bait__ast__Type_){ .is_error = false, .data = _r51_965.data };
 	}
 	if (string_eq(p->val, from_c_string("map"))) {
 		bait__parser__Parser_next(p);
-		Result_bait__ast__Type_ _r50_1043 = bait__parser__Parser_parse_map_type(p);
-		if (_r50_1043.is_error) {
-			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_1043.msg };
+		Result_bait__ast__Type_ _r51_1043 = bait__parser__Parser_parse_map_type(p);
+		if (_r51_1043.is_error) {
+			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_1043.msg };
 		}
-		return (Result_bait__ast__Type_){ .is_error = false, .data = _r50_1043.data };
+		return (Result_bait__ast__Type_){ .is_error = false, .data = _r51_1043.data };
 	}
 	if (p->tok == bait__token__Token__semicolon) {
 		bait__parser__Parser_next(p);
 		return (Result_bait__ast__Type_){ .is_error = false, .data = bait__ast__PLACEHOLDER_TYPE };
 	}
-	Result_bait__ast__Language_ _r50_1231 = bait__parser__Parser_parse_lang(p);
-	if (_r50_1231.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_1231.msg };
+	Result_bait__ast__Language_ _r51_1231 = bait__parser__Parser_parse_lang(p);
+	if (_r51_1231.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_1231.msg };
 	}
-	enum bait__ast__Language lang = _r50_1231.data;
-	Result_bait__ast__Type_ _r50_1267 = bait__parser__Parser_parse_name_type(p, lang);
-	if (_r50_1267.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_1267.msg };
+	enum bait__ast__Language lang = _r51_1231.data;
+	Result_bait__ast__Type_ _r51_1267 = bait__parser__Parser_parse_name_type(p, lang);
+	if (_r51_1267.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_1267.msg };
 	}
-	bait__ast__Type typ = _r50_1267.data;
+	bait__ast__Type typ = _r51_1267.data;
 	if (nr_amp > 0) {
 		typ = bait__ast__Type_set_nr_amp(typ, nr_amp);
 	}
@@ -11522,112 +10912,112 @@ Result_bait__ast__Type_ bait__parser__Parser_parse_type(bait__parser__Parser* p)
 }
 
 Result_bait__ast__Type_ bait__parser__Parser_parse_name_type(bait__parser__Parser* p, enum bait__ast__Language lang) {
-	Result_string_ _r50_1441 = bait__parser__Parser_check_name(p);
-	if (_r50_1441.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_1441.msg };
+	Result_string_ _r51_1441 = bait__parser__Parser_check_name(p);
+	if (_r51_1441.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_1441.msg };
 	}
-	string name = bait__ast__Language_prepend_to(lang, _r50_1441.data);
+	string name = bait__ast__Language_prepend_to(lang, _r51_1441.data);
 	if (lang == bait__ast__Language__bait && p->tok != bait__token__Token__dot && Map_contains(p->generic_scope, name)) {
 		return (Result_bait__ast__Type_){ .is_error = false, .data = (*(bait__ast__Type*)(map_get_or_init(&p->generic_scope, name, NULL))) };
 	}
 	if (p->tok == bait__token__Token__dot) {
 		if (lang == bait__ast__Language__js) {
 			bait__parser__Parser_next(p);
-			Result_string_ _r50_1762 = bait__parser__Parser_check_name(p);
-			if (_r50_1762.is_error) {
-				return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_1762.msg };
+			Result_string_ _r51_1762 = bait__parser__Parser_check_name(p);
+			if (_r51_1762.is_error) {
+				return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_1762.msg };
 			}
-			name = string_add(name, string_add(from_c_string("."), _r50_1762.data));
+			name = string_add(name, string_add(from_c_string("."), _r51_1762.data));
 		} else {
 			string pkg = (*(string*)(map_get_or_init(&p->import_aliases, name, NULL)));
 			bait__parser__Parser_next(p);
-			Result_string_ _r50_1856 = bait__parser__Parser_check_name(p);
-			if (_r50_1856.is_error) {
-				return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_1856.msg };
+			Result_string_ _r51_1856 = bait__parser__Parser_check_name(p);
+			if (_r51_1856.is_error) {
+				return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_1856.msg };
 			}
-			name = string_add(string_add(pkg, from_c_string(".")), _r50_1856.data);
+			name = string_add(string_add(pkg, from_c_string(".")), _r51_1856.data);
 		}
 	} else if (p->expr_pkg.length > 0) {
 		name = bait__parser__Parser_prepend_expr_pkg(p, name);
 	} else if (!string_contains(name, from_c_string(".")) && !bait__ast__Table_type_idx_exists(*p->table, name)) {
 		name = bait__parser__Parser_prepend_pkg(*p, name);
 	}
-	bait__ast__Type _t369;
+	bait__ast__Type _t372;
 	if (string_eq(name, from_c_string("i8"))) {
-		_t369 = bait__ast__I8_TYPE;
+		_t372 = bait__ast__I8_TYPE;
 	} else if (string_eq(name, from_c_string("i16"))) {
-		_t369 = bait__ast__I16_TYPE;
+		_t372 = bait__ast__I16_TYPE;
 	} else if (string_eq(name, from_c_string("i32"))) {
-		_t369 = bait__ast__I32_TYPE;
+		_t372 = bait__ast__I32_TYPE;
 	} else if (string_eq(name, from_c_string("i64"))) {
-		_t369 = bait__ast__I64_TYPE;
+		_t372 = bait__ast__I64_TYPE;
 	} else if (string_eq(name, from_c_string("u8"))) {
-		_t369 = bait__ast__U8_TYPE;
+		_t372 = bait__ast__U8_TYPE;
 	} else if (string_eq(name, from_c_string("u16"))) {
-		_t369 = bait__ast__U16_TYPE;
+		_t372 = bait__ast__U16_TYPE;
 	} else if (string_eq(name, from_c_string("u32"))) {
-		_t369 = bait__ast__U32_TYPE;
+		_t372 = bait__ast__U32_TYPE;
 	} else if (string_eq(name, from_c_string("u64"))) {
-		_t369 = bait__ast__U64_TYPE;
+		_t372 = bait__ast__U64_TYPE;
 	} else if (string_eq(name, from_c_string("f32"))) {
-		_t369 = bait__ast__F32_TYPE;
+		_t372 = bait__ast__F32_TYPE;
 	} else if (string_eq(name, from_c_string("f64"))) {
-		_t369 = bait__ast__F64_TYPE;
+		_t372 = bait__ast__F64_TYPE;
 	} else if (string_eq(name, from_c_string("bool"))) {
-		_t369 = bait__ast__BOOL_TYPE;
+		_t372 = bait__ast__BOOL_TYPE;
 	} else if (string_eq(name, from_c_string("string"))) {
-		_t369 = bait__ast__STRING_TYPE;
+		_t372 = bait__ast__STRING_TYPE;
 	} else if (string_eq(name, from_c_string("any"))) {
-		_t369 = bait__ast__ANY_TYPE;
+		_t372 = bait__ast__ANY_TYPE;
 	} else {
-		_t369 = bait__ast__Table_find_type_or_add_placeholder(p->table, name, p->pkg_name);
+		_t372 = bait__ast__Table_find_type_or_add_placeholder(p->table, name, p->pkg_name);
 	}
-	return (Result_bait__ast__Type_){ .is_error = false, .data = _t369 };
+	return (Result_bait__ast__Type_){ .is_error = false, .data = _t372 };
 }
 
 Result_bait__ast__Type_ bait__parser__Parser_parse_fun_type(bait__parser__Parser* p) {
 	bait__parser__Parser_next(p);
-	Result_void_ _r50_2554 = bait__parser__Parser_check(p, bait__token__Token__lpar);
-	if (_r50_2554.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_2554.msg };
+	Result_void_ _r51_2554 = bait__parser__Parser_check(p, bait__token__Token__lpar);
+	if (_r51_2554.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_2554.msg };
 	}
 	;
 	Array_bait__ast__Type param_types = new_array(0, 0, sizeof(bait__ast__Type));
 	while (p->tok != bait__token__Token__rpar) {
 		{
-			Result_string_ _r50_2676 = bait__parser__Parser_check_name(p);
-			if (_r50_2676.is_error) {
-				return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_2676.msg };
+			Result_string_ _r51_2676 = bait__parser__Parser_check_name(p);
+			if (_r51_2676.is_error) {
+				return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_2676.msg };
 			}
-			(void)(_r50_2676.data);
+			(void)(_r51_2676.data);
 		}
-		Result_bait__ast__Type_ _r50_2709 = bait__parser__Parser_parse_type(p);
-		if (_r50_2709.is_error) {
-			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_2709.msg };
+		Result_bait__ast__Type_ _r51_2709 = bait__parser__Parser_parse_type(p);
+		if (_r51_2709.is_error) {
+			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_2709.msg };
 		}
-		bait__ast__Type typ = _r50_2709.data;
+		bait__ast__Type typ = _r51_2709.data;
 		Array_push(&param_types, (bait__ast__Type[]){typ});
 		if (p->tok != bait__token__Token__rpar) {
-			Result_void_ _r50_2764 = bait__parser__Parser_check(p, bait__token__Token__comma);
-			if (_r50_2764.is_error) {
-				return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_2764.msg };
+			Result_void_ _r51_2764 = bait__parser__Parser_check(p, bait__token__Token__comma);
+			if (_r51_2764.is_error) {
+				return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_2764.msg };
 			}
 			;
 		}
 	}
 	i32 par_line = p->line;
-	Result_void_ _r50_2809 = bait__parser__Parser_check(p, bait__token__Token__rpar);
-	if (_r50_2809.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_2809.msg };
+	Result_void_ _r51_2809 = bait__parser__Parser_check(p, bait__token__Token__rpar);
+	if (_r51_2809.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_2809.msg };
 	}
 	;
 	bait__ast__Type return_type = bait__ast__VOID_TYPE;
 	if (p->line == par_line) {
-		Result_bait__ast__Type_ _r50_2898 = bait__parser__Parser_parse_type(p);
-		if (_r50_2898.is_error) {
-			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_2898.msg };
+		Result_bait__ast__Type_ _r51_2898 = bait__parser__Parser_parse_type(p);
+		if (_r51_2898.is_error) {
+			return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_2898.msg };
 		}
-		return_type = _r50_2898.data;
+		return_type = _r51_2898.data;
 	}
 	return (Result_bait__ast__Type_){ .is_error = false, .data = bait__ast__Table_find_or_register_fun(p->table, param_types, return_type, true) };
 }
@@ -11636,29 +11026,29 @@ Result_bait__ast__Type_ bait__parser__Parser_parse_map_type(bait__parser__Parser
 	if (p->tok == bait__token__Token__rpar && string_eq(p->pkg_name, from_c_string("builtin"))) {
 		return (Result_bait__ast__Type_){ .is_error = false, .data = bait__ast__MAP_TYPE };
 	}
-	Result_void_ _r50_3119 = bait__parser__Parser_check(p, bait__token__Token__lsqr);
-	if (_r50_3119.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_3119.msg };
+	Result_void_ _r51_3119 = bait__parser__Parser_check(p, bait__token__Token__lsqr);
+	if (_r51_3119.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_3119.msg };
 	}
 	;
-	Result_bait__ast__Type_ _r50_3142 = bait__parser__Parser_parse_type(p);
-	if (_r50_3142.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_3142.msg };
+	Result_bait__ast__Type_ _r51_3142 = bait__parser__Parser_parse_type(p);
+	if (_r51_3142.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_3142.msg };
 	}
-	bait__ast__Type key_type = _r50_3142.data;
+	bait__ast__Type key_type = _r51_3142.data;
 	if (key_type != bait__ast__STRING_TYPE) {
 		return (Result_bait__ast__Type_){ .is_error = true, .msg = (error(from_c_string("map key type must be string"))).msg };
 	}
-	Result_void_ _r50_3248 = bait__parser__Parser_check(p, bait__token__Token__rsqr);
-	if (_r50_3248.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_3248.msg };
+	Result_void_ _r51_3248 = bait__parser__Parser_check(p, bait__token__Token__rsqr);
+	if (_r51_3248.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_3248.msg };
 	}
 	;
-	Result_bait__ast__Type_ _r50_3275 = bait__parser__Parser_parse_type(p);
-	if (_r50_3275.is_error) {
-		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r50_3275.msg };
+	Result_bait__ast__Type_ _r51_3275 = bait__parser__Parser_parse_type(p);
+	if (_r51_3275.is_error) {
+		return (Result_bait__ast__Type_){ .is_error = true, .msg = _r51_3275.msg };
 	}
-	bait__ast__Type val_type = _r50_3275.data;
+	bait__ast__Type val_type = _r51_3275.data;
 	return (Result_bait__ast__Type_){ .is_error = false, .data = bait__ast__Table_find_or_register_map(p->table, key_type, val_type) };
 }
 
@@ -11669,11 +11059,11 @@ Result_Array_string_ bait__parser__Parser_generic_type_names(bait__parser__Parse
 	bait__parser__Parser_next(p);
 	Array_string names = new_array(0, 0, sizeof(string));
 	while (true) {
-		Result_string_ _r50_3492 = bait__parser__Parser_check_name(p);
-		if (_r50_3492.is_error) {
-			return (Result_Array_string_){ .is_error = true, .msg = _r50_3492.msg };
+		Result_string_ _r51_3492 = bait__parser__Parser_check_name(p);
+		if (_r51_3492.is_error) {
+			return (Result_Array_string_){ .is_error = true, .msg = _r51_3492.msg };
 		}
-		string name = _r50_3492.data;
+		string name = _r51_3492.data;
 		if (name.length > 1) {
 			return (Result_Array_string_){ .is_error = true, .msg = (error(from_c_string("generic types names have to be exactly one character"))).msg };
 		}
@@ -11685,9 +11075,9 @@ Result_Array_string_ bait__parser__Parser_generic_type_names(bait__parser__Parse
 		if (p->tok == bait__token__Token__rsqr) {
 			break;
 		}
-		Result_void_ _r50_3905 = bait__parser__Parser_check(p, bait__token__Token__comma);
-		if (_r50_3905.is_error) {
-			return (Result_Array_string_){ .is_error = true, .msg = _r50_3905.msg };
+		Result_void_ _r51_3905 = bait__parser__Parser_check(p, bait__token__Token__comma);
+		if (_r51_3905.is_error) {
+			return (Result_Array_string_){ .is_error = true, .msg = _r51_3905.msg };
 		}
 		;
 	}
@@ -11702,15 +11092,15 @@ Result_Array_bait__ast__Type_ bait__parser__Parser_concrete_types(bait__parser__
 	bait__parser__Parser_next(p);
 	Array_bait__ast__Type types = new_array(0, 0, sizeof(bait__ast__Type));
 	while (p->tok != bait__token__Token__rsqr) {
-		Result_bait__ast__Type_ _r50_4106 = bait__parser__Parser_parse_type(p);
-		if (_r50_4106.is_error) {
-			return (Result_Array_bait__ast__Type_){ .is_error = true, .msg = _r50_4106.msg };
+		Result_bait__ast__Type_ _r51_4106 = bait__parser__Parser_parse_type(p);
+		if (_r51_4106.is_error) {
+			return (Result_Array_bait__ast__Type_){ .is_error = true, .msg = _r51_4106.msg };
 		}
-		Array_push(&types, (bait__ast__Type[]){_r50_4106.data});
+		Array_push(&types, (bait__ast__Type[]){_r51_4106.data});
 		if (p->tok != bait__token__Token__rsqr) {
-			Result_void_ _r50_4153 = bait__parser__Parser_check(p, bait__token__Token__comma);
-			if (_r50_4153.is_error) {
-				return (Result_Array_bait__ast__Type_){ .is_error = true, .msg = _r50_4153.msg };
+			Result_void_ _r51_4153 = bait__parser__Parser_check(p, bait__token__Token__comma);
+			if (_r51_4153.is_error) {
+				return (Result_Array_bait__ast__Type_){ .is_error = true, .msg = _r51_4153.msg };
 			}
 			;
 		}
@@ -11721,20 +11111,21 @@ Result_Array_bait__ast__Type_ bait__parser__Parser_concrete_types(bait__parser__
 
 
 void bait__checker__Checker_decl_assign(bait__checker__Checker* c, bait__ast__AssignStmt* node) {
-	if (((*node).left.typ == 169)) {
+	bait__ast__Expr left_expr = bait__ast__Pool_expr(*c->pool, (*node).left);
+	if ((left_expr.typ == 169)) {
 		{
 			(void)(bait__checker__Checker_decl_right_side(c, &(*node)));
 		}
 		return ;
 	}
-	if (!(((*node).left.typ == 177))) {
+	if (!((left_expr.typ == 177))) {
 		bait__checker__Checker_error(c, from_c_string("cannot declare a variable with a non-identifier"), (*node).pos);
 		return ;
 	}
-	bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr((*node).left));
-	Result_void_ _r51_660 = bait__context__Scope_expect_unknown(*c->scope, left.name);
-	if (_r51_660.is_error) {
-		string err = _r51_660.msg;
+	bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(left_expr));
+	Result_void_ _r52_697 = bait__context__Scope_expect_unknown(*c->scope, left.name);
+	if (_r52_697.is_error) {
+		string err = _r52_697.msg;
 		bait__checker__Checker_error(c, err, (*node).pos);
 		return ;
 	}
@@ -11746,17 +11137,18 @@ void bait__checker__Checker_decl_assign(bait__checker__Checker* c, bait__ast__As
 	bait__ast__Type typ = bait__checker__Checker_decl_right_side(c, &(*node));
 	bait__context__Scope_register(c->scope, left.name, (bait__context__ScopeObject){.kind = bait__context__ObjectKind__variable, .typ = typ, .smartcast_from = 0, .is_pub = 0, .is_mut = left.is_mut, .pkg = {0}, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}});
 	{
-		(void)(bait__checker__Checker_expr(c, &(*node).left));
+		(void)(bait__checker__Checker_expr_id(c, (*node).left));
 	}
 }
 
 bait__ast__Type bait__checker__Checker_decl_right_side(bait__checker__Checker* c, bait__ast__AssignStmt* node) {
-	Result_bait__ast__Type_ _r51_1131 = bait__checker__Checker_non_void_expr(c, &(*node).right);
-	if (_r51_1131.is_error) {
-		string err = _r51_1131.msg;
+	bait__ast__Expr right = bait__ast__Pool_expr(*c->pool, (*node).right);
+	Result_bait__ast__Type_ _r52_1208 = bait__checker__Checker_non_void_expr(c, &right);
+	if (_r52_1208.is_error) {
+		string err = _r52_1208.msg;
 		return bait__ast__ERROR_TYPE;
 	}
-	bait__ast__Type typ = _r51_1131.data;
+	bait__ast__Type typ = _r52_1208.data;
 	(*node).left_type = typ;
 	(*node).right_type = typ;
 	return typ;
@@ -11768,48 +11160,50 @@ void bait__checker__Checker_assign_stmt(bait__checker__Checker* c, bait__ast__As
 		return ;
 	}
 	c->is_lhs_assign = true;
-	(*node).left_type = bait__checker__Checker_expr(c, &(*node).left);
+	(*node).left_type = bait__checker__Checker_expr_id(c, (*node).left);
 	c->is_lhs_assign = false;
 	c->expected_type = (*node).left_type;
-	(*node).right_type = bait__checker__Checker_expr(c, &(*node).right);
+	(*node).right_type = bait__checker__Checker_expr_id(c, (*node).right);
 	if ((*node).left_type == bait__ast__ERROR_TYPE || (*node).right_type == bait__ast__ERROR_TYPE) {
 		return ;
 	}
-	if (((*node).left.typ == 169)) {
+	bait__ast__Expr left_expr = bait__ast__Pool_expr(*c->pool, (*node).left);
+	if ((left_expr.typ == 169)) {
 		return ;
 	}
-	if (((*node).left.typ == 177)) {
-		bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr((*node).left));
+	if ((left_expr.typ == 177)) {
+		bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(left_expr));
 		if (!left.is_mut) {
 			bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("cannot assign to immutable variable \""), left.name, from_c_string("\""), })), left.pos);
 			return ;
 		}
-	} else if (((*node).left.typ == 185)) {
-		bait__ast__SelectorExpr left = (*v_bait__ast__SelectorExpr_from_bait__ast__Expr((*node).left));
+	} else if ((left_expr.typ == 185)) {
+		bait__ast__SelectorExpr left = (*v_bait__ast__SelectorExpr_from_bait__ast__Expr(left_expr));
 		if (!bait__checker__Checker_expect_field_mutable(c, left)) {
 			return ;
 		}
-		while ((left.expr.typ == 185)) {
-			left = (*v_bait__ast__SelectorExpr_from_bait__ast__Expr(left.expr));
+		while ((bait__ast__Pool_expr(*c->pool, left.expr).typ == 185)) {
+			left = (*v_bait__ast__SelectorExpr_from_bait__ast__Expr(bait__ast__Pool_expr(*c->pool, left.expr)));
 			if (!bait__checker__Checker_expect_field_mutable(c, left)) {
 				return ;
 			}
 		}
-		if ((left.expr.typ == 177)) {
-			bait__ast__Ident lident = (*v_bait__ast__Ident_from_bait__ast__Expr(left.expr));
+		bait__ast__Expr left_root = bait__ast__Pool_expr(*c->pool, left.expr);
+		if ((left_root.typ == 177)) {
+			bait__ast__Ident lident = (*v_bait__ast__Ident_from_bait__ast__Expr(left_root));
 			if (!lident.is_mut) {
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("cannot assign to field of immutable variable `"), lident.name, from_c_string("`"), })), (*node).pos);
 				return ;
 			}
 		} else {
-			bait__checker__Checker_warn_immutable_root(c, left.expr, from_c_string("assignment"));
+			bait__checker__Checker_warn_immutable_root(c, left_root, from_c_string("assignment"));
 		}
-	} else if (((*node).left.typ == 178)) {
-		bait__checker__Checker_warn_immutable_root(c, (*node).left, from_c_string("assignment"));
+	} else if ((left_expr.typ == 178)) {
+		bait__checker__Checker_warn_immutable_root(c, v_bait__ast__IndexExpr_to_bait__ast__Expr((*left_expr.v_bait__ast__IndexExpr)), from_c_string("assignment"));
 	}
 	if (!bait__checker__Checker_check_types(*c, (*node).right_type, (*node).left_type)) {
 		if (bait__token__Token_is_math_assign((*node).op) && bait__checker__Checker_can_promote(*c, (*node).right_type, (*node).left_type)) {
-			(*node).right = v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*node).right, .target = (*node).left_type, .pos = {0}});
+			(*node).right = bait__ast__Pool_add_expr(c->pool, v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*node).right, .target = (*node).left_type, .pos = {0}}));
 			(*node).right_type = (*node).left_type;
 			return ;
 		}
@@ -11840,8 +11234,8 @@ bool bait__checker__Checker_check_attribute(bait__checker__Checker* c, bait__ast
 }
 
 void bait__checker__Checker_check_fun_attrs(bait__checker__Checker* c, bait__ast__FunDecl* node) {
-	for (i32 _t397 = 0; _t397 < (*node).attrs.length; _t397++) {
-		bait__ast__Attribute attr = (*(bait__ast__Attribute*)(Array_get((*node).attrs, _t397)));
+	for (i32 _t400 = 0; _t400 < (*node).attrs.length; _t400++) {
+		bait__ast__Attribute attr = (*(bait__ast__Attribute*)(Array_get((*node).attrs, _t400)));
 		if (!bait__checker__Checker_check_attribute(c, attr, bait__checker__FUN_ATTRS)) {
 			continue;
 		}
@@ -11896,8 +11290,8 @@ void bait__checker__Checker_check_fun_attrs_on_call(bait__checker__Checker* c, b
 	bool is_deprecated = false;
 	bait__ast__Attribute depr_attr = (bait__ast__Attribute){.name = {0}, .value = {0}, .pos = {0}};
 	bait__ast__Attribute depr_date_attr = (bait__ast__Attribute){.name = {0}, .value = {0}, .pos = {0}};
-	for (i32 _t406 = 0; _t406 < attrs.length; _t406++) {
-		bait__ast__Attribute attr = (*(bait__ast__Attribute*)(Array_get(attrs, _t406)));
+	for (i32 _t409 = 0; _t409 < attrs.length; _t409++) {
+		bait__ast__Attribute attr = (*(bait__ast__Attribute*)(Array_get(attrs, _t409)));
 		if (string_eq(attr.name, from_c_string("deprecated_after"))) {
 			depr_date_attr = attr;
 			is_deprecated = true;
@@ -11922,14 +11316,14 @@ void bait__checker__Checker_check_fun_attrs_on_call(bait__checker__Checker* c, b
 }
 
 void bait__checker__Checker_check_struct_field_attrs(bait__checker__Checker* c, bait__ast__StructDecl node) {
-	for (i32 _t411 = 0; _t411 < node.fields.length; _t411++) {
-		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(node.fields, _t411)));
-		for (i32 _t411 = 0; _t411 < field.attrs.length; _t411++) {
-			bait__ast__Attribute attr = (*(bait__ast__Attribute*)(Array_get(field.attrs, _t411)));
+	for (i32 _t414 = 0; _t414 < node.fields.length; _t414++) {
+		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(node.fields, _t414)));
+		for (i32 _t414 = 0; _t414 < field.attrs.length; _t414++) {
+			bait__ast__Attribute attr = (*(bait__ast__Attribute*)(Array_get(field.attrs, _t414)));
 			if (!bait__checker__Checker_check_attribute(c, attr, bait__checker__STRUCT_FIELD_ATTRS)) {
 				continue;
 			}
-			if (string_eq(attr.name, from_c_string("required")) && !((field.expr.typ == 191))) {
+			if (string_eq(attr.name, from_c_string("required")) && field.expr != bait__ast__NO_EXPR) {
 				bait__checker__Checker_error(c, from_c_string("@required on field with default value is redundant"), attr.pos);
 			}
 		}
@@ -11939,8 +11333,8 @@ void bait__checker__Checker_check_struct_field_attrs(bait__checker__Checker* c, 
 
 void bait__checker__Checker_check_files(bait__checker__Checker* c, Array_bait__ast__File* files) {
 	c->files = (*files);
-	for (i32 _t413 = 0; _t413 < (*files).length; _t413++) {
-		bait__ast__File* f = &(*(bait__ast__File*)(Array_get((*files), _t413)));
+	for (i32 _t416 = 0; _t416 < (*files).length; _t416++) {
+		bait__ast__File* f = &(*(bait__ast__File*)(Array_get((*files), _t416)));
 		bait__checker__Checker_check(c, &(*f));
 		(*f).generic_funs = c->file.generic_funs;
 		(*f).infos = c->infos;
@@ -11953,8 +11347,8 @@ void bait__checker__Checker_check_files(bait__checker__Checker* c, Array_bait__a
 	i32 resolve_runs = 0;
 	while (c->need_generic_resolve && resolve_runs < 100) {
 		c->need_generic_resolve = false;
-		for (i32 _t413 = 0; _t413 < (*files).length; _t413++) {
-			bait__ast__File f = (*(bait__ast__File*)(Array_get((*files), _t413)));
+		for (i32 _t416 = 0; _t416 < (*files).length; _t416++) {
+			bait__ast__File f = (*(bait__ast__File*)(Array_get((*files), _t416)));
 			if (f.generic_funs.length == 0) {
 				continue;
 			}
@@ -11996,12 +11390,12 @@ void bait__checker__Checker_check(bait__checker__Checker* c, bait__ast__File* fi
 		bait__checker__Checker_check_main_fun(c, (*file).stmts);
 	}
 	bait__checker__Checker_check_imports(c, (*file).imports);
-	bait__checker__Checker_stmts(c, &(*file).stmts);
+	bait__checker__Checker_stmts(c, (*file).stmts);
 }
 
 void bait__checker__Checker_check_imports(bait__checker__Checker* c, Array_bait__ast__Import imports) {
-	for (i32 _t419 = 0; _t419 < imports.length; _t419++) {
-		bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(imports, _t419)));
+	for (i32 _t422 = 0; _t422 < imports.length; _t422++) {
+		bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(imports, _t422)));
 		if (imp.lang != bait__ast__Language__bait && c->file.lang != imp.lang) {
 			bait__checker__Checker_warn(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), bait__ast__Language_str(imp.lang), from_c_string(" imports should be in ."), bait__ast__Language_ext(imp.lang), from_c_string(".bt files"), })), imp.pos);
 		}
@@ -12080,67 +11474,72 @@ bool bait__checker__Checker_comptime_if_condition(bait__checker__Checker* c, bai
 
 bait__ast__Type bait__checker__Checker_expr(bait__checker__Checker* c, bait__ast__Expr* expr) {
 	bait__ast__Type expected_save = c->expected_type;
-	bait__ast__Type _t426;
+	bait__ast__Type _t429;
 	if (((*expr).typ == 166)) {
-		_t426 = bait__checker__Checker_anon_fun(c, &(*(*expr).v_bait__ast__AnonFun));
+		_t429 = bait__checker__Checker_anon_fun(c, &(*(*expr).v_bait__ast__AnonFun));
 	} else if (((*expr).typ == 167)) {
-		_t426 = bait__checker__Checker_array_init(c, &(*(*expr).v_bait__ast__ArrayInit));
+		_t429 = bait__checker__Checker_array_init(c, &(*(*expr).v_bait__ast__ArrayInit));
 	} else if (((*expr).typ == 168)) {
-		_t426 = bait__checker__Checker_as_cast(c, &(*(*expr).v_bait__ast__AsCast));
+		_t429 = bait__checker__Checker_as_cast(c, &(*(*expr).v_bait__ast__AsCast));
 	} else if (((*expr).typ == 169)) {
-		_t426 = bait__checker__Checker_blank_ident(c, (*(*expr).v_bait__ast__BlankIdent));
+		_t429 = bait__checker__Checker_blank_ident(c, (*(*expr).v_bait__ast__BlankIdent));
 	} else if (((*expr).typ == 170)) {
-		_t426 = bait__ast__BOOL_TYPE;
+		_t429 = bait__ast__BOOL_TYPE;
 	} else if (((*expr).typ == 171)) {
-		_t426 = bait__checker__Checker_call_expr(c, &(*(*expr).v_bait__ast__CallExpr));
+		_t429 = bait__checker__Checker_call_expr(c, &(*(*expr).v_bait__ast__CallExpr));
 	} else if (((*expr).typ == 172)) {
-		_t426 = bait__ast__U8_TYPE;
+		_t429 = bait__ast__U8_TYPE;
 	} else if (((*expr).typ == 173)) {
-		_t426 = bait__checker__Checker_comptime_var(c, (*(*expr).v_bait__ast__ComptimeVar));
+		_t429 = bait__checker__Checker_comptime_var(c, (*(*expr).v_bait__ast__ComptimeVar));
 	} else if (((*expr).typ == 174)) {
-		_t426 = bait__checker__Checker_enum_val(c, &(*(*expr).v_bait__ast__EnumVal));
+		_t429 = bait__checker__Checker_enum_val(c, &(*(*expr).v_bait__ast__EnumVal));
 	} else if (((*expr).typ == 175)) {
-		_t426 = bait__ast__F64_TYPE;
+		_t429 = bait__ast__F64_TYPE;
 	} else if (((*expr).typ == 176)) {
-		_t426 = bait__checker__Checker_hash_expr(c, (*(*expr).v_bait__ast__HashExpr));
+		_t429 = bait__checker__Checker_hash_expr(c, (*(*expr).v_bait__ast__HashExpr));
 	} else if (((*expr).typ == 177)) {
-		_t426 = bait__checker__Checker_ident(c, &(*(*expr).v_bait__ast__Ident));
+		_t429 = bait__checker__Checker_ident(c, &(*(*expr).v_bait__ast__Ident));
 	} else if (((*expr).typ == 162)) {
-		_t426 = bait__checker__Checker_if_match(c, &(*(*expr).v_bait__ast__IfMatch));
+		_t429 = bait__checker__Checker_if_match(c, &(*(*expr).v_bait__ast__IfMatch));
 	} else if (((*expr).typ == 178)) {
-		_t426 = bait__checker__Checker_index_expr(c, &(*(*expr).v_bait__ast__IndexExpr));
+		_t429 = bait__checker__Checker_index_expr(c, &(*(*expr).v_bait__ast__IndexExpr));
 	} else if (((*expr).typ == 179)) {
-		_t426 = bait__checker__Checker_infix_expr(c, &(*(*expr).v_bait__ast__InfixExpr));
+		_t429 = bait__checker__Checker_infix_expr(c, &(*(*expr).v_bait__ast__InfixExpr));
 	} else if (((*expr).typ == 180)) {
-		_t426 = bait__checker__Checker_integer_literal(c, &(*(*expr).v_bait__ast__IntegerLiteral));
+		_t429 = bait__checker__Checker_integer_literal(c, &(*(*expr).v_bait__ast__IntegerLiteral));
 	} else if (((*expr).typ == 181)) {
-		_t426 = bait__checker__Checker_map_init(c, &(*(*expr).v_bait__ast__MapInit));
+		_t429 = bait__checker__Checker_map_init(c, &(*(*expr).v_bait__ast__MapInit));
 	} else if (((*expr).typ == 182)) {
-		_t426 = bait__checker__Checker_par_expr(c, &(*(*expr).v_bait__ast__ParExpr));
+		_t429 = bait__checker__Checker_par_expr(c, &(*(*expr).v_bait__ast__ParExpr));
 	} else if (((*expr).typ == 183)) {
-		_t426 = bait__checker__Checker_prefix_expr(c, &(*(*expr).v_bait__ast__PrefixExpr));
+		_t429 = bait__checker__Checker_prefix_expr(c, &(*(*expr).v_bait__ast__PrefixExpr));
 	} else if (((*expr).typ == 184)) {
-		_t426 = bait__checker__Checker_range_expr(c, &(*(*expr).v_bait__ast__RangeExpr));
+		_t429 = bait__checker__Checker_range_expr(c, &(*(*expr).v_bait__ast__RangeExpr));
 	} else if (((*expr).typ == 185)) {
-		_t426 = bait__checker__Checker_selector_expr(c, &(*(*expr).v_bait__ast__SelectorExpr));
+		_t429 = bait__checker__Checker_selector_expr(c, &(*(*expr).v_bait__ast__SelectorExpr));
 	} else if (((*expr).typ == 186)) {
-		_t426 = bait__checker__Checker_string_literal(*c, (*(*expr).v_bait__ast__StringLiteral));
+		_t429 = bait__checker__Checker_string_literal(*c, (*(*expr).v_bait__ast__StringLiteral));
 	} else if (((*expr).typ == 187)) {
-		_t426 = bait__checker__Checker_string_inter_literal(c, &(*(*expr).v_bait__ast__StringInterLiteral));
+		_t429 = bait__checker__Checker_string_inter_literal(c, &(*(*expr).v_bait__ast__StringInterLiteral));
 	} else if (((*expr).typ == 188)) {
-		_t426 = bait__checker__Checker_struct_init(c, &(*(*expr).v_bait__ast__StructInit));
+		_t429 = bait__checker__Checker_struct_init(c, &(*(*expr).v_bait__ast__StructInit));
 	} else if (((*expr).typ == 189)) {
-		_t426 = bait__ast__PLACEHOLDER_TYPE;
+		_t429 = bait__ast__PLACEHOLDER_TYPE;
 	} else if (((*expr).typ == 190)) {
-		_t426 = bait__checker__Checker_type_of(c, &(*(*expr).v_bait__ast__TypeOf));
+		_t429 = bait__checker__Checker_type_of(c, &(*(*expr).v_bait__ast__TypeOf));
 	} else if (((*expr).typ == 163)) {
-		_t426 = bait__ast__VOID_TYPE;
+		_t429 = bait__ast__VOID_TYPE;
 	} else if (((*expr).typ == 191)) {
 		panic(interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("unexpected InvalidExpr at "), bait__token__Pos_str((*(*expr).v_bait__ast__InvalidExpr).pos), from_c_string(""), })));
 	}
-	bait__ast__Type t = _t426;
+	bait__ast__Type t = _t429;
 	c->expected_type = expected_save;
 	return t;
+}
+
+bait__ast__Type bait__checker__Checker_expr_id(bait__checker__Checker* c, bait__ast__ExprId id) {
+	bait__ast__Expr expr = bait__ast__Pool_expr(*c->pool, id);
+	return bait__checker__Checker_expr(c, &expr);
 }
 
 Result_bait__ast__Type_ bait__checker__Checker_non_void_expr(bait__checker__Checker* c, bait__ast__Expr* expr) {
@@ -12169,14 +11568,14 @@ bait__ast__Type bait__checker__Checker_array_init(bait__checker__Checker* c, bai
 			}
 			return (*node).typ;
 		}
-		if (!(((*node).length_expr.typ == 191))) {
-			bait__ast__Type typ = bait__checker__Checker_expr(c, &(*node).length_expr);
+		if ((*node).length_expr != bait__ast__NO_EXPR) {
+			bait__ast__Type typ = bait__checker__Checker_expr_id(c, (*node).length_expr);
 			if (!bait__checker__Checker_check_types(*c, typ, bait__ast__I32_TYPE)) {
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("expected i32, got "), bait__ast__Table_type_name(*c->table, typ), from_c_string(""), })), (*node).pos);
 			}
 		}
-		if (!(((*node).cap_expr.typ == 191))) {
-			bait__ast__Type typ = bait__checker__Checker_expr(c, &(*node).cap_expr);
+		if ((*node).cap_expr != bait__ast__NO_EXPR) {
+			bait__ast__Type typ = bait__checker__Checker_expr_id(c, (*node).cap_expr);
 			if (!bait__checker__Checker_check_types(*c, typ, bait__ast__I32_TYPE)) {
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("expected i32, got "), bait__ast__Table_type_name(*c->table, typ), from_c_string(""), })), (*node).pos);
 			}
@@ -12185,15 +11584,16 @@ bait__ast__Type bait__checker__Checker_array_init(bait__checker__Checker* c, bai
 	}
 	Array_bait__ast__Type expr_types = new_array(0, 0, sizeof(bait__ast__Type));
 	for (i32 i = 0; i < (*node).exprs.length; i++) {
-		bait__ast__Expr* e = &(*(bait__ast__Expr*)(Array_get((*node).exprs, i)));
-		bait__ast__Type typ = bait__checker__Checker_expr(c, &(*e));
+		bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get((*node).exprs, i)));
+		bait__ast__Expr e = bait__ast__Pool_expr(*c->pool, id);
+		bait__ast__Type typ = bait__checker__Checker_expr(c, &e);
 		Array_push(&expr_types, (bait__ast__Type[]){typ});
 		if (i == 0) {
 			(*node).elem_type = typ;
 			c->expected_type = typ;
 		}
 		if (!bait__checker__Checker_check_types(*c, typ, (*node).elem_type)) {
-			bait__token__Pos pos = bait__ast__Expr_pos((*e));
+			bait__token__Pos pos = bait__ast__Expr_pos(e);
 			bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("expected element type "), bait__ast__Table_type_name(*c->table, (*node).elem_type), from_c_string(", got "), bait__ast__Table_type_name(*c->table, typ), from_c_string(""), })), pos);
 		}
 	}
@@ -12205,7 +11605,8 @@ bait__ast__Type bait__checker__Checker_array_init(bait__checker__Checker* c, bai
 bait__ast__Type bait__checker__Checker_as_cast(bait__checker__Checker* c, bait__ast__AsCast* node) {
 	bait__ast__Type prev_expected = c->expected_type;
 	c->expected_type = (*node).target;
-	bait__ast__Type expr_type = bait__checker__Checker_expr(c, &(*node).expr);
+	bait__ast__Expr inner = bait__ast__Pool_expr(*c->pool, (*node).expr);
+	bait__ast__Type expr_type = bait__checker__Checker_expr(c, &inner);
 	(*node).expr_type = expr_type;
 	bait__ast__TypeSymbol* expr_sym = bait__ast__Table_get_sym(*c->table, expr_type);
 	c->expected_type = prev_expected;
@@ -12274,13 +11675,13 @@ bait__ast__Type bait__checker__Checker_ident(bait__checker__Checker* c, bait__as
 	}
 	if (obj.kind == bait__context__ObjectKind__constant || obj.kind == bait__context__ObjectKind__static_) {
 		if (!obj.is_pub && !string_eq(obj.pkg, c->pkg)) {
-			string _t452;
+			string _t455;
 			if (obj.kind == bait__context__ObjectKind__constant) {
-				_t452 = from_c_string("const");
+				_t455 = from_c_string("const");
 			} else {
-				_t452 = from_c_string("static");
+				_t455 = from_c_string("static");
 			}
-			string key = _t452;
+			string key = _t455;
 			bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), key, from_c_string(" `"), bait__ast__Ident_full_name((*node)), from_c_string("` is private"), })), (*node).pos);
 		}
 		if (obj.typ == bait__ast__VOID_TYPE) {
@@ -12318,22 +11719,23 @@ bait__ast__Type bait__checker__Checker_map_init(bait__checker__Checker* c, bait_
 	}
 	Array_bait__ast__Type val_types = new_array(0, 0, sizeof(bait__ast__Type));
 	for (i32 i = 0; i < (*node).keys.length; i++) {
-		bait__ast__Expr* key = &(*(bait__ast__Expr*)(Array_get((*node).keys, i)));
-		bait__ast__Type key_type = bait__checker__Checker_expr(c, &(*key));
+		bait__ast__ExprId key_id = (*(bait__ast__ExprId*)(Array_get((*node).keys, i)));
+		bait__ast__Expr key = bait__ast__Pool_expr(*c->pool, key_id);
+		bait__ast__Type key_type = bait__checker__Checker_expr(c, &key);
 		if (i >= 1) {
 			c->expected_type = (*node).val_type;
 		}
-		bait__ast__Type val_type = bait__checker__Checker_expr(c, &(*(bait__ast__Expr*)(Array_get((*node).vals, i))));
+		bait__ast__Type val_type = bait__checker__Checker_expr_id(c, (*(bait__ast__ExprId*)(Array_get((*node).vals, i))));
 		Array_push(&val_types, (bait__ast__Type[]){val_type});
 		if (i == 0) {
 			(*node).key_type = key_type;
 			(*node).val_type = val_type;
 		} else {
 			if (!bait__checker__Checker_check_types(*c, key_type, (*node).key_type)) {
-				bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("expected key type "), bait__ast__Table_type_name(*c->table, (*node).key_type), from_c_string(", got "), bait__ast__Table_type_name(*c->table, key_type), from_c_string(""), })), bait__ast__Expr_pos((*key)));
+				bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("expected key type "), bait__ast__Table_type_name(*c->table, (*node).key_type), from_c_string(", got "), bait__ast__Table_type_name(*c->table, key_type), from_c_string(""), })), bait__ast__Expr_pos(key));
 			}
 			if (!bait__checker__Checker_check_types(*c, val_type, (*node).val_type)) {
-				bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("expected value type "), bait__ast__Table_type_name(*c->table, (*node).val_type), from_c_string(", got "), bait__ast__Table_type_name(*c->table, val_type), from_c_string(""), })), bait__ast__Expr_pos((*(bait__ast__Expr*)(Array_get((*node).vals, i)))));
+				bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("expected value type "), bait__ast__Table_type_name(*c->table, (*node).val_type), from_c_string(", got "), bait__ast__Table_type_name(*c->table, val_type), from_c_string(""), })), bait__ast__Expr_pos(bait__ast__Pool_expr(*c->pool, (*(bait__ast__ExprId*)(Array_get((*node).vals, i))))));
 			}
 		}
 	}
@@ -12343,7 +11745,8 @@ bait__ast__Type bait__checker__Checker_map_init(bait__checker__Checker* c, bait_
 }
 
 bait__ast__Type bait__checker__Checker_par_expr(bait__checker__Checker* c, bait__ast__ParExpr* node) {
-	return bait__checker__Checker_expr(c, &(*node).expr);
+	bait__ast__Expr expr = bait__ast__Pool_expr(*c->pool, (*node).expr);
+	return bait__checker__Checker_expr(c, &expr);
 }
 
 bait__ast__Type bait__checker__Checker_prefix_expr(bait__checker__Checker* c, bait__ast__PrefixExpr* node) {
@@ -12353,7 +11756,8 @@ bait__ast__Type bait__checker__Checker_prefix_expr(bait__checker__Checker* c, ba
 		c->can_smartcast = true;
 		return typ;
 	}
-	bait__ast__Type typ = bait__checker__Checker_expr(c, &(*node).right);
+	bait__ast__Expr right = bait__ast__Pool_expr(*c->pool, (*node).right);
+	bait__ast__Type typ = bait__checker__Checker_expr(c, &right);
 	if (typ == bait__ast__ERROR_TYPE) {
 		(*node).typ = typ;
 		return typ;
@@ -12387,12 +11791,11 @@ bait__ast__Type bait__checker__Checker_prefix_expr(bait__checker__Checker* c, ba
 }
 
 bait__ast__Type bait__checker__Checker_selector_expr(bait__checker__Checker* c, bait__ast__SelectorExpr* node) {
-	if (((*node).expr.typ == 178)) {
-		bait__ast__IndexExpr expr = (*v_bait__ast__IndexExpr_from_bait__ast__Expr((*node).expr));
-		expr.is_selector = true;
-		(*node).expr = v_bait__ast__IndexExpr_to_bait__ast__Expr(expr);
+	bait__ast__Expr inner = bait__ast__Pool_expr(*c->pool, (*node).expr);
+	if ((inner.typ == 178)) {
+		(*inner.v_bait__ast__IndexExpr).is_selector = true;
 	}
-	(*node).expr_type = bait__checker__Checker_expr(c, &(*node).expr);
+	(*node).expr_type = bait__checker__Checker_expr(c, &inner);
 	if ((*node).expr_type == bait__ast__ERROR_TYPE) {
 		return bait__ast__ERROR_TYPE;
 	}
@@ -12431,16 +11834,17 @@ bait__ast__Type bait__checker__Checker_string_literal(bait__checker__Checker c, 
 }
 
 bait__ast__Type bait__checker__Checker_string_inter_literal(bait__checker__Checker* c, bait__ast__StringInterLiteral* node) {
-	for (i32 _t475 = 0; _t475 < (*node).exprs.length; _t475++) {
-		bait__ast__Expr* e = &(*(bait__ast__Expr*)(Array_get((*node).exprs, _t475)));
-		bait__ast__Type typ = bait__checker__Checker_expr(c, &(*e));
+	for (i32 _t478 = 0; _t478 < (*node).exprs.length; _t478++) {
+		bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get((*node).exprs, _t478)));
+		bait__ast__Type typ = bait__checker__Checker_expr_id(c, id);
 		Array_push(&(*node).expr_types, (bait__ast__Type[]){typ});
 	}
 	return bait__ast__STRING_TYPE;
 }
 
 bait__ast__Type bait__checker__Checker_type_of(bait__checker__Checker* c, bait__ast__TypeOf* node) {
-	bait__ast__Type typ = bait__checker__Checker_expr(c, &(*node).expr);
+	bait__ast__Expr inner = bait__ast__Pool_expr(*c->pool, (*node).expr);
+	bait__ast__Type typ = bait__checker__Checker_expr(c, &inner);
 	(*node).typ = typ;
 	return bait__ast__STRING_TYPE;
 }
@@ -12448,17 +11852,18 @@ bait__ast__Type bait__checker__Checker_type_of(bait__checker__Checker* c, bait__
 
 bait__ast__Type bait__checker__Checker_anon_fun(bait__checker__Checker* c, bait__ast__AnonFun* node) {
 	bait__ast__FunDecl root_fun_decl = c->cur_fun;
-	c->cur_fun = (*node).decl;
+	bait__ast__FunDecl decl = (*v_bait__ast__FunDecl_from_bait__ast__Stmt(bait__ast__Pool_stmt(*c->pool, (*node).decl)));
+	c->cur_fun = decl;
 	bait__checker__Checker_open_scope(c);
 	c->scope->is_closure = true;
-	for (i32 _t475 = 0; _t475 < (*node).decl.params.length; _t475++) {
-		bait__ast__Param p = (*(bait__ast__Param*)(Array_get((*node).decl.params, _t475)));
+	for (i32 _t478 = 0; _t478 < decl.params.length; _t478++) {
+		bait__ast__Param p = (*(bait__ast__Param*)(Array_get(decl.params, _t478)));
 		if (bait__ast__Param_is_ref(p)) {
 			bait__checker__Checker_error(c, from_c_string("anonymous functions cannot have `mut` parameters yet"), p.pos);
 		}
 	}
-	bait__checker__Checker_fun_params(c, (*node).decl.params);
-	bait__checker__Checker_stmts(c, &(*node).decl.stmts);
+	bait__checker__Checker_fun_params(c, decl.params);
+	bait__checker__Checker_stmts(c, decl.stmts);
 	bait__checker__Checker_close_scope(c);
 	c->cur_fun = root_fun_decl;
 	return (*node).typ;
@@ -12468,8 +11873,8 @@ void bait__checker__Checker_check_fun_value(bait__checker__Checker* c, string na
 	if (obj.kind != bait__context__ObjectKind__function) {
 		return ;
 	}
-	for (i32 _t477 = 0; _t477 < obj.params.length; _t477++) {
-		bait__ast__Param p = (*(bait__ast__Param*)(Array_get(obj.params, _t477)));
+	for (i32 _t480 = 0; _t480 < obj.params.length; _t480++) {
+		bait__ast__Param p = (*(bait__ast__Param*)(Array_get(obj.params, _t480)));
 		if (bait__ast__Param_is_ref(p)) {
 			bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("function `"), name, from_c_string("` with `mut` parameters cannot be used as a value"), })), pos);
 			return ;
@@ -12489,7 +11894,7 @@ void bait__checker__Checker_fun_decl(bait__checker__Checker* c, bait__ast__FunDe
 	}
 	if ((*node).is_method) {
 		bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*c->table, (*(bait__ast__Param*)(Array_get((*node).params, 0))).typ);
-		if ((sym->info.typ == 233)) {
+		if ((sym->info.typ == 238)) {
 			bait__ast__StructField field = bait__ast__TypeSymbol_find_field(*sym, (*node).name, (*c->table));
 			if (field.name.length > 0) {
 				if (bait__ast__Table_get_sym(*c->table, field.typ)->kind == bait__ast__TypeKind__fun_) {
@@ -12501,7 +11906,9 @@ void bait__checker__Checker_fun_decl(bait__checker__Checker* c, bait__ast__FunDe
 		bait__checker__Checker_testing_fun_checks(c, (*node));
 	}
 	if ((*node).generic_names.length > 0 && c->cur_concrete_types.length == 0) {
-		Array_push(&c->file.generic_funs, (bait__ast__FunDecl[]){(*node)});
+		bait__checker__Checker_add_default_return(c, &(*node));
+		bait__ast__FunDecl instance = (*node);
+		Array_push(&c->file.generic_funs, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(c->pool, v_bait__ast__FunDecl_to_bait__ast__Stmt(instance))});
 		c->need_generic_resolve = true;
 		return ;
 	}
@@ -12516,27 +11923,33 @@ void bait__checker__Checker_fun_instance(bait__checker__Checker* c, bait__ast__F
 	c->cur_generic_names = (*node).generic_names;
 	bait__checker__Checker_open_scope(c);
 	bait__checker__Checker_fun_params(c, (*node).params);
-	bait__checker__Checker_stmts(c, &(*node).stmts);
+	bait__checker__Checker_stmts(c, (*node).stmts);
 	bait__checker__Checker_close_scope(c);
 	c->cur_generic_names = prev_generic_names;
 	bait__ast__TypeSymbol* ret_sym = bait__ast__Table_get_sym(*c->table, (*node).return_type);
 	bool is_void = (*node).return_type == bait__ast__VOID_TYPE || ret_sym->parent == bait__ast__VOID_TYPE;
-	bool has_top_return = bait__checker__has_toplevel_return((*node).stmts);
+	bool has_top_return = bait__checker__Checker_has_toplevel_return(*c, (*node).stmts);
 	if (!(*node).noreturn && !is_void && !c->returns && !has_top_return) {
 		bait__checker__Checker_error(c, from_c_string("missing return statement"), (*node).pos);
 	}
-	if (ret_sym->kind == bait__ast__TypeKind__result && ret_sym->parent == bait__ast__VOID_TYPE && !has_top_return) {
-		Array_push(&(*node).stmts, (bait__ast__Stmt[]){v_bait__ast__ReturnStmt_to_bait__ast__Stmt((bait__ast__ReturnStmt){.expr = v_bait__ast__StructInit_to_bait__ast__Expr((bait__ast__StructInit){.typ = 0, .pos = {0}, .name = from_c_string("Result"), .fields = new_array(0, 0, sizeof(bait__ast__StructInitField)), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type))}), .typ = 0, .pos = {0}})});
+	bait__checker__Checker_add_default_return(c, &(*node));
+	c->cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = bait__ast__VOID_TYPE, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))};
+}
+
+void bait__checker__Checker_add_default_return(bait__checker__Checker* c, bait__ast__FunDecl* node) {
+	bait__ast__TypeSymbol* ret_sym = bait__ast__Table_get_sym(*c->table, (*node).return_type);
+	if (ret_sym->kind != bait__ast__TypeKind__result || ret_sym->parent != bait__ast__VOID_TYPE || bait__checker__Checker_has_toplevel_return(*c, (*node).stmts)) {
+		return ;
 	}
-	c->cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = bait__ast__VOID_TYPE, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))};
+	Array_push(&(*node).stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(c->pool, v_bait__ast__ReturnStmt_to_bait__ast__Stmt((bait__ast__ReturnStmt){.expr = bait__ast__Pool_add_expr(c->pool, v_bait__ast__StructInit_to_bait__ast__Expr((bait__ast__StructInit){.typ = 0, .pos = {0}, .name = from_c_string("Result"), .fields = new_array(0, 0, sizeof(bait__ast__StructInitField)), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type))})), .typ = 0, .pos = {0}}))});
 }
 
 void bait__checker__Checker_fun_params(bait__checker__Checker* c, Array_bait__ast__Param params) {
-	for (i32 _t487 = 0; _t487 < params.length; _t487++) {
-		bait__ast__Param p = (*(bait__ast__Param*)(Array_get(params, _t487)));
-		Result_void_ _r56_3507 = bait__context__Scope_expect_unknown(*c->scope, p.name);
-		if (_r56_3507.is_error) {
-			string err = _r56_3507.msg;
+	for (i32 _t490 = 0; _t490 < params.length; _t490++) {
+		bait__ast__Param p = (*(bait__ast__Param*)(Array_get(params, _t490)));
+		Result_void_ _r57_3985 = bait__context__Scope_expect_unknown(*c->scope, p.name);
+		if (_r57_3985.is_error) {
+			string err = _r57_3985.msg;
 			bait__checker__Checker_error(c, err, p.pos);
 			continue;
 		}
@@ -12567,9 +11980,10 @@ void bait__checker__Checker_testing_fun_checks(bait__checker__Checker* c, bait__
 	}
 }
 
-void bait__checker__Checker_check_main_fun(bait__checker__Checker* c, Array_bait__ast__Stmt stmts) {
-	for (i32 _t491 = 0; _t491 < stmts.length; _t491++) {
-		bait__ast__Stmt stmt = (*(bait__ast__Stmt*)(Array_get(stmts, _t491)));
+void bait__checker__Checker_check_main_fun(bait__checker__Checker* c, Array_bait__ast__StmtId stmts) {
+	for (i32 _t494 = 0; _t494 < stmts.length; _t494++) {
+		bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(stmts, _t494)));
+		bait__ast__Stmt stmt = bait__ast__Pool_stmt(*c->pool, id);
 		if ((stmt.typ == 155) && bait__ast__FunDecl_is_main((*stmt.v_bait__ast__FunDecl))) {
 			c->has_main_fun = true;
 		}
@@ -12579,6 +11993,9 @@ void bait__checker__Checker_check_main_fun(bait__checker__Checker* c, Array_bait
 bait__ast__Type bait__checker__Checker_call_expr(bait__checker__Checker* c, bait__ast__CallExpr* node) {
 	if ((*node).is_method) {
 		return bait__checker__Checker_method_call(c, &(*node));
+	}
+	if (bait__ast__CallExpr_is_expr_call((*node))) {
+		return bait__checker__Checker_expr_call(c, &(*node));
 	}
 	return bait__checker__Checker_fun_call(c, &(*node));
 }
@@ -12616,12 +12033,13 @@ bait__ast__Type bait__checker__Checker_fun_call(bait__checker__Checker* c, bait_
 		return (*node).return_type;
 	}
 	if (string_eq((*node).name, from_c_string("println")) || string_eq((*node).name, from_c_string("eprintln")) || string_eq((*node).name, from_c_string("print")) || string_eq((*node).name, from_c_string("eprint"))) {
-		Result_bait__ast__Type_ _r56_6155 = bait__checker__Checker_non_void_expr(c, &(*(bait__ast__CallArg*)(Array_get((*node).args, 0))).expr);
-		if (_r56_6155.is_error) {
-			string err = _r56_6155.msg;
-			_r56_6155.data = bait__ast__ERROR_TYPE;
+		bait__ast__Expr arg_expr = bait__ast__Pool_expr(*c->pool, (*(bait__ast__CallArg*)(Array_get((*node).args, 0))).expr);
+		Result_bait__ast__Type_ _r57_6763 = bait__checker__Checker_non_void_expr(c, &arg_expr);
+		if (_r57_6763.is_error) {
+			string err = _r57_6763.msg;
+			_r57_6763.data = bait__ast__ERROR_TYPE;
 		}
-		(*(bait__ast__CallArg*)(Array_get((*node).args, 0))).typ = _r56_6155.data;
+		(*(bait__ast__CallArg*)(Array_get((*node).args, 0))).typ = _r57_6763.data;
 		return bait__ast__VOID_TYPE;
 	}
 	bait__checker__Checker_call_args(c, &(*node), 0, obj.generic_names, obj.params);
@@ -12633,8 +12051,31 @@ bait__ast__Type bait__checker__Checker_fun_call(bait__checker__Checker* c, bait_
 	return (*node).return_type;
 }
 
+bait__ast__Type bait__checker__Checker_expr_call(bait__checker__Checker* c, bait__ast__CallExpr* node) {
+	bait__ast__Type left_type = bait__checker__Checker_expr_id(c, (*node).left);
+	if (left_type == bait__ast__ERROR_TYPE) {
+		return bait__ast__ERROR_TYPE;
+	}
+	bait__ast__TypeSymbol* sym = bait__ast__Table_get_final_sym(*c->table, bait__ast__Table_get_sym(*c->table, left_type));
+	if (sym->kind != bait__ast__TypeKind__fun_) {
+		bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("cannot call a value of type "), bait__ast__Table_type_name(*c->table, left_type), from_c_string(""), })), (*node).pos);
+		return bait__ast__ERROR_TYPE;
+	}
+	bait__ast__FunInfo info = (*v_bait__ast__FunInfo_from_bait__ast__TypeInfo(sym->info));
+	(*node).left_type = left_type;
+	(*node).return_type = info.return_type;
+	Array_bait__ast__Param params = bait__ast__FunInfo_to_params(info);
+	if ((*node).args.length != params.length) {
+		bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("expected "), i32_str(params.length), from_c_string(" arguments but got "), i32_str((*node).args.length), from_c_string(""), })), (*node).pos);
+		return (*node).return_type;
+	}
+	bait__checker__Checker_call_args(c, &(*node), 0, new_array(0, 0, sizeof(string)), params);
+	bait__checker__Checker_or_block(c, &(*node));
+	return (*node).return_type;
+}
+
 bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, bait__ast__CallExpr* node) {
-	bait__ast__Type left_expr_type = bait__checker__Checker_expr(c, &(*node).left);
+	bait__ast__Type left_expr_type = bait__checker__Checker_expr_id(c, (*node).left);
 	if (left_expr_type == bait__ast__ERROR_TYPE) {
 		return bait__ast__ERROR_TYPE;
 	}
@@ -12654,7 +12095,7 @@ bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, ba
 				bait__ast__FunInfo info = (*v_bait__ast__FunInfo_from_bait__ast__TypeInfo(field_sym->info));
 				arg_offset = 0;
 				(*node).is_field = true;
-				def = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = field.name, .key = {0}, .params = bait__ast__FunInfo_to_params(info), .return_type = info.return_type, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))};
+				def = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = field.name, .key = {0}, .params = bait__ast__FunInfo_to_params(info), .return_type = info.return_type, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))};
 			}
 		}
 	}
@@ -12681,21 +12122,22 @@ bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, ba
 	(*node).left_type = left_expr_type;
 	if (!(*node).is_field) {
 		if ((*(bait__ast__Param*)(Array_get(def.params, 0))).is_mut) {
-			if (((*node).left.typ == 177) && !((*v_bait__ast__Ident_from_bait__ast__Expr((*node).left))).is_mut) {
+			bait__ast__Expr left = bait__ast__Pool_expr(*c->pool, (*node).left);
+			if ((left.typ == 177) && !((*v_bait__ast__Ident_from_bait__ast__Expr(left))).is_mut) {
 				bait__checker__Checker_error(c, from_c_string("method requires an mutable receiver"), (*node).pos);
 				return (*node).return_type;
 			}
-			bait__checker__Checker_warn_immutable_root(c, (*node).left, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("call to `mut` method `"), def.name, from_c_string("`"), })));
+			bait__checker__Checker_warn_immutable_root(c, left, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("call to `mut` method `"), def.name, from_c_string("`"), })));
 		}
 		(*node).left_type = (*(bait__ast__Param*)(Array_get(def.params, 0))).typ;
 		if (final_sym->kind == bait__ast__TypeKind__array && Array_contains_string(bait__checker__ARRAY_PUSH_METHODS, (*node).name)) {
 			(*node).left_type = left_expr_type;
 		}
 		if (bait__ast__Type_get_nr_amp(left_expr_type) < bait__ast__Type_get_nr_amp((*(bait__ast__Param*)(Array_get(def.params, 0))).typ)) {
-			(*node).left = v_bait__ast__PrefixExpr_to_bait__ast__Expr((bait__ast__PrefixExpr){.typ = 0, .op = bait__token__Token__amp, .right = (*node).left, .pos = {0}});
+			(*node).left = bait__ast__Pool_add_expr(c->pool, v_bait__ast__PrefixExpr_to_bait__ast__Expr((bait__ast__PrefixExpr){.typ = 0, .op = bait__token__Token__amp, .right = (*node).left, .pos = {0}}));
 			(*node).left_type = bait__ast__Type_set_nr_amp((*node).left_type, 1);
 		} else if (bait__ast__Type_get_nr_amp((*(bait__ast__Param*)(Array_get(def.params, 0))).typ) < bait__ast__Type_get_nr_amp(left_expr_type)) {
-			(*node).left = v_bait__ast__PrefixExpr_to_bait__ast__Expr((bait__ast__PrefixExpr){.typ = 0, .op = bait__token__Token__mul, .right = (*node).left, .pos = {0}});
+			(*node).left = bait__ast__Pool_add_expr(c->pool, v_bait__ast__PrefixExpr_to_bait__ast__Expr((bait__ast__PrefixExpr){.typ = 0, .op = bait__token__Token__mul, .right = (*node).left, .pos = {0}}));
 			(*node).left_type = bait__ast__Type_set_nr_amp((*node).left_type, 0);
 		}
 	}
@@ -12704,21 +12146,21 @@ bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, ba
 		bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("expected "), i32_str((i32)(def.params.length - arg_offset)), from_c_string(" arguments but got "), i32_str((*node).args.length), from_c_string(""), })), (*node).pos);
 		return (*node).return_type;
 	}
-	if (final_sym->kind == bait__ast__TypeKind__array && (final_sym->info.typ == 234) && Array_contains_string(bait__checker__ARRAY_ELEM_ARG_METHODS, (*node).name)) {
+	if (final_sym->kind == bait__ast__TypeKind__array && (final_sym->info.typ == 239) && Array_contains_string(bait__checker__ARRAY_ELEM_ARG_METHODS, (*node).name)) {
 		bait__ast__CallArg arg = (*(bait__ast__CallArg*)(Array_get((*node).args, 0)));
 		bait__ast__ArrayInfo info = (*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(final_sym->info));
 		c->expected_type = info.elem_type;
-		arg.typ = bait__checker__Checker_expr(c, &arg.expr);
+		arg.typ = bait__checker__Checker_expr_id(c, arg.expr);
 		Array_set(&(*node).args, 0, (bait__ast__CallArg[]){arg});
 		if (!bait__checker__Checker_check_types(*c, arg.typ, info.elem_type)) {
 			bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("type "), bait__ast__Table_type_name(*c->table, arg.typ), from_c_string(" not matches "), bait__ast__Table_type_name(*c->table, info.elem_type), from_c_string(" in argument 1"), })), (*node).pos);
 		}
 		return (*node).return_type;
 	}
-	if (final_sym->kind == bait__ast__TypeKind__array && (final_sym->info.typ == 234) && string_eq((*node).name, from_c_string("insert")) && (*node).args.length == 2) {
+	if (final_sym->kind == bait__ast__TypeKind__array && (final_sym->info.typ == 239) && string_eq((*node).name, from_c_string("insert")) && (*node).args.length == 2) {
 		bait__ast__CallArg idx_arg = (*(bait__ast__CallArg*)(Array_get((*node).args, 0)));
 		c->expected_type = bait__ast__I32_TYPE;
-		idx_arg.typ = bait__checker__Checker_expr(c, &idx_arg.expr);
+		idx_arg.typ = bait__checker__Checker_expr_id(c, idx_arg.expr);
 		idx_arg.exp_type = (*(bait__ast__Param*)(Array_get(def.params, 1))).typ;
 		Array_set(&(*node).args, 0, (bait__ast__CallArg[]){idx_arg});
 		if (!bait__checker__Checker_check_types(*c, idx_arg.typ, bait__ast__I32_TYPE)) {
@@ -12728,7 +12170,7 @@ bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, ba
 		bait__ast__ArrayInfo info = (*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(final_sym->info));
 		(*node).elem_type = info.elem_type;
 		c->expected_type = info.elem_type;
-		arg.typ = bait__checker__Checker_expr(c, &arg.expr);
+		arg.typ = bait__checker__Checker_expr_id(c, arg.expr);
 		arg.exp_type = (*(bait__ast__Param*)(Array_get(def.params, 2))).typ;
 		Array_set(&(*node).args, 1, (bait__ast__CallArg[]){arg});
 		if (!bait__checker__Checker_check_types(*c, arg.typ, info.elem_type)) {
@@ -12736,15 +12178,15 @@ bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, ba
 		}
 		return (*node).return_type;
 	}
-	if (final_sym->kind == bait__ast__TypeKind__array && (final_sym->info.typ == 234) && string_eq((*node).name, from_c_string("filter")) && left_sym->kind == bait__ast__TypeKind__array) {
+	if (final_sym->kind == bait__ast__TypeKind__array && (final_sym->info.typ == 239) && string_eq((*node).name, from_c_string("filter")) && left_sym->kind == bait__ast__TypeKind__array) {
 		bait__ast__CallArg arg = (*(bait__ast__CallArg*)(Array_get((*node).args, 0)));
 		bait__ast__ArrayInfo info = (*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(final_sym->info));
 		(*node).elem_type = info.elem_type;
-		arg.typ = bait__checker__Checker_expr(c, &arg.expr);
+		arg.typ = bait__checker__Checker_expr_id(c, arg.expr);
 		arg.exp_type = arg.typ;
 		Array_set(&(*node).args, 0, (bait__ast__CallArg[]){arg});
 		bait__ast__TypeSymbol* arg_sym = bait__ast__Table_get_final_sym(*c->table, bait__ast__Table_get_sym(*c->table, arg.typ));
-		if ((arg_sym->info.typ == 224)) {
+		if ((arg_sym->info.typ == 229)) {
 			bait__ast__FunInfo fun_info = (*v_bait__ast__FunInfo_from_bait__ast__TypeInfo(arg_sym->info));
 			if (fun_info.param_types.length != 1 || !bait__checker__Checker_check_types(*c, (*(bait__ast__Type*)(Array_get(fun_info.param_types, 0))), info.elem_type) || fun_info.return_type != bait__ast__BOOL_TYPE) {
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("expected `fun ("), bait__ast__Table_type_name(*c->table, info.elem_type), from_c_string(") bool` but got "), bait__ast__Table_type_name(*c->table, arg.typ), from_c_string(" in argument 1"), })), (*node).pos);
@@ -12757,7 +12199,7 @@ bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, ba
 	if (final_sym->kind == bait__ast__TypeKind__array && Array_contains_string(bait__checker__ARRAY_CONCAT_METHODS, (*node).name)) {
 		bait__ast__CallArg arg = (*(bait__ast__CallArg*)(Array_get((*node).args, 0)));
 		c->expected_type = left_expr_type;
-		arg.typ = bait__checker__Checker_expr(c, &arg.expr);
+		arg.typ = bait__checker__Checker_expr_id(c, arg.expr);
 		Array_set(&(*node).args, 0, (bait__ast__CallArg[]){arg});
 		if (!bait__checker__Checker_check_types(*c, arg.typ, left_expr_type)) {
 			bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("type "), bait__ast__Table_type_name(*c->table, arg.typ), from_c_string(" not matches "), bait__ast__Table_type_name(*c->table, left_expr_type), from_c_string(" in argument 1"), })), (*node).pos);
@@ -12771,7 +12213,7 @@ bait__ast__Type bait__checker__Checker_method_call(bait__checker__Checker* c, ba
 	if (left_sym->kind == bait__ast__TypeKind__array && Array_contains_string(bait__checker__ARRAY_RETURN_ARRAY_METHODS, (*node).name)) {
 		return left_expr_type;
 	}
-	if (left_sym->kind == bait__ast__TypeKind__array && (left_sym->info.typ == 234) && string_eq((*node).name, from_c_string("last"))) {
+	if (left_sym->kind == bait__ast__TypeKind__array && (left_sym->info.typ == 239) && string_eq((*node).name, from_c_string("last"))) {
 		(*node).return_type = ((*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(left_sym->info))).elem_type;
 		return (*node).return_type;
 	}
@@ -12801,15 +12243,19 @@ void bait__checker__Checker_call_args(bait__checker__Checker* c, bait__ast__Call
 		bait__ast__Type param_type = param.typ;
 		bait__ast__TypeSymbol* psym = bait__ast__Table_get_sym(*c->table, param_type);
 		c->expected_type = param_type;
-		(*arg).typ = bait__checker__Checker_expr(c, &(*arg).expr);
-		if ((*arg).typ == bait__ast__ERROR_TYPE || ((*arg).typ == bait__ast__VOID_TYPE && !(((*arg).expr.typ == 171)))) {
+		(*arg).typ = bait__checker__Checker_expr_id(c, (*arg).expr);
+		bait__ast__Expr arg_expr = bait__ast__Pool_expr(*c->pool, (*arg).expr);
+		if ((*arg).typ == bait__ast__ERROR_TYPE || ((*arg).typ == bait__ast__VOID_TYPE && !((arg_expr.typ == 171)))) {
 			continue;
 		}
-		if (should_resolve_generics && psym->kind == bait__ast__TypeKind__generic) {
+		if (psym->kind == bait__ast__TypeKind__generic && !Array_contains_string(generic_names, psym->mix_name)) {
+			param_type = bait__checker__Checker_concrete_type(c, param_type);
+			(*arg).typ = bait__checker__Checker_concrete_type(c, (*arg).typ);
+		} else if (should_resolve_generics && psym->kind == bait__ast__TypeKind__generic) {
 			i32 gi = Array_index_string(generic_names, psym->mix_name);
 			bait__ast__TypeSymbol* arg_sym = bait__ast__Table_get_sym(*c->table, (*arg).typ);
 			if (arg_sym->kind == bait__ast__TypeKind__generic) {
-				i32 pi = Array_index_string(c->cur_fun.generic_names, arg_sym->mix_name);
+				i32 pi = Array_index_string(c->cur_generic_names, arg_sym->mix_name);
 				if (pi >= 0 && pi < c->cur_concrete_types.length) {
 					(*arg).typ = (*(bait__ast__Type*)(Array_get(c->cur_concrete_types, pi)));
 				}
@@ -12828,7 +12274,7 @@ void bait__checker__Checker_call_args(bait__checker__Checker* c, bait__ast__Call
 		}
 		if (!bait__checker__Checker_check_types(*c, (*arg).typ, param_type)) {
 			if (bait__checker__Checker_can_promote(*c, (*arg).typ, param_type)) {
-				(*arg).expr = v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*arg).expr, .target = param_type, .pos = {0}});
+				(*arg).expr = bait__ast__Pool_add_expr(c->pool, v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*arg).expr, .target = param_type, .pos = {0}}));
 				(*arg).typ = param_type;
 			} else {
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("type "), bait__ast__Table_type_name(*c->table, (*arg).typ), from_c_string(" not matches "), bait__ast__Table_type_name(*c->table, param_type), from_c_string(" in argument "), i32_str((i32)(i + 1)), from_c_string(""), })), (*node).pos);
@@ -12838,8 +12284,9 @@ void bait__checker__Checker_call_args(bait__checker__Checker* c, bait__ast__Call
 		}
 		(*arg).exp_type = param_type;
 		(*arg).is_ref_param = bait__ast__Param_is_ref(param);
-		if (((*arg).expr.typ == 177)) {
-			bait__ast__Ident expr = (*v_bait__ast__Ident_from_bait__ast__Expr((*arg).expr));
+		arg_expr = bait__ast__Pool_expr(*c->pool, (*arg).expr);
+		if ((arg_expr.typ == 177)) {
+			bait__ast__Ident expr = (*v_bait__ast__Ident_from_bait__ast__Expr(arg_expr));
 			if ((*arg).is_mut) {
 				if (!param.is_mut) {
 					bait__checker__Checker_warn(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("unnecessary `mut` for argument `"), expr.name, from_c_string("`"), })), expr.pos);
@@ -12851,7 +12298,7 @@ void bait__checker__Checker_call_args(bait__checker__Checker* c, bait__ast__Call
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("add `mut` to argument for parameter `"), param.name, from_c_string("`"), })), expr.pos);
 			}
 		} else if ((*arg).is_mut || param.is_mut) {
-			bait__checker__Checker_warn_immutable_root(c, (*arg).expr, from_c_string("`mut` argument"));
+			bait__checker__Checker_warn_immutable_root(c, arg_expr, from_c_string("`mut` argument"));
 		}
 	}
 	if (c->cur_concrete_types.length > 0) {
@@ -12882,14 +12329,14 @@ void bait__checker__Checker_or_block(bait__checker__Checker* c, bait__ast__CallE
 	c->is_or_block = true;
 	bait__checker__Checker_open_scope(c);
 	bait__context__Scope_register(c->scope, from_c_string("err"), (bait__context__ScopeObject){.kind = bait__context__ObjectKind__variable, .typ = bait__ast__STRING_TYPE, .smartcast_from = 0, .is_pub = 0, .is_mut = 0, .pkg = {0}, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}});
-	bait__ast__Type last_stmt_type = bait__checker__Checker_stmts_with_return(c, &(*node).or_block.stmts, (*node).return_type);
+	bait__ast__Type last_stmt_type = bait__checker__Checker_stmts_with_return(c, (*node).or_block.stmts, (*node).return_type);
 	bait__checker__Checker_close_scope(c);
 	c->is_or_block = false;
 	if (last_stmt_type == bait__ast__ERROR_TYPE) {
 		return ;
 	}
 	if (!bait__checker__Checker_check_types(*c, last_stmt_type, ret_sym->parent)) {
-		if (bait__checker__has_toplevel_return((*node).or_block.stmts)) {
+		if (bait__checker__Checker_has_toplevel_return(*c, (*node).or_block.stmts)) {
 			return ;
 		}
 		string msg = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("`or` bock must:\n  - Provide a default value of type `"), bait__ast__Table_type_name(*c->table, ret_sym->parent), from_c_string("`, OR\n  - Change the control-flow (return/continue/break), OR\n  - Call a @noreturn function"), }));
@@ -12898,13 +12345,16 @@ void bait__checker__Checker_or_block(bait__checker__Checker* c, bait__ast__CallE
 }
 
 void bait__checker__Checker_resolve_generics_funs(bait__checker__Checker* c) {
-	for (i32 _t552 = 0; _t552 < c->file.generic_funs.length; _t552++) {
-		bait__ast__FunDecl* fn = &(*(bait__ast__FunDecl*)(Array_get(c->file.generic_funs, _t552)));
-		Array_Array_bait__ast__Type gtypes = (*(Array_Array_bait__ast__Type*)(map_get_or_init(&c->table->generic_fun_types, (*fn).key, _map_init_Array_Array_bait__ast__Type)));
-		for (i32 _t552 = 0; _t552 < gtypes.length; _t552++) {
-			Array_bait__ast__Type concrete = (*(Array_bait__ast__Type*)(Array_get(gtypes, _t552)));
-			c->cur_concrete_types = concrete;
-			bait__checker__Checker_fun_instance(c, &(*fn));
+	for (i32 _t559 = 0; _t559 < c->file.generic_funs.length; _t559++) {
+		bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(c->file.generic_funs, _t559)));
+		bait__ast__Stmt stmt = bait__ast__Pool_stmt(*c->pool, id);
+		if ((stmt.typ == 155)) {
+			Array_Array_bait__ast__Type gtypes = (*(Array_Array_bait__ast__Type*)(map_get_or_init(&c->table->generic_fun_types, (*stmt.v_bait__ast__FunDecl).key, _map_init_Array_Array_bait__ast__Type)));
+			for (i32 _t560 = 0; _t560 < gtypes.length; _t560++) {
+				Array_bait__ast__Type concrete = (*(Array_bait__ast__Type*)(Array_get(gtypes, _t560)));
+				c->cur_concrete_types = concrete;
+				bait__checker__Checker_fun_instance(c, &(*stmt.v_bait__ast__FunDecl));
+			}
 		}
 	}
 }
@@ -12922,24 +12372,26 @@ bait__ast__Type bait__checker__Checker_if_match(bait__checker__Checker* c, bait_
 	bait__ast__TypeSymbol* cond_sym = (bait__ast__TypeSymbol*)memcpy(malloc(sizeof(bait__ast__TypeSymbol)), &(bait__ast__TypeSymbol){.pkg = {0}, .mix_name = {0}, .key = {0}, .kind = 0, .methods = new_array(0, 0, sizeof(bait__ast__FunDecl)), .parent = 0, .overloads = new_map(sizeof(bait__ast__FunDecl), 0), .is_pub = 0, .info = v_bait__ast__EmptyInfo_to_bait__ast__TypeInfo((bait__ast__EmptyInfo){})}, sizeof(bait__ast__TypeSymbol));
 	bool sumtype_match = false;
 	if ((*node).is_match) {
-		i32 _t556;
+		i32 _t564;
 		if ((*node).has_else) {
-			_t556 = 2;
+			_t564 = 2;
 		} else {
-			_t556 = 1;
+			_t564 = 1;
 		}
-		i32 min_branches = _t556;
+		i32 min_branches = _t564;
 		if ((*node).branches.length < min_branches) {
 			bait__checker__Checker_error(c, from_c_string("match needs at least one non-else branch"), (*node).pos);
 			return bait__ast__ERROR_TYPE;
 		}
-		bait__ast__InfixExpr first_cond = (*v_bait__ast__InfixExpr_from_bait__ast__Expr((*(bait__ast__IfBranch*)(Array_get((*node).branches, 0))).cond));
+		bait__ast__InfixExpr first_cond = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(bait__ast__Pool_expr(*c->pool, (*(bait__ast__IfBranch*)(Array_get((*node).branches, 0))).cond)));
 		while (first_cond.op == bait__token__Token__key_or) {
-			first_cond = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(first_cond.left));
+			first_cond = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(bait__ast__Pool_expr(*c->pool, first_cond.left)));
 		}
-		bait__ast__Type cond_type = bait__checker__Checker_expr(c, &first_cond.left);
-		if ((first_cond.left.typ == 177)) {
-			bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(first_cond.left));
+		bait__ast__Expr first_left = bait__ast__Pool_expr(*c->pool, first_cond.left);
+		bait__ast__Type cond_type = bait__checker__Checker_expr(c, &first_left);
+		(*node).subject_type = cond_type;
+		if ((first_left.typ == 177)) {
+			bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(first_left));
 			if (left.smartcast_from != (bait__ast__Type)(0)) {
 				cond_type = left.smartcast_from;
 			}
@@ -12955,7 +12407,7 @@ bait__ast__Type bait__checker__Checker_if_match(bait__checker__Checker* c, bait_
 		c->is_sumtype_match = sumtype_match;
 		if (!(*node).has_else || i < (i32)((*node).branches.length - 1)) {
 			if ((*node).is_comptime) {
-				if (bait__checker__Checker_comptime_if_condition(c, (*branch).cond)) {
+				if (bait__checker__Checker_comptime_if_condition(c, bait__ast__Pool_expr(*c->pool, (*branch).cond))) {
 					(*node).ct_eval_branch = i;
 				} else {
 					bait__checker__Checker_close_scope(c);
@@ -12963,10 +12415,10 @@ bait__ast__Type bait__checker__Checker_if_match(bait__checker__Checker* c, bait_
 				}
 			} else {
 				c->can_smartcast = true;
-				bait__ast__Type cond_type = bait__checker__Checker_expr(c, &(*branch).cond);
+				bait__ast__Type cond_type = bait__checker__Checker_expr_id(c, (*branch).cond);
 				c->can_smartcast = false;
 				if ((*node).is_match) {
-					string key = bait__ast__Expr_repr(((*v_bait__ast__InfixExpr_from_bait__ast__Expr((*branch).cond))).right);
+					string key = bait__ast__Expr_repr(bait__ast__Pool_expr(*c->pool, ((*v_bait__ast__InfixExpr_from_bait__ast__Expr(bait__ast__Pool_expr(*c->pool, (*branch).cond)))).right), c->pool);
 					if (Array_contains_string(branch_exprs, key)) {
 						bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("match case `"), key, from_c_string("` is already handled"), })), (*branch).pos);
 					} else {
@@ -12982,7 +12434,7 @@ bait__ast__Type bait__checker__Checker_if_match(bait__checker__Checker* c, bait_
 		}
 		c->is_sumtype_match = false;
 		if ((*node).is_expr) {
-			bait__ast__Type last_type = bait__checker__Checker_stmts_with_return(c, &(*branch).stmts, (*node).typ);
+			bait__ast__Type last_type = bait__checker__Checker_stmts_with_return(c, (*branch).stmts, (*node).typ);
 			bait__checker__Checker_close_scope(c);
 			if (last_type == bait__ast__ERROR_TYPE) {
 				continue;
@@ -12991,8 +12443,8 @@ bait__ast__Type bait__checker__Checker_if_match(bait__checker__Checker* c, bait_
 				bait__checker__Checker_error(c, from_c_string("branch does not return a value"), (*branch).pos);
 				continue;
 			}
-			bait__ast__Stmt last = (*(bait__ast__Stmt*)(Array_last((*branch).stmts)));
-			if (bait__checker__is_noreturn(last)) {
+			bait__ast__Stmt last = bait__ast__Pool_stmt(*c->pool, (*(bait__ast__StmtId*)(Array_last((*branch).stmts))));
+			if (bait__checker__Checker_is_noreturn(*c, last)) {
 				continue;
 			}
 			if (bait__checker__Checker_stmt_returns(*c, last)) {
@@ -13007,9 +12459,9 @@ bait__ast__Type bait__checker__Checker_if_match(bait__checker__Checker* c, bait_
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("branch returns "), bait__ast__Table_type_name(*c->table, last_type), from_c_string(", expected "), bait__ast__Table_type_name(*c->table, (*node).typ), from_c_string(""), })), (*branch).pos);
 			}
 		} else {
-			bait__checker__Checker_stmts(c, &(*branch).stmts);
+			bait__checker__Checker_stmts(c, (*branch).stmts);
 			bait__checker__Checker_close_scope(c);
-			if (bait__checker__has_toplevel_return((*branch).stmts)) {
+			if (bait__checker__Checker_has_toplevel_return(*c, (*branch).stmts)) {
 				nr_branches_return += 1;
 			}
 		}
@@ -13028,17 +12480,17 @@ bait__ast__Type bait__checker__Checker_if_match(bait__checker__Checker* c, bait_
 void bait__checker__Checker_check_exhaustive_match(bait__checker__Checker* c, bait__ast__TypeInfo info, Array_string branch_exprs, bait__ast__IfMatch node) {
 	bool is_exhaustive = true;
 	Array_string unhandled = new_array(0, 0, sizeof(string));
-	if ((info.typ == 236)) {
-		for (i32 _t575 = 0; _t575 < (*info.v_bait__ast__EnumInfo).vals.length; _t575++) {
-			string val = (*(string*)(Array_get((*info.v_bait__ast__EnumInfo).vals, _t575)));
+	if ((info.typ == 241)) {
+		for (i32 _t583 = 0; _t583 < (*info.v_bait__ast__EnumInfo).vals.length; _t583++) {
+			string val = (*(string*)(Array_get((*info.v_bait__ast__EnumInfo).vals, _t583)));
 			if (!Array_contains_string(branch_exprs, val)) {
 				is_exhaustive = false;
 				Array_push(&unhandled, (string[]){val});
 			}
 		}
-	} else if ((info.typ == 225)) {
-		for (i32 _t576 = 0; _t576 < (*info.v_bait__ast__SumTypeInfo).variants.length; _t576++) {
-			bait__ast__Type typ = (*(bait__ast__Type*)(Array_get((*info.v_bait__ast__SumTypeInfo).variants, _t576)));
+	} else if ((info.typ == 230)) {
+		for (i32 _t584 = 0; _t584 < (*info.v_bait__ast__SumTypeInfo).variants.length; _t584++) {
+			bait__ast__Type typ = (*(bait__ast__Type*)(Array_get((*info.v_bait__ast__SumTypeInfo).variants, _t584)));
 			string variant = bait__ast__Table_type_name(*c->table, typ);
 			if (!Array_contains_string(branch_exprs, variant)) {
 				is_exhaustive = false;
@@ -13065,14 +12517,17 @@ void bait__checker__Checker_check_exhaustive_match(bait__checker__Checker* c, ba
 
 
 bait__ast__Type bait__checker__Checker_index_expr(bait__checker__Checker* c, bait__ast__IndexExpr* node) {
-	(*node).left_type = bait__checker__Checker_expr(c, &(*node).left);
+	bait__ast__Expr left_expr = bait__ast__Pool_expr(*c->pool, (*node).left);
+	(*node).left_type = bait__checker__Checker_expr(c, &left_expr);
 	bool was_index = c->is_index;
 	c->is_index = true;
-	bait__ast__Type idx_type = bait__checker__Checker_expr(c, &(*node).index);
+	bait__ast__Expr index_expr = bait__ast__Pool_expr(*c->pool, (*node).index);
+	bait__ast__Type idx_type = bait__checker__Checker_expr(c, &index_expr);
+	(*node).index_type = idx_type;
 	c->is_index = was_index;
 	bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*c->table, (*node).left_type);
 	if (sym->kind == bait__ast__TypeKind__array) {
-		if (((*node).index.typ == 184)) {
+		if ((index_expr.typ == 184)) {
 			if (c->is_lhs_assign) {
 				bait__checker__Checker_error(c, from_c_string("cannot assign to array slice"), (*node).pos);
 				return bait__ast__ERROR_TYPE;
@@ -13083,7 +12538,7 @@ bait__ast__Type bait__checker__Checker_index_expr(bait__checker__Checker* c, bai
 		bait__ast__ArrayInfo info = (*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(sym->info));
 		return info.elem_type;
 	}
-	if (((*node).index.typ == 184)) {
+	if ((index_expr.typ == 184)) {
 		bait__checker__Checker_error(c, from_c_string("slicing is only supported for arrays"), (*node).pos);
 		return bait__ast__ERROR_TYPE;
 	}
@@ -13114,12 +12569,14 @@ bait__ast__Type bait__checker__Checker_range_expr(bait__checker__Checker* c, bai
 		bait__checker__Checker_error(c, from_c_string("range expression is only allowed for indexing"), (*node).pos);
 		return bait__ast__ERROR_TYPE;
 	}
-	if (!(((*node).low.typ == 163))) {
-		bait__ast__Type lt = bait__checker__Checker_expr(c, &(*node).low);
+	bait__ast__Expr low = bait__ast__Pool_expr(*c->pool, (*node).low);
+	if (!((low.typ == 163))) {
+		bait__ast__Type lt = bait__checker__Checker_expr(c, &low);
 		bait__checker__Checker_check_int_index(c, lt, (*node).pos);
 	}
-	if (!(((*node).high.typ == 163))) {
-		bait__ast__Type ht = bait__checker__Checker_expr(c, &(*node).high);
+	bait__ast__Expr high = bait__ast__Pool_expr(*c->pool, (*node).high);
+	if (!((high.typ == 163))) {
+		bait__ast__Type ht = bait__checker__Checker_expr(c, &high);
 		bait__checker__Checker_check_int_index(c, ht, (*node).pos);
 	}
 	return bait__ast__VOID_TYPE;
@@ -13142,7 +12599,8 @@ bait__ast__Type bait__checker__Checker_infix_expr(bait__checker__Checker* c, bai
 		c->can_smartcast = true;
 		return typ;
 	}
-	(*node).left_type = bait__checker__Checker_expr(c, &(*node).left);
+	bait__ast__Expr left_expr = bait__ast__Pool_expr(*c->pool, (*node).left);
+	(*node).left_type = bait__checker__Checker_expr(c, &left_expr);
 	if ((*node).left_type == bait__ast__ERROR_TYPE) {
 		return bait__ast__ERROR_TYPE;
 	}
@@ -13153,16 +12611,17 @@ bait__ast__Type bait__checker__Checker_infix_expr(bait__checker__Checker* c, bai
 		return bait__checker__Checker_is_sumtype_variant_infix(c, &(*node));
 	}
 	c->expected_type = (*node).left_type;
-	(*node).right_type = bait__checker__Checker_expr(c, &(*node).right);
+	bait__ast__Expr right_expr = bait__ast__Pool_expr(*c->pool, (*node).right);
+	(*node).right_type = bait__checker__Checker_expr(c, &right_expr);
 	if ((*node).right_type == bait__ast__ERROR_TYPE) {
 		return bait__ast__ERROR_TYPE;
 	}
 	if (!bait__checker__Checker_check_types(*c, (*node).right_type, (*node).left_type)) {
 		if (bait__checker__Checker_can_promote(*c, (*node).right_type, (*node).left_type)) {
-			(*node).right = v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*node).right, .target = (*node).left_type, .pos = {0}});
+			(*node).right = bait__ast__Pool_add_expr(c->pool, v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*node).right, .target = (*node).left_type, .pos = {0}}));
 			(*node).right_type = (*node).left_type;
 		} else if (bait__checker__Checker_can_promote(*c, (*node).left_type, (*node).right_type)) {
-			(*node).left = v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*node).left, .target = (*node).right_type, .pos = {0}});
+			(*node).left = bait__ast__Pool_add_expr(c->pool, v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*node).left, .target = (*node).right_type, .pos = {0}}));
 			(*node).left_type = (*node).right_type;
 		} else {
 			string err_msg = from_c_string("");
@@ -13175,7 +12634,7 @@ bait__ast__Type bait__checker__Checker_infix_expr(bait__checker__Checker* c, bai
 		}
 	}
 	if ((*node).left_type == bait__ast__I64_TYPE || (*node).left_type == bait__ast__U64_TYPE || (*node).left_type == bait__ast__U32_TYPE) {
-		(*node).right = v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*node).right, .target = (*node).left_type, .pos = {0}});
+		(*node).right = bait__ast__Pool_add_expr(c->pool, v_bait__ast__AsCast_to_bait__ast__Expr((bait__ast__AsCast){.expr_type = 0, .expr = (*node).right, .target = (*node).left_type, .pos = {0}}));
 	}
 	if (bait__token__Token_is_compare((*node).op)) {
 		if ((*node).op == bait__token__Token__eq || (*node).op == bait__token__Token__ne) {
@@ -13192,23 +12651,24 @@ bait__ast__Type bait__checker__Checker_infix_expr(bait__checker__Checker* c, bai
 }
 
 bait__ast__Type bait__checker__Checker_is_sumtype_variant_infix(bait__checker__Checker* c, bait__ast__InfixExpr* node) {
-	bait__ast__Ident right = (*v_bait__ast__Ident_from_bait__ast__Expr((*node).right));
+	bait__ast__Ident right = (*v_bait__ast__Ident_from_bait__ast__Expr(bait__ast__Pool_expr(*c->pool, (*node).right)));
 	if (string_eq(right.pkg, from_c_string("")) && !string_eq(c->pkg, from_c_string("main")) && !string_eq(c->pkg, from_c_string("builtin"))) {
 		right.pkg = c->pkg;
-		(*node).right = v_bait__ast__Ident_to_bait__ast__Expr(right);
+		bait__ast__Pool_set_expr(c->pool, (*node).right, v_bait__ast__Ident_to_bait__ast__Expr(right));
 	}
 	(*node).right_type = bait__ast__Table_get_idx(*c->table, bait__ast__Ident_full_name(right));
 	if (!c->can_smartcast) {
 		return bait__ast__BOOL_TYPE;
 	}
-	if (((*node).left.typ == 177)) {
-		bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr((*node).left));
+	bait__ast__Expr node_left = bait__ast__Pool_expr(*c->pool, (*node).left);
+	if ((node_left.typ == 177)) {
+		bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(node_left));
 		bait__context__Scope_smartcast(c->scope, bait__ast__Ident_full_name(left), (*node).right_type, (*node).left_type);
 		return bait__ast__BOOL_TYPE;
 	}
-	if (((*node).left.typ == 185)) {
-		bait__ast__SelectorExpr left = (*v_bait__ast__SelectorExpr_from_bait__ast__Expr((*node).left));
-		string name = string_add(string_add(bait__ast__Ident_full_name(((*v_bait__ast__Ident_from_bait__ast__Expr(left.expr)))), from_c_string(".")), left.field_name);
+	if ((node_left.typ == 185)) {
+		bait__ast__SelectorExpr left = (*v_bait__ast__SelectorExpr_from_bait__ast__Expr(node_left));
+		string name = string_add(string_add(bait__ast__Ident_full_name(((*v_bait__ast__Ident_from_bait__ast__Expr(bait__ast__Pool_expr(*c->pool, left.expr))))), from_c_string(".")), left.field_name);
 		bait__context__Scope_update_type(c->scope, name, (*node).right_type);
 		return bait__ast__BOOL_TYPE;
 	}
@@ -13224,7 +12684,7 @@ void bait__checker__Checker_expect_mutable(bait__checker__Checker* c, bait__ast_
 		return ;
 	}
 	if ((e.typ == 185)) {
-		bait__checker__Checker_expect_mutable(c, (*e.v_bait__ast__SelectorExpr).expr);
+		bait__checker__Checker_expect_mutable(c, bait__ast__Pool_expr(*c->pool, (*e.v_bait__ast__SelectorExpr).expr));
 		{
 			(void)(bait__checker__Checker_expect_field_mutable(c, (*e.v_bait__ast__SelectorExpr)));
 		}
@@ -13268,22 +12728,22 @@ void bait__checker__Checker_warn_immutable_root(bait__checker__Checker* c, bait_
 				return ;
 			}
 		}
-		bait__checker__Checker_warn_immutable_root(c, (*e.v_bait__ast__SelectorExpr).expr, what);
+		bait__checker__Checker_warn_immutable_root(c, bait__ast__Pool_expr(*c->pool, (*e.v_bait__ast__SelectorExpr).expr), what);
 		return ;
 	}
 	if ((e.typ == 178)) {
 		if (bait__ast__Type_get_nr_amp((*e.v_bait__ast__IndexExpr).left_type) > 0) {
 			return ;
 		}
-		bait__checker__Checker_warn_immutable_root(c, (*e.v_bait__ast__IndexExpr).left, what);
+		bait__checker__Checker_warn_immutable_root(c, bait__ast__Pool_expr(*c->pool, (*e.v_bait__ast__IndexExpr).left), what);
 	}
 }
 
 
 void bait__checker__Checker_toplevel_redefinitions(bait__checker__Checker* c) {
-	Array _t624 = Map_keys(c->sema_ctx->scopes);
-	for (i32 _t625 = 0; _t625 < _t624.length; _t625++) {
-		string pkg = *(string*)(Array_get(_t624, _t625));
+	Array _t632 = Map_keys(c->sema_ctx->scopes);
+	for (i32 _t633 = 0; _t633 < _t632.length; _t633++) {
+		string pkg = *(string*)(Array_get(_t632, _t633));
 		bait__context__Scope* scope = (*(bait__context__Scope**)(map_get_or_init(&c->sema_ctx->scopes, pkg, NULL)));
 		c->pkg = pkg;
 		bait__checker__Checker_check_scope_redefs(c, scope);
@@ -13292,29 +12752,30 @@ void bait__checker__Checker_toplevel_redefinitions(bait__checker__Checker* c) {
 
 void bait__checker__Checker_check_scope_redefs(bait__checker__Checker* c, bait__context__Scope* scope) {
 	Array_string redefined_syms = bait__context__Scope_get_unique_redefinitions(*scope);
-	for (i32 _t625 = 0; _t625 < redefined_syms.length; _t625++) {
-		string redef = (*(string*)(Array_get(redefined_syms, _t625)));
+	for (i32 _t633 = 0; _t633 < redefined_syms.length; _t633++) {
+		string redef = (*(string*)(Array_get(redefined_syms, _t633)));
 		bait__checker__Checker_generic_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("redefinition of `"), redef, from_c_string("`"), })));
 		bait__checker__Checker_add_conflicts(c, redef);
 	}
 }
 
 void bait__checker__Checker_add_conflicts(bait__checker__Checker* c, string name) {
-	for (i32 _t625 = 0; _t625 < c->files.length; _t625++) {
-		bait__ast__File file = (*(bait__ast__File*)(Array_get(c->files, _t625)));
+	for (i32 _t633 = 0; _t633 < c->files.length; _t633++) {
+		bait__ast__File file = (*(bait__ast__File*)(Array_get(c->files, _t633)));
 		if (!string_eq(file.pkg_name, c->pkg) && !string_eq(file.pkg_name, from_c_string("builtin"))) {
 			continue;
 		}
-		for (i32 _t626 = 0; _t626 < file.imports.length; _t626++) {
-			bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(file.imports, _t626)));
+		for (i32 _t634 = 0; _t634 < file.imports.length; _t634++) {
+			bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(file.imports, _t634)));
 			if (string_eq(imp.alias, name)) {
 				bait__checker__Checker_conflict_err(c, file.path, imp.pos, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("import "), imp.name, from_c_string(""), })));
 			}
 		}
-		for (i32 _t627 = 0; _t627 < file.stmts.length; _t627++) {
-			bait__ast__Stmt stmt = (*(bait__ast__Stmt*)(Array_get(file.stmts, _t627)));
+		for (i32 _t635 = 0; _t635 < file.stmts.length; _t635++) {
+			bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(file.stmts, _t635)));
+			bait__ast__Stmt stmt = bait__ast__Pool_stmt(*c->pool, id);
 			if (bait__checker__is_redef(name, stmt)) {
-				bait__checker__Checker_conflict_err(c, file.path, bait__ast__Stmt_pos(stmt), bait__checker__Checker_get_signature(c, stmt));
+				bait__checker__Checker_conflict_err(c, file.path, bait__ast__Stmt_pos(stmt, c->pool), bait__checker__Checker_get_signature(c, stmt));
 			}
 		}
 	}
@@ -13348,29 +12809,50 @@ string bait__checker__Checker_get_signature(bait__checker__Checker* c, bait__ast
 }
 
 bool bait__checker__is_redef(string name, bait__ast__Stmt stmt) {
-	bool _t630;
+	bool _t638;
 	if ((stmt.typ == 149)) {
-		_t630 = string_eq((*stmt.v_bait__ast__ConstDecl).name, name);
+		_t638 = string_eq((*stmt.v_bait__ast__ConstDecl).name, name);
 	} else if ((stmt.typ == 150)) {
-		_t630 = string_eq((*stmt.v_bait__ast__EnumDecl).name, name);
+		_t638 = string_eq((*stmt.v_bait__ast__EnumDecl).name, name);
 	} else if ((stmt.typ == 155)) {
-		_t630 = (*stmt.v_bait__ast__FunDecl).lang == bait__ast__Language__bait && string_eq((*stmt.v_bait__ast__FunDecl).name, name);
+		_t638 = (*stmt.v_bait__ast__FunDecl).lang == bait__ast__Language__bait && string_eq((*stmt.v_bait__ast__FunDecl).name, name);
 	} else if ((stmt.typ == 156)) {
-		_t630 = string_eq((*stmt.v_bait__ast__StaticDecl).name, name);
+		_t638 = string_eq((*stmt.v_bait__ast__StaticDecl).name, name);
 	} else if ((stmt.typ == 159)) {
-		_t630 = string_eq((*stmt.v_bait__ast__StructDecl).name, name);
+		_t638 = string_eq((*stmt.v_bait__ast__StructDecl).name, name);
 	} else if ((stmt.typ == 160)) {
-		_t630 = string_eq((*stmt.v_bait__ast__TypeDecl).name, name);
+		_t638 = string_eq((*stmt.v_bait__ast__TypeDecl).name, name);
 	} else {
-		_t630 = false;
+		_t638 = false;
 	}
-	return _t630;
+	return _t638;
 }
 
 
 void bait__checker__Checker_return_stmt(bait__checker__Checker* c, bait__ast__ReturnStmt* node) {
 	c->expected_type = bait__ast__Table_unwrap_result(*c->table, c->cur_fun.return_type);
-	bait__ast__Type expr_type = bait__checker__Checker_expr(c, &(*node).expr);
+	bait__ast__ExprId value = (*node).expr;
+	bool is_wrapped = false;
+	bait__ast__Expr wrapper = bait__ast__Pool_expr(*c->pool, (*node).expr);
+	if ((wrapper.typ == 188)) {
+		if ((*wrapper.v_bait__ast__StructInit).typ == bait__ast__PLACEHOLDER_TYPE) {
+			is_wrapped = true;
+			bait__ast__ExprId _t641;
+			if ((*wrapper.v_bait__ast__StructInit).fields.length > 0) {
+				_t641 = (*(bait__ast__StructInitField*)(Array_get((*wrapper.v_bait__ast__StructInit).fields, 0))).expr;
+			} else {
+				_t641 = bait__ast__NO_EXPR;
+			}
+			value = _t641;
+		}
+	}
+	bait__ast__Type _t642;
+	if (value == bait__ast__NO_EXPR) {
+		_t642 = bait__ast__VOID_TYPE;
+	} else {
+		_t642 = bait__checker__Checker_expr_id(c, value);
+	}
+	bait__ast__Type expr_type = _t642;
 	(*node).typ = expr_type;
 	if (!bait__checker__Checker_check_types(*c, expr_type, c->cur_fun.return_type)) {
 		string msg = from_c_string("");
@@ -13387,39 +12869,39 @@ void bait__checker__Checker_return_stmt(bait__checker__Checker* c, bait__ast__Re
 	bait__ast__TypeSymbol* return_sym = bait__ast__Table_get_sym(*c->table, c->cur_fun.return_type);
 	if (return_sym->kind == bait__ast__TypeKind__result) {
 		bait__ast__TypeSymbol* expr_sym = bait__ast__Table_get_sym(*c->table, expr_type);
-		if (expr_sym->kind == bait__ast__TypeKind__result) {
+		if (is_wrapped || expr_sym->kind == bait__ast__TypeKind__result) {
 			return ;
 		}
 		bait__ast__StructInit res_expr = (bait__ast__StructInit){.typ = 0, .pos = {0}, .name = from_c_string("Result"), .fields = new_array(0, 0, sizeof(bait__ast__StructInitField)), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type))};
 		if (expr_type != bait__ast__VOID_TYPE) {
 			res_expr.fields = new_array_from_c(1, 1, sizeof(bait__ast__StructInitField), (bait__ast__StructInitField[1]){(bait__ast__StructInitField){.name = from_c_string("data"), .expr = (*node).expr, .typ = 0, .pos = {0}}, });
 		}
-		(*node).expr = v_bait__ast__StructInit_to_bait__ast__Expr(res_expr);
+		(*node).expr = bait__ast__Pool_add_expr(c->pool, v_bait__ast__StructInit_to_bait__ast__Expr(res_expr));
 	}
 }
 
-bait__ast__Type bait__checker__Checker_stmts_with_return(bait__checker__Checker* c, Array_bait__ast__Stmt* stmts, bait__ast__Type expected) {
-	for (i32 i = 0; i < (i32)((*stmts).length - 1); i += 1) {
-		bait__checker__Checker_stmt(c, &(*(bait__ast__Stmt*)(Array_get((*stmts), i))));
+bait__ast__Type bait__checker__Checker_stmts_with_return(bait__checker__Checker* c, Array_bait__ast__StmtId stmts, bait__ast__Type expected) {
+	for (i32 i = 0; i < (i32)(stmts.length - 1); i += 1) {
+		bait__checker__Checker_stmt_id(c, (*(bait__ast__StmtId*)(Array_get(stmts, i))));
 	}
-	if ((*stmts).length == 0) {
+	if (stmts.length == 0) {
 		return bait__ast__VOID_TYPE;
 	}
 	bool was_expecting_expr = c->expecting_expr;
 	c->expecting_expr = true;
 	c->expected_type = expected;
-	bait__ast__Stmt last = (*(bait__ast__Stmt*)(Array_get((*stmts), (i32)((*stmts).length - 1))));
+	bait__ast__Stmt last = bait__ast__Pool_stmt(*c->pool, (*(bait__ast__StmtId*)(Array_get(stmts, (i32)(stmts.length - 1)))));
 	bait__checker__Checker_stmt(c, &last);
 	c->expecting_expr = was_expecting_expr;
-	bait__ast__Type _t638;
+	bait__ast__Type _t650;
 	if ((last.typ == 151)) {
-		_t638 = (*last.v_bait__ast__ExprStmt).typ;
+		_t650 = (*last.v_bait__ast__ExprStmt).typ;
 	} else if ((last.typ == 162)) {
-		_t638 = (*last.v_bait__ast__IfMatch).typ;
+		_t650 = (*last.v_bait__ast__IfMatch).typ;
 	} else {
-		_t638 = bait__ast__VOID_TYPE;
+		_t650 = bait__ast__VOID_TYPE;
 	}
-	return _t638;
+	return _t650;
 }
 
 bool bait__checker__Checker_stmt_returns(bait__checker__Checker c, bait__ast__Stmt stmt) {
@@ -13432,29 +12914,30 @@ bool bait__checker__Checker_stmt_returns(bait__checker__Checker c, bait__ast__St
 	return false;
 }
 
-bool bait__checker__has_toplevel_return(Array_bait__ast__Stmt stmts) {
-	for (i32 _t640 = 0; _t640 < stmts.length; _t640++) {
-		bait__ast__Stmt stmt = (*(bait__ast__Stmt*)(Array_get(stmts, _t640)));
+bool bait__checker__Checker_has_toplevel_return(bait__checker__Checker c, Array_bait__ast__StmtId stmts) {
+	for (i32 _t652 = 0; _t652 < stmts.length; _t652++) {
+		bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(stmts, _t652)));
+		bait__ast__Stmt stmt = bait__ast__Pool_stmt(*c.pool, id);
 		if ((stmt.typ == 158)) {
 			return true;
 		}
-		if (bait__checker__is_noreturn(stmt)) {
+		if (bait__checker__Checker_is_noreturn(c, stmt)) {
 			return true;
 		}
 	}
 	return false;
 }
 
-bool bait__checker__is_noreturn(bait__ast__Stmt stmt) {
+bool bait__checker__Checker_is_noreturn(bait__checker__Checker c, bait__ast__Stmt stmt) {
 	if ((stmt.typ == 151)) {
-		bait__ast__Expr expr = (*stmt.v_bait__ast__ExprStmt).expr;
-		bool _t644;
+		bait__ast__Expr expr = bait__ast__Pool_expr(*c.pool, (*stmt.v_bait__ast__ExprStmt).expr);
+		bool _t656;
 		if ((expr.typ == 171)) {
-			_t644 = (*expr.v_bait__ast__CallExpr).noreturn;
+			_t656 = (*expr.v_bait__ast__CallExpr).noreturn;
 		} else {
-			_t644 = false;
+			_t656 = false;
 		}
-		return _t644;
+		return _t656;
 	}
 	if ((stmt.typ == 161)) {
 		return true;
@@ -13463,11 +12946,16 @@ bool bait__checker__is_noreturn(bait__ast__Stmt stmt) {
 }
 
 
-void bait__checker__Checker_stmts(bait__checker__Checker* c, Array_bait__ast__Stmt* stmts) {
-	for (i32 _t645 = 0; _t645 < (*stmts).length; _t645++) {
-		bait__ast__Stmt* stmt = &(*(bait__ast__Stmt*)(Array_get((*stmts), _t645)));
-		bait__checker__Checker_stmt(c, &(*stmt));
+void bait__checker__Checker_stmts(bait__checker__Checker* c, Array_bait__ast__StmtId stmts) {
+	for (i32 _t657 = 0; _t657 < stmts.length; _t657++) {
+		bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(stmts, _t657)));
+		bait__checker__Checker_stmt_id(c, id);
 	}
+}
+
+void bait__checker__Checker_stmt_id(bait__checker__Checker* c, bait__ast__StmtId id) {
+	bait__ast__Stmt stmt = bait__ast__Pool_stmt(*c->pool, id);
+	bait__checker__Checker_stmt(c, &stmt);
 }
 
 void bait__checker__Checker_stmt(bait__checker__Checker* c, bait__ast__Stmt* stmt) {
@@ -13508,14 +12996,14 @@ void bait__checker__Checker_stmt(bait__checker__Checker* c, bait__ast__Stmt* stm
 	} else if (((*stmt).typ == 160)) {
 		bait__checker__Checker_type_decl(c, (*(*stmt).v_bait__ast__TypeDecl));
 	} else {
-		bait__checker__Checker_error(c, from_c_string("unexpected stmt"), bait__ast__Stmt_pos((*stmt)));
+		bait__checker__Checker_error(c, from_c_string("unexpected stmt"), bait__ast__Stmt_pos((*stmt), c->pool));
 	}
 	c->expected_type = bait__ast__VOID_TYPE;
 }
 
 void bait__checker__Checker_assert_stmt(bait__checker__Checker* c, bait__ast__AssertStmt* node) {
 	c->can_smartcast = true;
-	bait__ast__Type typ = bait__checker__Checker_expr(c, &(*node).expr);
+	bait__ast__Type typ = bait__checker__Checker_expr_id(c, (*node).expr);
 	c->can_smartcast = false;
 	if (!bait__checker__Checker_check_types(*c, typ, bait__ast__BOOL_TYPE)) {
 		bait__checker__Checker_error(c, from_c_string("assert must be of type bool"), (*node).pos);
@@ -13524,7 +13012,7 @@ void bait__checker__Checker_assert_stmt(bait__checker__Checker* c, bait__ast__As
 
 void bait__checker__Checker_block(bait__checker__Checker* c, bait__ast__Block* node) {
 	bait__checker__Checker_open_scope(c);
-	bait__checker__Checker_stmts(c, &(*node).stmts);
+	bait__checker__Checker_stmts(c, (*node).stmts);
 	bait__checker__Checker_close_scope(c);
 }
 
@@ -13532,24 +13020,25 @@ void bait__checker__Checker_const_decl(bait__checker__Checker* c, bait__ast__Con
 	if ((*node).lang != bait__ast__Language__bait) {
 		return ;
 	}
-	Result_bait__ast__Type_ _r63_1653 = bait__checker__Checker_non_void_expr(c, &(*node).expr);
-	if (_r63_1653.is_error) {
-		string err = _r63_1653.msg;
+	bait__ast__Expr expr = bait__ast__Pool_expr(*c->pool, (*node).expr);
+	Result_bait__ast__Type_ _r64_1848 = bait__checker__Checker_non_void_expr(c, &expr);
+	if (_r64_1848.is_error) {
+		string err = _r64_1848.msg;
 		return ;
 	}
-	(*node).typ = _r63_1653.data;
+	(*node).typ = _r64_1848.data;
 	bait__context__Scope_update_type((*(bait__context__Scope**)(map_get_or_init(&c->sema_ctx->scopes, c->pkg, NULL))), (*node).name, (*node).typ);
 }
 
 void bait__checker__Checker_expr_stmt(bait__checker__Checker* c, bait__ast__ExprStmt* node) {
-	bait__ast__Expr expr = (*node).expr;
+	bait__ast__Expr expr = bait__ast__Pool_expr(*c->pool, (*node).expr);
 	(*node).typ = bait__checker__Checker_expr(c, &expr);
 	if (c->expecting_expr) {
 		return ;
 	}
 	if ((expr.typ == 171)) {
 		if ((*expr.v_bait__ast__CallExpr).return_type > bait__ast__VOID_TYPE) {
-			bait__checker__Checker_warn(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("use `_ = "), bait__ast__CallExpr_full_name((*expr.v_bait__ast__CallExpr)), from_c_string("()` to explicitly ignore the return value"), })), (*expr.v_bait__ast__CallExpr).pos);
+			bait__checker__Checker_warn(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("use `_ = "), bait__ast__Expr_repr(bait__ast__Pool_expr(*c->pool, (*node).expr), c->pool), from_c_string("` to explicitly ignore the return value"), })), (*expr.v_bait__ast__CallExpr).pos);
 		}
 		return ;
 	}
@@ -13573,25 +13062,26 @@ void bait__checker__Checker_enum_decl(bait__checker__Checker* c, bait__ast__Enum
 		for (i32 j = 0; j < i; j += 1) {
 			if (string_eq((*field).name, (*(bait__ast__EnumField*)(Array_get((*node).fields, j))).name)) {
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("duplicate field name "), (*field).name, from_c_string(""), })), (*field).pos);
-				goto _t655;
+				goto _t667;
 			}
 		}
-		if (((*field).expr.typ == 191)) {
-			(*field).expr = v_bait__ast__IntegerLiteral_to_bait__ast__Expr((bait__ast__IntegerLiteral){.typ = 0, .val = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), i32_str(cur_val), from_c_string(""), })), .pos = {0}});
+		if ((*field).expr == bait__ast__NO_EXPR) {
+			(*field).expr = bait__ast__Pool_add_expr(c->pool, v_bait__ast__IntegerLiteral_to_bait__ast__Expr((bait__ast__IntegerLiteral){.typ = 0, .val = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), i32_str(cur_val), from_c_string(""), })), .pos = {0}}));
 			cur_val += 1;
 			continue;
 		}
-		if (!(((*field).expr.typ == 180))) {
+		bait__ast__Expr field_expr = bait__ast__Pool_expr(*c->pool, (*field).expr);
+		if (!((field_expr.typ == 180))) {
 			bait__checker__Checker_error(c, from_c_string("enum field value must be an integer"), (*field).pos);
 			continue;
 		}
-		i32 val = string_toI32(((*v_bait__ast__IntegerLiteral_from_bait__ast__Expr((*field).expr))).val);
+		i32 val = string_toI32(((*v_bait__ast__IntegerLiteral_from_bait__ast__Expr(field_expr))).val);
 		if (val < cur_val) {
 			bait__checker__Checker_error(c, from_c_string("enum field value must be greater than previous field"), (*field).pos);
 			continue;
 		}
 		cur_val = (i32)(val + 1);
-	_t655: ;
+	_t667: ;
 	}
 	outer: ;
 }
@@ -13611,11 +13101,11 @@ void bait__checker__Checker_for_loop(bait__checker__Checker* c, bait__ast__ForLo
 	bait__checker__Checker_open_scope(c);
 	bait__checker__Checker_register_label(c, (*node).label, (*node).pos);
 	{
-		(void)(bait__checker__Checker_expr(c, &(*node).cond));
+		(void)(bait__checker__Checker_expr_id(c, (*node).cond));
 	}
 	bool loop_safe = c->is_loop;
 	c->is_loop = true;
-	bait__checker__Checker_stmts(c, &(*node).stmts);
+	bait__checker__Checker_stmts(c, (*node).stmts);
 	c->is_loop = loop_safe;
 	bait__checker__Checker_close_scope(c);
 }
@@ -13623,14 +13113,14 @@ void bait__checker__Checker_for_loop(bait__checker__Checker* c, bait__ast__ForLo
 void bait__checker__Checker_for_classic_loop(bait__checker__Checker* c, bait__ast__ForClassicLoop* node) {
 	bait__checker__Checker_open_scope(c);
 	bait__checker__Checker_register_label(c, (*node).label, (*node).pos);
-	bait__checker__Checker_stmt(c, &(*node).init);
+	bait__checker__Checker_stmt_id(c, (*node).init);
 	{
-		(void)(bait__checker__Checker_expr(c, &(*node).cond));
+		(void)(bait__checker__Checker_expr_id(c, (*node).cond));
 	}
-	bait__checker__Checker_stmt(c, &(*node).inc);
+	bait__checker__Checker_stmt_id(c, (*node).inc);
 	bool loop_safe = c->is_loop;
 	c->is_loop = true;
-	bait__checker__Checker_stmts(c, &(*node).stmts);
+	bait__checker__Checker_stmts(c, (*node).stmts);
 	c->is_loop = loop_safe;
 	bait__checker__Checker_close_scope(c);
 }
@@ -13638,13 +13128,13 @@ void bait__checker__Checker_for_classic_loop(bait__checker__Checker* c, bait__as
 void bait__checker__Checker_for_in_loop(bait__checker__Checker* c, bait__ast__ForInLoop* node) {
 	bait__checker__Checker_open_scope(c);
 	bait__checker__Checker_register_label(c, (*node).label, (*node).pos);
-	(*node).expr_type = bait__checker__Checker_expr(c, &(*node).expr);
+	(*node).expr_type = bait__checker__Checker_expr_id(c, (*node).expr);
 	bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*c->table, (*node).expr_type);
 	bait__ast__Type idx_type = bait__ast__I32_TYPE;
 	if (sym->kind == bait__ast__TypeKind__array) {
 		(*node).val_type = ((*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(sym->info))).elem_type;
 	} else if (sym->kind == bait__ast__TypeKind__map) {
-		if (((*node).idxvar.typ == 189)) {
+		if ((bait__ast__Pool_expr(*c->pool, (*node).idxvar).typ == 189)) {
 			bait__checker__Checker_error(c, from_c_string("iterate a map using `for key, val in mymap {}`"), (*node).pos);
 		}
 		bait__ast__MapInfo info = (*v_bait__ast__MapInfo_from_bait__ast__TypeInfo(sym->info));
@@ -13655,28 +13145,29 @@ void bait__checker__Checker_for_in_loop(bait__checker__Checker* c, bait__ast__Fo
 	} else {
 		bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("cannot iterate over "), sym->mix_name, from_c_string(""), })), (*node).pos);
 	}
-	if (((*node).idxvar.typ == 177)) {
-		bait__ast__Ident idxvar = (*v_bait__ast__Ident_from_bait__ast__Expr((*node).idxvar));
+	if ((bait__ast__Pool_expr(*c->pool, (*node).idxvar).typ == 177)) {
+		bait__ast__Ident idxvar = (*v_bait__ast__Ident_from_bait__ast__Expr(bait__ast__Pool_expr(*c->pool, (*node).idxvar)));
 		bait__context__Scope_register(c->scope, idxvar.name, (bait__context__ScopeObject){.kind = 0, .typ = idx_type, .smartcast_from = 0, .is_pub = 0, .is_mut = 0, .pkg = {0}, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}});
 	}
 	bait__context__Scope_register(c->scope, (*node).valvar.name, (bait__context__ScopeObject){.kind = 0, .typ = (*node).val_type, .smartcast_from = 0, .is_pub = 0, .is_mut = (*node).valvar.is_mut, .pkg = {0}, .expr = v_bait__ast__Void_to_bait__ast__Expr((bait__ast__Void){}), .noreturn = 0, .return_type = 0, .params = new_array(0, 0, sizeof(bait__ast__Param)), .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .generic_names = new_array(0, 0, sizeof(string)), .key = {0}});
 	if ((*node).valvar.is_mut) {
-		bait__checker__Checker_expect_mutable(c, (*node).expr);
+		bait__checker__Checker_expect_mutable(c, bait__ast__Pool_expr(*c->pool, (*node).expr));
 	}
 	bool loop_safe = c->is_loop;
 	c->is_loop = true;
-	bait__checker__Checker_stmts(c, &(*node).stmts);
+	bait__checker__Checker_stmts(c, (*node).stmts);
 	c->is_loop = loop_safe;
 	bait__checker__Checker_close_scope(c);
 }
 
 void bait__checker__Checker_static_decl(bait__checker__Checker* c, bait__ast__StaticDecl* node) {
-	Result_bait__ast__Type_ _r63_5185 = bait__checker__Checker_non_void_expr(c, &(*node).expr);
-	if (_r63_5185.is_error) {
-		string err = _r63_5185.msg;
+	bait__ast__Expr expr = bait__ast__Pool_expr(*c->pool, (*node).expr);
+	Result_bait__ast__Type_ _r64_5565 = bait__checker__Checker_non_void_expr(c, &expr);
+	if (_r64_5565.is_error) {
+		string err = _r64_5565.msg;
 		return ;
 	}
-	(*node).typ = _r63_5185.data;
+	(*node).typ = _r64_5565.data;
 	bait__context__Scope_update_type((*(bait__context__Scope**)(map_get_or_init(&c->sema_ctx->scopes, c->pkg, NULL))), (*node).name, (*node).typ);
 }
 
@@ -13716,7 +13207,7 @@ void bait__checker__Checker_struct_decl(bait__checker__Checker* c, bait__ast__St
 		for (i32 j = 0; j < i; j += 1) {
 			if (string_eq((*field).name, (*(bait__ast__StructField*)(Array_get(node.fields, j))).name)) {
 				bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("duplicate field name "), (*field).name, from_c_string(""), })), (*field).pos);
-				goto _t671;
+				goto _t683;
 			}
 		}
 		bait__checker__Checker_check_struct_field_attrs(c, node);
@@ -13724,17 +13215,18 @@ void bait__checker__Checker_struct_decl(bait__checker__Checker* c, bait__ast__St
 		if (!bait__checker__Checker_does_type_exist(c, sym, (*field).pos)) {
 			continue;
 		}
-		if (((*field).expr.typ == 191)) {
+		if ((*field).expr == bait__ast__NO_EXPR) {
 			continue;
 		}
 		c->expected_type = (*field).typ;
-		bait__ast__Type typ = bait__checker__Checker_expr(c, &(*field).expr);
+		bait__ast__Expr def_expr = bait__ast__Pool_expr(*c->pool, (*field).expr);
+		bait__ast__Type typ = bait__checker__Checker_expr(c, &def_expr);
 		c->expected_type = bait__ast__VOID_TYPE;
 		(*field).expr_type = typ;
 		if (!bait__checker__Checker_check_types(*c, typ, (*field).typ)) {
-			bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("default value not matches field type "), bait__ast__Table_type_name(*c->table, (*field).typ), from_c_string(""), })), bait__ast__Expr_pos((*field).expr));
+			bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("default value not matches field type "), bait__ast__Table_type_name(*c->table, (*field).typ), from_c_string(""), })), bait__ast__Expr_pos(def_expr));
 		}
-	_t671: ;
+	_t683: ;
 	}
 	outer: ;
 	bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*c->table, node.typ);
@@ -13747,7 +13239,7 @@ void bait__checker__Checker_struct_decl(bait__checker__Checker* c, bait__ast__St
 bait__ast__Type bait__checker__Checker_concrete_type(bait__checker__Checker* c, bait__ast__Type typ) {
 	bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*c->table, typ);
 	if (sym->kind == bait__ast__TypeKind__generic && c->cur_concrete_types.length > 0) {
-		i32 i = Array_index_string(c->cur_fun.generic_names, sym->mix_name);
+		i32 i = Array_index_string(c->cur_generic_names, sym->mix_name);
 		if (i < 0 || i >= c->cur_concrete_types.length) {
 			return typ;
 		}
@@ -13757,8 +13249,8 @@ bait__ast__Type bait__checker__Checker_concrete_type(bait__checker__Checker* c, 
 	if (sym->kind == bait__ast__TypeKind__generic_inst && c->cur_concrete_types.length > 0) {
 		bait__ast__GenericInst inst = (*v_bait__ast__GenericInst_from_bait__ast__TypeInfo(sym->info));
 		Array_bait__ast__Type conc = new_array(0, 0, sizeof(bait__ast__Type));
-		for (i32 _t678 = 0; _t678 < inst.concrete_types.length; _t678++) {
-			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(inst.concrete_types, _t678)));
+		for (i32 _t690 = 0; _t690 < inst.concrete_types.length; _t690++) {
+			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(inst.concrete_types, _t690)));
 			Array_push(&conc, (bait__ast__Type[]){bait__checker__Checker_concrete_type(c, t)});
 		}
 		return bait__ast__Type_set_nr_amp(bait__ast__Table_find_or_register_generic_inst(c->table, sym->parent, conc), bait__ast__Type_get_nr_amp(typ));
@@ -13776,7 +13268,7 @@ bait__ast__Type bait__checker__Checker_struct_init(bait__checker__Checker* c, ba
 		bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("undefined struct "), (*node).name, from_c_string(""), })), (*node).pos);
 		return bait__ast__ERROR_TYPE;
 	}
-	if (!((sym->info.typ == 233))) {
+	if (!((sym->info.typ == 238))) {
 		bait__checker__Checker_error(c, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("cannot use "), sym->mix_name, from_c_string(" as struct"), })), (*node).pos);
 		return bait__ast__ERROR_TYPE;
 	}
@@ -13786,14 +13278,14 @@ bait__ast__Type bait__checker__Checker_struct_init(bait__checker__Checker* c, ba
 	}
 	bait__checker__Checker_check_init_field_values(c, (*node), (*v_bait__ast__StructInfo_from_bait__ast__TypeInfo(sym->info)));
 	(*node).name = sym->mix_name;
-	for (i32 _t681 = 0; _t681 < (*node).fields.length; _t681++) {
-		bait__ast__StructInitField* field = &(*(bait__ast__StructInitField*)(Array_get((*node).fields, _t681)));
+	for (i32 _t693 = 0; _t693 < (*node).fields.length; _t693++) {
+		bait__ast__StructInitField* field = &(*(bait__ast__StructInitField*)(Array_get((*node).fields, _t693)));
 		bait__ast__StructField def = bait__ast__TypeSymbol_find_field(*sym, (*field).name, (*c->table));
 		if (def.name.length == 0) {
 			bait__checker__Checker_error(c, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("struct "), sym->mix_name, from_c_string(" has no field "), (*field).name, from_c_string(""), })), (*node).pos);
 		}
 		c->expected_type = def.typ;
-		bait__ast__Type expr_type = bait__checker__Checker_expr(c, &(*field).expr);
+		bait__ast__Type expr_type = bait__checker__Checker_expr_id(c, (*field).expr);
 		(*field).typ = expr_type;
 		if (def.typ == bait__ast__ERROR_TYPE || expr_type == bait__ast__ERROR_TYPE) {
 			continue;
@@ -13806,16 +13298,16 @@ bait__ast__Type bait__checker__Checker_struct_init(bait__checker__Checker* c, ba
 }
 
 void bait__checker__Checker_check_init_field_values(bait__checker__Checker* c, bait__ast__StructInit init, bait__ast__StructInfo info) {
-	for (i32 _t684 = 0; _t684 < info.fields.length; _t684++) {
-		bait__ast__StructField def_field = (*(bait__ast__StructField*)(Array_get(info.fields, _t684)));
+	for (i32 _t696 = 0; _t696 < info.fields.length; _t696++) {
+		bait__ast__StructField def_field = (*(bait__ast__StructField*)(Array_get(info.fields, _t696)));
 		bool is_required = bait__ast__Type_get_nr_amp(def_field.typ) > 0;
 		if (!is_required) {
 			bait__ast__TypeSymbol* def_sym = bait__ast__Table_get_final_sym(*c->table, bait__ast__Table_get_sym(*c->table, def_field.typ));
 			is_required = def_sym->kind == bait__ast__TypeKind__sum_type || def_sym->kind == bait__ast__TypeKind__fun_;
 		}
 		if (!is_required) {
-			for (i32 _t686 = 0; _t686 < def_field.attrs.length; _t686++) {
-				bait__ast__Attribute attr = (*(bait__ast__Attribute*)(Array_get(def_field.attrs, _t686)));
+			for (i32 _t698 = 0; _t698 < def_field.attrs.length; _t698++) {
+				bait__ast__Attribute attr = (*(bait__ast__Attribute*)(Array_get(def_field.attrs, _t698)));
 				if (string_eq(attr.name, from_c_string("required"))) {
 					is_required = true;
 				}
@@ -13824,12 +13316,12 @@ void bait__checker__Checker_check_init_field_values(bait__checker__Checker* c, b
 		if (!is_required) {
 			continue;
 		}
-		if (!((def_field.expr.typ == 191))) {
+		if (def_field.expr != bait__ast__NO_EXPR) {
 			continue;
 		}
 		bool is_present = false;
-		for (i32 _t689 = 0; _t689 < init.fields.length; _t689++) {
-			bait__ast__StructInitField inited = (*(bait__ast__StructInitField*)(Array_get(init.fields, _t689)));
+		for (i32 _t701 = 0; _t701 < init.fields.length; _t701++) {
+			bait__ast__StructInitField inited = (*(bait__ast__StructInitField*)(Array_get(init.fields, _t701)));
 			if (string_eq(inited.name, def_field.name)) {
 				is_present = true;
 				break;
@@ -13873,7 +13365,7 @@ bool bait__checker__Checker_check_types(bait__checker__Checker c, bait__ast__Typ
 		return true;
 	}
 	if (exp_sym->kind == bait__ast__TypeKind__array && got_sym->kind == bait__ast__TypeKind__array) {
-		if (!((exp_sym->info.typ == 234)) || !((got_sym->info.typ == 234))) {
+		if (!((exp_sym->info.typ == 239)) || !((got_sym->info.typ == 239))) {
 			return true;
 		}
 		bait__ast__ArrayInfo got_info = (*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(got_sym->info));
@@ -13944,12 +13436,12 @@ bool bait__checker__Checker_does_type_exist(bait__checker__Checker* c, bait__ast
 	if (sym->kind == bait__ast__TypeKind__other || sym->kind == bait__ast__TypeKind__string) {
 		return true;
 	}
-	if (sym->kind == bait__ast__TypeKind__array && (sym->info.typ == 234)) {
+	if (sym->kind == bait__ast__TypeKind__array && (sym->info.typ == 239)) {
 		bait__ast__ArrayInfo info = (*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(sym->info));
 		bait__ast__TypeSymbol* elem_sym = bait__ast__Table_get_sym(*c->table, info.elem_type);
 		return bait__checker__Checker_does_type_exist(c, elem_sym, pos);
 	}
-	if (sym->kind == bait__ast__TypeKind__map && (sym->info.typ == 235)) {
+	if (sym->kind == bait__ast__TypeKind__map && (sym->info.typ == 240)) {
 		bait__ast__MapInfo info = (*v_bait__ast__MapInfo_from_bait__ast__TypeInfo(sym->info));
 		bait__ast__TypeSymbol* key_sym = bait__ast__Table_get_sym(*c->table, info.key_type);
 		bait__ast__TypeSymbol* val_sym = bait__ast__Table_get_sym(*c->table, info.val_type);
@@ -13964,8 +13456,8 @@ bool bait__checker__Checker_does_type_exist(bait__checker__Checker* c, bait__ast
 	}
 	if (sym->kind == bait__ast__TypeKind__sum_type) {
 		bait__ast__SumTypeInfo info = (*v_bait__ast__SumTypeInfo_from_bait__ast__TypeInfo(sym->info));
-		for (i32 _t724 = 0; _t724 < info.variants.length; _t724++) {
-			bait__ast__Type variant = (*(bait__ast__Type*)(Array_get(info.variants, _t724)));
+		for (i32 _t736 = 0; _t736 < info.variants.length; _t736++) {
+			bait__ast__Type variant = (*(bait__ast__Type*)(Array_get(info.variants, _t736)));
 			bait__ast__TypeSymbol* var_sym = bait__ast__Table_get_sym(*c->table, variant);
 			if (!bait__checker__Checker_does_type_exist(c, var_sym, pos)) {
 				return false;
@@ -13975,8 +13467,8 @@ bool bait__checker__Checker_does_type_exist(bait__checker__Checker* c, bait__ast
 	}
 	if (sym->kind == bait__ast__TypeKind__fun_) {
 		bait__ast__FunInfo info = (*v_bait__ast__FunInfo_from_bait__ast__TypeInfo(sym->info));
-		for (i32 _t726 = 0; _t726 < info.param_types.length; _t726++) {
-			bait__ast__Type param_type = (*(bait__ast__Type*)(Array_get(info.param_types, _t726)));
+		for (i32 _t738 = 0; _t738 < info.param_types.length; _t738++) {
+			bait__ast__Type param_type = (*(bait__ast__Type*)(Array_get(info.param_types, _t738)));
 			bait__ast__TypeSymbol* param_sym = bait__ast__Table_get_sym(*c->table, param_type);
 			if (!bait__checker__Checker_does_type_exist(c, param_sym, pos)) {
 				return false;
@@ -14012,13 +13504,13 @@ string bait__util__escape__char(string s, u8 esc_char) {
 }
 
 string bait__util__escape__linebreak(string s) {
-	string _t731;
+	string _t743;
 	if (string_eq(os__platform(), from_c_string("windows"))) {
-		_t731 = string_replace(s, from_c_string("\r\n"), from_c_string("\\r\\n"));
+		_t743 = string_replace(s, from_c_string("\r\n"), from_c_string("\\r\\n"));
 	} else {
-		_t731 = string_replace(s, from_c_string("\n"), from_c_string("\\n"));
+		_t743 = string_replace(s, from_c_string("\n"), from_c_string("\\n"));
 	}
-	return _t731;
+	return _t743;
 }
 
 string bait__util__escape__shell(string s) {
@@ -14027,45 +13519,45 @@ string bait__util__escape__shell(string s) {
 
 
 void bait__gen__js__Gen_assert_stmt(bait__gen__js__Gen* g, bait__ast__AssertStmt node) {
-	if ((node.expr.typ == 179)) {
+	if ((bait__ast__Pool_expr(*g->pool, node.expr).typ == 179)) {
 		bait__gen__js__Gen_assert_infix(g, node);
 		return ;
 	}
 	bait__gen__js__Gen_write(g, from_c_string("if ("));
-	bait__gen__js__Gen_expr(g, node.expr);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__js__Gen_writeln(g, from_c_string(") {"));
 	bait__gen__js__Gen_writeln(g, from_c_string("\tTestRunner_pass(builtin__test_runner)"));
 	bait__gen__js__Gen_writeln(g, from_c_string("} else {"));
 	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\tTestRunner_fail(builtin__test_runner, "), i32_str(node.pos.line), from_c_string(", from_js_string(\"assert "), })));
-	bait__gen__js__Gen_assert_side_src(g, node.expr);
+	bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__js__Gen_writeln(g, from_c_string("\"))"));
 	bait__gen__js__Gen_writeln(g, from_c_string("}"));
 }
 
 void bait__gen__js__Gen_assert_infix(bait__gen__js__Gen* g, bait__ast__AssertStmt node) {
-	bait__ast__InfixExpr expr = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(node.expr));
+	bait__ast__InfixExpr expr = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(bait__ast__Pool_expr(*g->pool, node.expr)));
 	string tmpl = bait__gen__js__Gen_new_temp_var(g);
 	string tmpr = bait__gen__js__Gen_new_temp_var(g);
 	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("const "), tmpl, from_c_string(" = "), })));
-	bait__gen__js__Gen_expr(g, expr.left);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, expr.left));
 	bait__gen__js__Gen_writeln(g, from_c_string(""));
 	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("const "), tmpr, from_c_string(" = "), })));
-	bait__gen__js__Gen_expr(g, expr.right);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, expr.right));
 	bait__gen__js__Gen_writeln(g, from_c_string(""));
-	bait__ast__InfixExpr new_infix = (bait__ast__InfixExpr){.left_type = expr.left_type, .right_type = expr.right_type, .op = expr.op, .right = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = tmpr, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}), .left = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = tmpl, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}), .is_match = 0, .pos = {0}};
+	bait__ast__InfixExpr new_infix = (bait__ast__InfixExpr){.left_type = expr.left_type, .right_type = expr.right_type, .op = expr.op, .right = bait__ast__Pool_add_expr(g->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = tmpr, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .left = bait__ast__Pool_add_expr(g->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = tmpl, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .is_match = 0, .pos = {0}};
 	bait__gen__js__Gen_write(g, from_c_string("if ("));
 	bait__gen__js__Gen_expr(g, v_bait__ast__InfixExpr_to_bait__ast__Expr(new_infix));
 	bait__gen__js__Gen_writeln(g, from_c_string(") {"));
 	bait__gen__js__Gen_writeln(g, from_c_string("\tTestRunner_pass(builtin__test_runner)"));
 	bait__gen__js__Gen_writeln(g, from_c_string("} else {"));
 	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\tTestRunner_fail_infix(builtin__test_runner, "), i32_str(node.pos.line), from_c_string(", from_js_string(\"assert "), })));
-	bait__gen__js__Gen_assert_side_src(g, expr.left);
+	bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, expr.left));
 	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(" "), bait__token__Token_js_repr(expr.op), from_c_string(" "), })));
-	bait__gen__js__Gen_assert_side_src(g, expr.right);
+	bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, expr.right));
 	bait__gen__js__Gen_write(g, from_c_string("\"), "));
-	bait__gen__js__Gen_expr_to_string(g, new_infix.left, expr.left_type);
+	bait__gen__js__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, new_infix.left), expr.left_type);
 	bait__gen__js__Gen_write(g, from_c_string(", "));
-	bait__gen__js__Gen_expr_to_string(g, new_infix.right, expr.right_type);
+	bait__gen__js__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, new_infix.right), expr.right_type);
 	bait__gen__js__Gen_writeln(g, from_c_string(")"));
 	bait__gen__js__Gen_writeln(g, from_c_string("}"));
 }
@@ -14076,21 +13568,21 @@ void bait__gen__js__Gen_assert_side_src(bait__gen__js__Gen* g, bait__ast__Expr n
 	} else if ((node.typ == 180)) {
 		bait__gen__js__Gen_integer_literal(g, (*node.v_bait__ast__IntegerLiteral));
 	} else if ((node.typ == 179)) {
-		bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__InfixExpr).left);
+		bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__InfixExpr).left));
 		bait__gen__js__Gen_write(g, from_c_string(" "));
 		bait__gen__js__Gen_write(g, bait__token__Token_js_repr((*node.v_bait__ast__InfixExpr).op));
 		bait__gen__js__Gen_write(g, from_c_string(" "));
-		bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__InfixExpr).right);
+		bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__InfixExpr).right));
 	} else if ((node.typ == 183)) {
 		bait__gen__js__Gen_write(g, bait__token__Token_js_repr((*node.v_bait__ast__PrefixExpr).op));
-		bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__PrefixExpr).right);
+		bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__PrefixExpr).right));
 	} else if ((node.typ == 182)) {
 		bait__gen__js__Gen_write(g, from_c_string("("));
-		bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__ParExpr).expr);
+		bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__ParExpr).expr));
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 	} else if ((node.typ == 168)) {
 		bait__gen__js__Gen_write(g, from_c_string("("));
-		bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__AsCast).expr);
+		bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__AsCast).expr));
 		bait__gen__js__Gen_write(g, from_c_string(" as "));
 		bait__gen__js__Gen_write(g, bait__ast__Table_type_name(*g->table, (*node.v_bait__ast__AsCast).target));
 		bait__gen__js__Gen_write(g, from_c_string(")"));
@@ -14105,8 +13597,8 @@ void bait__gen__js__Gen_assert_side_src(bait__gen__js__Gen* g, bait__ast__Expr n
 	} else if ((node.typ == 167)) {
 		bait__gen__js__Gen_write(g, from_c_string("["));
 		for (i32 i = 0; i < (*node.v_bait__ast__ArrayInit).exprs.length; i++) {
-			bait__ast__Expr expr = (*(bait__ast__Expr*)(Array_get((*node.v_bait__ast__ArrayInit).exprs, i)));
-			bait__gen__js__Gen_assert_side_src(g, expr);
+			bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get((*node.v_bait__ast__ArrayInit).exprs, i)));
+			bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, id));
 			if (i < (i32)((*node.v_bait__ast__ArrayInit).exprs.length - 1)) {
 				bait__gen__js__Gen_write(g, from_c_string(", "));
 			}
@@ -14115,17 +13607,19 @@ void bait__gen__js__Gen_assert_side_src(bait__gen__js__Gen* g, bait__ast__Expr n
 	} else if ((node.typ == 177)) {
 		bait__gen__js__Gen_write(g, bait__ast__Ident_full_name((*node.v_bait__ast__Ident)));
 	} else if ((node.typ == 178)) {
-		bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__IndexExpr).left);
+		bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__IndexExpr).left));
 		bait__gen__js__Gen_write(g, from_c_string("["));
-		bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__IndexExpr).index);
+		bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__IndexExpr).index));
 		bait__gen__js__Gen_write(g, from_c_string("]"));
 	} else if ((node.typ == 185)) {
-		bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__SelectorExpr).expr);
+		bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__SelectorExpr).expr));
 		bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("."), (*node.v_bait__ast__SelectorExpr).field_name, from_c_string(""), })));
 	} else if ((node.typ == 171)) {
 		if ((*node.v_bait__ast__CallExpr).is_method) {
-			bait__gen__js__Gen_assert_side_src(g, (*node.v_bait__ast__CallExpr).left);
+			bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__CallExpr).left));
 			bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("."), (*node.v_bait__ast__CallExpr).name, from_c_string(""), })));
+		} else if (bait__ast__CallExpr_is_expr_call((*node.v_bait__ast__CallExpr))) {
+			bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__CallExpr).left));
 		} else {
 			bait__gen__js__Gen_write(g, bait__ast__CallExpr_full_name((*node.v_bait__ast__CallExpr)));
 		}
@@ -14135,7 +13629,7 @@ void bait__gen__js__Gen_assert_side_src(bait__gen__js__Gen* g, bait__ast__Expr n
 			if (arg.is_mut) {
 				bait__gen__js__Gen_write(g, from_c_string("mut "));
 			}
-			bait__gen__js__Gen_assert_side_src(g, arg.expr);
+			bait__gen__js__Gen_assert_side_src(g, bait__ast__Pool_expr(*g->pool, arg.expr));
 			if (i < (i32)((*node.v_bait__ast__CallExpr).args.length - 1)) {
 				bait__gen__js__Gen_write(g, from_c_string(", "));
 			}
@@ -14178,8 +13672,8 @@ void bait__gen__js__Gen_generate_str_fun(bait__gen__js__Gen* g, bait__ast__Type 
 		if (info.fields.length > 0) {
 			strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\ts += \""), bait__gen__js__LB, from_c_string("\"\n"), })));
 		}
-		for (i32 _t743 = 0; _t743 < info.fields.length; _t743++) {
-			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(info.fields, _t743)));
+		for (i32 _t755 = 0; _t755 < info.fields.length; _t755++) {
+			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(info.fields, _t755)));
 			if (typ == field.typ) {
 				strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("\ts += space + \"  "), field.name, from_c_string(" = "), sym->mix_name, from_c_string("{...}"), bait__gen__js__LB, from_c_string("\"\n"), })));
 				continue;
@@ -14204,8 +13698,8 @@ void bait__gen__js__Gen_generate_str_fun(bait__gen__js__Gen* g, bait__ast__Type 
 	if (sym->kind == bait__ast__TypeKind__sum_type) {
 		bait__ast__SumTypeInfo info = (*v_bait__ast__SumTypeInfo_from_bait__ast__TypeInfo(sym->info));
 		strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("function "), name, from_c_string("(it, indent) {\n"), })));
-		for (i32 _t747 = 0; _t747 < info.variants.length; _t747++) {
-			bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t747)));
+		for (i32 _t759 = 0; _t759 < info.variants.length; _t759++) {
+			bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t759)));
 			bait__ast__TypeSymbol* var_sym = bait__ast__Table_get_sym(*g->table, var);
 			strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\tif (it instanceof "), bait__gen__js__js_esc(var_sym->mix_name), from_c_string(") {\n		return "), bait__gen__js__Gen_get_str_fun(g, var), from_c_string("(it, indent)\n	}\n"), })));
 		}
@@ -14215,8 +13709,8 @@ void bait__gen__js__Gen_generate_str_fun(bait__gen__js__Gen* g, bait__ast__Type 
 	if (sym->kind == bait__ast__TypeKind__enum_) {
 		strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("function "), name, from_c_string("(it) {\n	switch(it) {\n"), })));
 		bait__ast__EnumInfo info = (*v_bait__ast__EnumInfo_from_bait__ast__TypeInfo(sym->info));
-		for (i32 _t748 = 0; _t748 < info.vals.length; _t748++) {
-			string val = (*(string*)(Array_get(info.vals, _t748)));
+		for (i32 _t760 = 0; _t760 < info.vals.length; _t760++) {
+			string val = (*(string*)(Array_get(info.vals, _t760)));
 			strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("\t\tcase "), bait__gen__js__js_esc(sym->mix_name), from_c_string("."), val, from_c_string(": return from_js_string(\""), val, from_c_string("\")\n"), })));
 		}
 		strings__Builder_write(&g->fun_decls_out, from_c_string("\t}\n}\n\n"));
@@ -14239,33 +13733,33 @@ void bait__gen__js__Gen_comptime_var(bait__gen__js__Gen* g, bait__ast__ComptimeV
 }
 
 string bait__gen__js__Gen_get_comptime_val(bait__gen__js__Gen* g, enum bait__token__ComptimeVar kind, bait__token__Pos pos) {
-	string _t750;
+	string _t762;
 	if (kind == bait__token__ComptimeVar__pkg) {
-		_t750 = g->pkg;
+		_t762 = g->pkg;
 	} else if (kind == bait__token__ComptimeVar__abs_file) {
-		_t750 = string_replace(os__abs_path(g->path), from_c_string("\\"), from_c_string("\\\\"));
+		_t762 = string_replace(os__abs_path(g->path), from_c_string("\\"), from_c_string("\\\\"));
 	} else if (kind == bait__token__ComptimeVar__file) {
-		_t750 = string_replace(g->path, from_c_string("\\"), from_c_string("\\\\"));
+		_t762 = string_replace(g->path, from_c_string("\\"), from_c_string("\\\\"));
 	} else if (kind == bait__token__ComptimeVar__dir) {
-		_t750 = os__dir(bait__gen__js__Gen_get_comptime_val(g, bait__token__ComptimeVar__abs_file, pos));
+		_t762 = os__dir(bait__gen__js__Gen_get_comptime_val(g, bait__token__ComptimeVar__abs_file, pos));
 	} else if (kind == bait__token__ComptimeVar__line) {
-		_t750 = i32_str(pos.line);
+		_t762 = i32_str(pos.line);
 	} else if (kind == bait__token__ComptimeVar__file_line) {
 			string file = bait__gen__js__Gen_get_comptime_val(g, bait__token__ComptimeVar__file, pos);
 		string line = bait__gen__js__Gen_get_comptime_val(g, bait__token__ComptimeVar__line, pos);
-		_t750 = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), file, from_c_string(":"), line, from_c_string(""), }));
+		_t762 = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), file, from_c_string(":"), line, from_c_string(""), }));
 	} else if (kind == bait__token__ComptimeVar__fun_) {
-		_t750 = g->cur_fun.name;
+		_t762 = g->cur_fun.name;
 	} else if (kind == bait__token__ComptimeVar__baitexe) {
-		_t750 = bait__gen__js__Gen_comptime_baitexe(g);
+		_t762 = bait__gen__js__Gen_comptime_baitexe(g);
 	} else if (kind == bait__token__ComptimeVar__baitdir) {
-		_t750 = bait__gen__js__Gen_comptime_baitdir(g);
+		_t762 = bait__gen__js__Gen_comptime_baitdir(g);
 	} else if (kind == bait__token__ComptimeVar__baithash) {
-		_t750 = bait__gen__js__Gen_comptime_baithash(g);
+		_t762 = bait__gen__js__Gen_comptime_baithash(g);
 	} else if (kind == bait__token__ComptimeVar__unknown) {
 		panic(from_c_string("this should never happen"));
 	}
-	return _t750;
+	return _t762;
 }
 
 string bait__gen__js__Gen_comptime_baitexe(bait__gen__js__Gen* g) {
@@ -14360,28 +13854,31 @@ string bait__gen__js__Gen_expr_string(bait__gen__js__Gen* g, bait__ast__Expr exp
 }
 
 void bait__gen__js__Gen_anon_fun(bait__gen__js__Gen* g, bait__ast__AnonFun node) {
+	bait__ast__FunDecl decl = (*v_bait__ast__FunDecl_from_bait__ast__Stmt(bait__ast__Pool_stmt(*g->pool, node.decl)));
+	bait__ast__FunDecl last_fun = g->cur_fun;
+	g->cur_fun = decl;
 	bait__gen__js__Gen_write(g, from_c_string("function ("));
-	for (i32 i = 0; i < node.decl.params.length; i++) {
-		bait__ast__Param param = (*(bait__ast__Param*)(Array_get(node.decl.params, i)));
+	for (i32 i = 0; i < decl.params.length; i++) {
+		bait__ast__Param param = (*(bait__ast__Param*)(Array_get(decl.params, i)));
 		bait__gen__js__Gen_write(g, param.name);
-		if (i < (i32)(node.decl.params.length - 1)) {
+		if (i < (i32)(decl.params.length - 1)) {
 			bait__gen__js__Gen_write(g, from_c_string(", "));
 		}
 	}
 	bait__gen__js__Gen_writeln(g, from_c_string(") {"));
-	Array_string old_ref_vars = bait__gen__js__Gen_ref_params(g, node.decl.params, false);
-	bait__gen__js__Gen_stmts(g, node.decl.stmts);
+	Array_string old_ref_vars = bait__gen__js__Gen_ref_params(g, decl.params, false);
+	bait__gen__js__Gen_stmts(g, decl.stmts);
 	g->ref_vars = old_ref_vars;
+	g->cur_fun = last_fun;
 	bait__gen__js__Gen_write(g, from_c_string("}"));
 }
 
 void bait__gen__js__Gen_array_init(bait__gen__js__Gen* g, bait__ast__ArrayInit node) {
-	bait__gen__js__Gen_write(g, from_c_string("new bait_Array({ data: "));
-	if ((node.length_expr.typ == 191)) {
-		bait__gen__js__Gen_write(g, from_c_string("["));
+	if (node.length_expr == bait__ast__NO_EXPR) {
+		bait__gen__js__Gen_write(g, from_c_string("new bait_Array({ data: ["));
 		for (i32 i = 0; i < node.exprs.length; i++) {
-			bait__ast__Expr expr = (*(bait__ast__Expr*)(Array_get(node.exprs, i)));
-			bait__gen__js__Gen_expr_value(g, expr, node.elem_type);
+			bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get(node.exprs, i)));
+			bait__gen__js__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, id), node.elem_type);
 			if (i < (i32)(node.exprs.length - 1)) {
 				bait__gen__js__Gen_write(g, from_c_string(", "));
 			}
@@ -14389,17 +13886,23 @@ void bait__gen__js__Gen_array_init(bait__gen__js__Gen* g, bait__ast__ArrayInit n
 		bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("], length: "), i32_str(node.exprs.length), from_c_string(" })"), })));
 		return ;
 	}
-	string len = bait__gen__js__Gen_expr_string(g, node.length_expr);
-	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("Array.from({ length: "), len, from_c_string(" }, (v, i) => "), })));
+	bait__gen__js__Gen_write(g, from_c_string("from_js_arr(Array.from({ length: "));
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.length_expr));
+	if (node.cap_expr != bait__ast__NO_EXPR) {
+		bait__gen__js__Gen_write(g, from_c_string(", cap: "));
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.cap_expr));
+	}
+	bait__gen__js__Gen_write(g, from_c_string(" }, (v, i) => "));
 	bait__gen__js__Gen_write_default_value(g, node.elem_type);
-	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("), length: "), len, from_c_string(" })"), })));
+	bait__gen__js__Gen_write(g, from_c_string("))"));
 }
 
 void bait__gen__js__Gen_as_cast(bait__gen__js__Gen* g, bait__ast__AsCast node) {
 	if (node.target == bait__ast__I64_TYPE || node.target == bait__ast__U64_TYPE || node.target == bait__ast__U32_TYPE) {
 		bait__gen__js__Gen_write(g, from_c_string("BigInt("));
-		bait__gen__js__Gen_expr(g, node.expr);
-		if ((node.expr.typ == 180) && !bait__gen__js__is_bigint_literal((*v_bait__ast__IntegerLiteral_from_bait__ast__Expr(node.expr)))) {
+		bait__ast__Expr inner = bait__ast__Pool_expr(*g->pool, node.expr);
+		bait__gen__js__Gen_expr(g, inner);
+		if ((inner.typ == 180) && !bait__gen__js__is_bigint_literal((*v_bait__ast__IntegerLiteral_from_bait__ast__Expr(inner)))) {
 			bait__gen__js__Gen_write(g, from_c_string("n"));
 		}
 		bait__gen__js__Gen_write(g, from_c_string(")"));
@@ -14407,29 +13910,29 @@ void bait__gen__js__Gen_as_cast(bait__gen__js__Gen* g, bait__ast__AsCast node) {
 	}
 	bool is_bigint = node.expr_type == bait__ast__I64_TYPE || node.expr_type == bait__ast__U64_TYPE || node.expr_type == bait__ast__U32_TYPE;
 	if (bait__ast__Type_is_int(node.expr_type)) {
-		string _t761;
+		string _t774;
 		if (node.target == bait__ast__I8_TYPE) {
-			_t761 = from_c_string(" << 24 >> 24");
+			_t774 = from_c_string(" << 24 >> 24");
 		} else if (node.target == bait__ast__I16_TYPE) {
-			_t761 = from_c_string(" << 16 >> 16");
+			_t774 = from_c_string(" << 16 >> 16");
 		} else if (node.target == bait__ast__I32_TYPE) {
-			_t761 = from_c_string(" | 0");
+			_t774 = from_c_string(" | 0");
 		} else if (node.target == bait__ast__U8_TYPE) {
-			_t761 = from_c_string(" & 0xFF");
+			_t774 = from_c_string(" & 0xFF");
 		} else if (node.target == bait__ast__U16_TYPE) {
-			_t761 = from_c_string(" & 0xFFFF");
+			_t774 = from_c_string(" & 0xFFFF");
 		} else {
-			_t761 = from_c_string("");
+			_t774 = from_c_string("");
 		}
-		string trunc = _t761;
+		string trunc = _t774;
 		if (trunc.length > 0) {
 			if (is_bigint) {
 				bait__gen__js__Gen_write(g, from_c_string("(Number(BigInt.asUintN(32, "));
-				bait__gen__js__Gen_expr(g, node.expr);
+				bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 				bait__gen__js__Gen_write(g, from_c_string("))"));
 			} else {
 				bait__gen__js__Gen_write(g, from_c_string("(("));
-				bait__gen__js__Gen_expr(g, node.expr);
+				bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 				bait__gen__js__Gen_write(g, from_c_string(")"));
 			}
 			bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), trunc, from_c_string(")"), })));
@@ -14438,11 +13941,11 @@ void bait__gen__js__Gen_as_cast(bait__gen__js__Gen* g, bait__ast__AsCast node) {
 	}
 	if (is_bigint) {
 		bait__gen__js__Gen_write(g, from_c_string("Number("));
-		bait__gen__js__Gen_expr(g, node.expr);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 		return ;
 	}
-	bait__gen__js__Gen_expr(g, node.expr);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 }
 
 void bait__gen__js__Gen_bool_literal(bait__gen__js__Gen* g, bait__ast__BoolLiteral node) {
@@ -14510,15 +14013,17 @@ void bait__gen__js__Gen_index_expr(bait__gen__js__Gen* g, bait__ast__IndexExpr n
 		if (g->is_lhs_assign && !node.is_selector) {
 			g->is_array_map_set = true;
 			bait__gen__js__Gen_write(g, from_c_string("Map_set("));
-			bait__gen__js__Gen_expr(g, node.left);
+			g->is_lhs_assign = false;
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__js__Gen_write(g, from_c_string(", "));
-			bait__gen__js__Gen_expr(g, node.index);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
+			g->is_lhs_assign = true;
 			bait__gen__js__Gen_write(g, from_c_string(", "));
 		} else {
 			bait__gen__js__Gen_write(g, from_c_string("Map_get_or_init("));
-			bait__gen__js__Gen_expr(g, node.left);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__js__Gen_write(g, from_c_string(", "));
-			bait__gen__js__Gen_expr(g, node.index);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
 			bait__gen__js__Gen_write(g, from_c_string(", () => "));
 			bait__ast__MapInfo info = (*v_bait__ast__MapInfo_from_bait__ast__TypeInfo(sym->info));
 			bait__gen__js__Gen_write_default_value(g, info.val_type);
@@ -14530,30 +14035,32 @@ void bait__gen__js__Gen_index_expr(bait__gen__js__Gen* g, bait__ast__IndexExpr n
 		if (g->is_lhs_assign && !node.is_selector) {
 			g->is_array_map_set = true;
 			bait__gen__js__Gen_write(g, from_c_string("Array_set("));
-			bait__gen__js__Gen_expr(g, node.left);
+			g->is_lhs_assign = false;
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__js__Gen_write(g, from_c_string(", "));
-			bait__gen__js__Gen_expr(g, node.index);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
+			g->is_lhs_assign = true;
 			bait__gen__js__Gen_write(g, from_c_string(", "));
 		} else {
 			bait__gen__js__Gen_write(g, from_c_string("Array_get("));
-			bait__gen__js__Gen_expr(g, node.left);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__js__Gen_write(g, from_c_string(", "));
-			bait__gen__js__Gen_expr(g, node.index);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
 			bait__gen__js__Gen_write(g, from_c_string(")"));
 		}
 		return ;
 	}
 	if (sym->kind == bait__ast__TypeKind__string) {
 		bait__gen__js__Gen_write(g, from_c_string("string_get("));
-		bait__gen__js__Gen_expr(g, node.left);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__js__Gen_write(g, from_c_string(", "));
-		bait__gen__js__Gen_expr(g, node.index);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 		return ;
 	}
-	bait__gen__js__Gen_expr(g, node.left);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	bait__gen__js__Gen_write(g, from_c_string("["));
-	bait__gen__js__Gen_expr(g, node.index);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
 	bait__gen__js__Gen_write(g, from_c_string("]"));
 }
 
@@ -14567,9 +14074,9 @@ void bait__gen__js__Gen_infix_expr(bait__gen__js__Gen* g, bait__ast__InfixExpr n
 		}
 		bait__gen__js__Gen_write(g, bait__gen__js__js_name(string_add(string_add(final_lsym->mix_name, from_c_string("_")), overload.name)));
 		bait__gen__js__Gen_write(g, from_c_string("("));
-		bait__gen__js__Gen_expr(g, node.left);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__js__Gen_write(g, from_c_string(", "));
-		bait__gen__js__Gen_expr(g, node.right);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 		return ;
 	}
@@ -14578,9 +14085,9 @@ void bait__gen__js__Gen_infix_expr(bait__gen__js__Gen* g, bait__ast__InfixExpr n
 			bait__gen__js__Gen_write(g, from_c_string("!"));
 		}
 		bait__gen__js__Gen_write(g, from_c_string("eq("));
-		bait__gen__js__Gen_expr(g, node.left);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__js__Gen_write(g, from_c_string(", "));
-		bait__gen__js__Gen_expr(g, node.right);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 		return ;
 	}
@@ -14589,11 +14096,11 @@ void bait__gen__js__Gen_infix_expr(bait__gen__js__Gen* g, bait__ast__InfixExpr n
 	if (wrap) {
 		bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), lsym->mix_name, from_c_string("("), })));
 	}
-	bait__gen__js__Gen_expr(g, node.left);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	bait__gen__js__Gen_write(g, from_c_string(" "));
 	bait__gen__js__Gen_write(g, bait__token__Token_js_repr(node.op));
 	bait__gen__js__Gen_write(g, from_c_string(" "));
-	bait__gen__js__Gen_expr(g, node.right);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 	if (wrap) {
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 	}
@@ -14602,11 +14109,11 @@ void bait__gen__js__Gen_infix_expr(bait__gen__js__Gen* g, bait__ast__InfixExpr n
 void bait__gen__js__Gen_map_init(bait__gen__js__Gen* g, bait__ast__MapInit node) {
 	bait__gen__js__Gen_write(g, from_c_string("new bait_Map({ data: new Map(["));
 	for (i32 i = 0; i < node.keys.length; i++) {
-		bait__ast__Expr key = (*(bait__ast__Expr*)(Array_get(node.keys, i)));
+		bait__ast__ExprId key = (*(bait__ast__ExprId*)(Array_get(node.keys, i)));
 		bait__gen__js__Gen_write(g, from_c_string("["));
-		bait__gen__js__Gen_expr_to_string(g, key, node.key_type);
+		bait__gen__js__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, key), node.key_type);
 		bait__gen__js__Gen_write(g, from_c_string(".str, "));
-		bait__gen__js__Gen_expr_value(g, (*(bait__ast__Expr*)(Array_get(node.vals, i))), node.val_type);
+		bait__gen__js__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__ExprId*)(Array_get(node.vals, i)))), node.val_type);
 		bait__gen__js__Gen_write(g, from_c_string("]"));
 		if (i < (i32)(node.keys.length - 1)) {
 			bait__gen__js__Gen_write(g, from_c_string(", "));
@@ -14617,7 +14124,7 @@ void bait__gen__js__Gen_map_init(bait__gen__js__Gen* g, bait__ast__MapInit node)
 
 void bait__gen__js__Gen_par_expr(bait__gen__js__Gen* g, bait__ast__ParExpr node) {
 	bait__gen__js__Gen_write(g, from_c_string("("));
-	bait__gen__js__Gen_expr(g, node.expr);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__js__Gen_write(g, from_c_string(")"));
 }
 
@@ -14627,38 +14134,39 @@ void bait__gen__js__Gen_prefix_expr(bait__gen__js__Gen* g, bait__ast__PrefixExpr
 		if (sym->kind == bait__ast__TypeKind__number) {
 			bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), sym->mix_name, from_c_string("("), })));
 			bait__gen__js__Gen_write(g, bait__token__Token_js_repr(node.op));
-			bait__gen__js__Gen_expr(g, node.right);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 			bait__gen__js__Gen_write(g, from_c_string(")"));
 			return ;
 		}
 	}
 	if (node.op == bait__token__Token__amp) {
 		if (bait__ast__Type_idx(node.typ) == 0) {
-			bait__gen__js__Gen_expr(g, node.right);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		} else {
-			bait__gen__js__Gen_ref_expr(g, node.right, bait__ast__Type_set_nr_amp(node.typ, (i32)(bait__ast__Type_get_nr_amp(node.typ) - 1)));
+			bait__gen__js__Gen_ref_expr(g, bait__ast__Pool_expr(*g->pool, node.right), bait__ast__Type_set_nr_amp(node.typ, (i32)(bait__ast__Type_get_nr_amp(node.typ) - 1)));
 		}
 		return ;
 	}
 	if (node.op == bait__token__Token__mul) {
-		bait__gen__js__Gen_expr(g, node.right);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		if (bait__ast__Type_idx(node.typ) != 0) {
 			bait__gen__js__Gen_write_deref(g, bait__ast__Type_set_nr_amp(node.typ, (i32)(bait__ast__Type_get_nr_amp(node.typ) + 1)), 1);
 		}
 		return ;
 	}
 	bait__gen__js__Gen_write(g, bait__token__Token_js_repr(node.op));
-	if ((node.right.typ == 179) && ((*v_bait__ast__InfixExpr_from_bait__ast__Expr(node.right))).op == bait__token__Token__key_is) {
+	bait__ast__Expr right = bait__ast__Pool_expr(*g->pool, node.right);
+	if ((right.typ == 179) && ((*v_bait__ast__InfixExpr_from_bait__ast__Expr(right))).op == bait__token__Token__key_is) {
 		bait__gen__js__Gen_write(g, from_c_string("("));
-		bait__gen__js__Gen_expr(g, node.right);
+		bait__gen__js__Gen_expr(g, v_bait__ast__InfixExpr_to_bait__ast__Expr((*right.v_bait__ast__InfixExpr)));
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 		return ;
 	}
-	bait__gen__js__Gen_expr(g, node.right);
+	bait__gen__js__Gen_expr(g, right);
 }
 
 void bait__gen__js__Gen_selector_expr(bait__gen__js__Gen* g, bait__ast__SelectorExpr node) {
-	bait__gen__js__Gen_expr(g, node.expr);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__js__Gen_write_deref(g, node.expr_type, bait__ast__Type_get_nr_amp(node.expr_type));
 	bait__gen__js__Gen_write(g, from_c_string("."));
 	bait__gen__js__Gen_write(g, node.field_name);
@@ -14688,7 +14196,7 @@ void bait__gen__js__Gen_string_inter_literal(bait__gen__js__Gen* g, bait__ast__S
 		bait__gen__js__Gen_write(g, bait__util__escape__char(val, '`'));
 		if (i < node.exprs.length) {
 			bait__gen__js__Gen_write(g, from_c_string("${"));
-			bait__gen__js__Gen_expr_to_string(g, (*(bait__ast__Expr*)(Array_get(node.exprs, i))), (*(bait__ast__Type*)(Array_get(node.expr_types, i))));
+			bait__gen__js__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__ExprId*)(Array_get(node.exprs, i)))), (*(bait__ast__Type*)(Array_get(node.expr_types, i))));
 			bait__gen__js__Gen_write(g, from_c_string(".str}"));
 		}
 	}
@@ -14696,8 +14204,8 @@ void bait__gen__js__Gen_string_inter_literal(bait__gen__js__Gen* g, bait__ast__S
 }
 
 bool bait__gen__js__has_octal_escape(Array_string vals) {
-	for (i32 _t793 = 0; _t793 < vals.length; _t793++) {
-		string val = (*(string*)(Array_get(vals, _t793)));
+	for (i32 _t806 = 0; _t806 < vals.length; _t806++) {
+		string val = (*(string*)(Array_get(vals, _t806)));
 		i32 i = 0;
 		while (i < (i32)(val.length - 1)) {
 			if (string_get(val, i) == '\\') {
@@ -14725,7 +14233,7 @@ void bait__gen__js__Gen_string_inter_concat(bait__gen__js__Gen* g, bait__ast__St
 		bait__gen__js__Gen_write(g, from_c_string("\""));
 		if (i < node.exprs.length) {
 			bait__gen__js__Gen_write(g, from_c_string(" + "));
-			bait__gen__js__Gen_expr_to_string(g, (*(bait__ast__Expr*)(Array_get(node.exprs, i))), (*(bait__ast__Type*)(Array_get(node.expr_types, i))));
+			bait__gen__js__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__ExprId*)(Array_get(node.exprs, i)))), (*(bait__ast__Type*)(Array_get(node.expr_types, i))));
 			bait__gen__js__Gen_write(g, from_c_string(".str"));
 		}
 	}
@@ -14767,8 +14275,8 @@ void bait__gen__js__Gen_expr_to_string(bait__gen__js__Gen* g, bait__ast__Expr ex
 void bait__gen__js__Gen_fun_decl(bait__gen__js__Gen* g, bait__ast__FunDecl node) {
 	if (node.generic_names.length > 0 && map_len(g->cur_concrete_types) == 0) {
 		Array_Array_bait__ast__Type gtypes = (*(Array_Array_bait__ast__Type*)(map_get_or_init(&g->table->generic_fun_types, node.key, _map_init_Array_Array_bait__ast__Type)));
-		for (i32 _t801 = 0; _t801 < gtypes.length; _t801++) {
-			Array_bait__ast__Type conc_types = (*(Array_bait__ast__Type*)(Array_get(gtypes, _t801)));
+		for (i32 _t814 = 0; _t814 < gtypes.length; _t814++) {
+			Array_bait__ast__Type conc_types = (*(Array_bait__ast__Type*)(Array_get(gtypes, _t814)));
 			for (i32 i = 0; i < node.generic_names.length; i++) {
 				string gn = (*(string*)(Array_get(node.generic_names, i)));
 				map_set((Map*)&g->cur_concrete_types, gn, (bait__ast__Type[]){(*(bait__ast__Type*)(Array_get(conc_types, i)))});
@@ -14858,14 +14366,21 @@ void bait__gen__js__Gen_call_expr(bait__gen__js__Gen* g, bait__ast__CallExpr nod
 
 void bait__gen__js__Gen_call_expr_no_or(bait__gen__js__Gen* g, bait__ast__CallExpr node) {
 	if (node.is_method && node.lang != bait__ast__Language__bait) {
-		bait__gen__js__Gen_expr(g, node.left);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__js__Gen_write(g, string_add(string_add(from_c_string("."), node.name), from_c_string("(")));
 		bait__gen__js__Gen_call_args(g, node.args);
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 		return ;
 	}
+	if (bait__ast__CallExpr_is_expr_call(node)) {
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
+		bait__gen__js__Gen_write(g, from_c_string("("));
+		bait__gen__js__Gen_call_args(g, node.args);
+		bait__gen__js__Gen_write(g, from_c_string(")"));
+		return ;
+	}
 	if (node.is_field) {
-		bait__gen__js__Gen_expr(g, node.left);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__js__Gen_write(g, from_c_string("."));
 		bait__gen__js__Gen_write(g, node.name);
 		bait__gen__js__Gen_write(g, from_c_string("("));
@@ -14876,7 +14391,7 @@ void bait__gen__js__Gen_call_expr_no_or(bait__gen__js__Gen* g, bait__ast__CallEx
 	string name = bait__ast__CallExpr_full_name(node);
 	if (node.is_method) {
 		if (string_eq(name, from_c_string("str"))) {
-			bait__gen__js__Gen_expr_to_string(g, node.left, node.left_type);
+			bait__gen__js__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, node.left), node.left_type);
 			return ;
 		}
 		bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*g->table, node.left_type);
@@ -14902,13 +14417,13 @@ void bait__gen__js__Gen_call_expr_no_or(bait__gen__js__Gen* g, bait__ast__CallEx
 	bait__gen__js__Gen_write(g, name);
 	if (!node.is_method && Array_contains_string(bait__gen__js__PRINT_FUNS, node.name)) {
 		bait__gen__js__Gen_write(g, from_c_string("("));
-		bait__gen__js__Gen_expr_to_string(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ);
+		bait__gen__js__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr), (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ);
 		bait__gen__js__Gen_write(g, from_c_string(")"));
 		return ;
 	}
 	bait__gen__js__Gen_write(g, from_c_string("("));
 	if (node.is_method) {
-		bait__gen__js__Gen_expr(g, node.left);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		if (node.args.length > 0) {
 			bait__gen__js__Gen_write(g, from_c_string(", "));
 		}
@@ -14921,11 +14436,11 @@ void bait__gen__js__Gen_call_args(bait__gen__js__Gen* g, Array_bait__ast__CallAr
 	for (i32 i = 0; i < args.length; i++) {
 		bait__ast__CallArg a = (*(bait__ast__CallArg*)(Array_get(args, i)));
 		if (a.is_ref_param) {
-			bait__gen__js__Gen_box_expr(g, a.expr);
+			bait__gen__js__Gen_box_expr(g, bait__ast__Pool_expr(*g->pool, a.expr));
 		} else if (a.exp_type == bait__ast__ANY_TYPE) {
-			bait__gen__js__Gen_expr_value(g, a.expr, a.typ);
+			bait__gen__js__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, a.expr), a.typ);
 		} else {
-			bait__gen__js__Gen_expr(g, a.expr);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, a.expr));
 		}
 		if (i < (i32)(args.length - 1)) {
 			bait__gen__js__Gen_write(g, from_c_string(", "));
@@ -14935,12 +14450,12 @@ void bait__gen__js__Gen_call_args(bait__gen__js__Gen* g, Array_bait__ast__CallAr
 
 void bait__gen__js__Gen_gen_array_method(bait__gen__js__Gen* g, string name, bait__ast__CallExpr node, bait__ast__TypeSymbol* sym) {
 	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("Array_"), name, from_c_string("("), })));
-	bait__gen__js__Gen_expr(g, node.left);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	bait__gen__js__Gen_write(g, from_c_string(", "));
-	bait__gen__js__Gen_expr_value(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ);
+	bait__gen__js__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr), (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ);
 	for (i32 i = 1; i < node.args.length; i += 1) {
 		bait__gen__js__Gen_write(g, from_c_string(", "));
-		bait__gen__js__Gen_expr(g, (*(bait__ast__CallArg*)(Array_get(node.args, i))).expr);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, i))).expr));
 	}
 	bait__gen__js__Gen_write(g, from_c_string(")"));
 }
@@ -14959,6 +14474,14 @@ void bait__gen__js__Gen_if_match(bait__gen__js__Gen* g, bait__ast__IfMatch node)
 		cut = string_trim_left(bait__gen__js__Gen_cut_back_to(g, (*(i32*)(Array_last(g->stmt_offsets)))), from_c_string("\t"));
 		g->empty_line = true;
 		bait__gen__js__Gen_writeln(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("let "), tmp, from_c_string(" = undefined"), })));
+	} else {
+		bait__gen__js__Gen_save_stmt_offset(g);
+	}
+	if (node.subject != bait__ast__NO_EXPR) {
+		bait__gen__js__Gen_save_stmt_offset(g);
+		bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("const "), node.subject_var, from_c_string(" = "), })));
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.subject));
+		bait__gen__js__Gen_writeln(g, from_c_string(""));
 	}
 	string cache_name = bait__gen__js__Gen_match_ref_var(*g, node);
 	string cache_tmp = from_c_string("");
@@ -14979,7 +14502,7 @@ void bait__gen__js__Gen_if_match(bait__gen__js__Gen* g, bait__ast__IfMatch node)
 			string old_tmp = g->match_cache_tmp;
 			g->match_cache_name = cache_name;
 			g->match_cache_tmp = cache_tmp;
-			bait__gen__js__Gen_expr(g, b.cond);
+			bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, b.cond));
 			g->match_cache_name = old_name;
 			g->match_cache_tmp = old_tmp;
 			bait__gen__js__Gen_writeln(g, from_c_string(") {"));
@@ -15009,15 +14532,16 @@ void bait__gen__js__Gen_if_match(bait__gen__js__Gen* g, bait__ast__IfMatch node)
 }
 
 string bait__gen__js__Gen_match_ref_var(bait__gen__js__Gen g, bait__ast__IfMatch node) {
-	if (!node.is_match || node.branches.length == 0 || !(((*(bait__ast__IfBranch*)(Array_get(node.branches, 0))).cond.typ == 179))) {
+	if (!node.is_match || node.branches.length == 0 || !((bait__ast__Pool_expr(*g.pool, (*(bait__ast__IfBranch*)(Array_get(node.branches, 0))).cond).typ == 179))) {
 		return from_c_string("");
 	}
-	bait__ast__InfixExpr cond = (*v_bait__ast__InfixExpr_from_bait__ast__Expr((*(bait__ast__IfBranch*)(Array_get(node.branches, 0))).cond));
-	while (cond.op == bait__token__Token__key_or && (cond.left.typ == 179)) {
-		cond = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(cond.left));
+	bait__ast__InfixExpr cond = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(bait__ast__Pool_expr(*g.pool, (*(bait__ast__IfBranch*)(Array_get(node.branches, 0))).cond)));
+	while (cond.op == bait__token__Token__key_or && (bait__ast__Pool_expr(*g.pool, cond.left).typ == 179)) {
+		cond = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(bait__ast__Pool_expr(*g.pool, cond.left)));
 	}
-	if ((cond.left.typ == 177)) {
-		bait__ast__Ident ident = (*v_bait__ast__Ident_from_bait__ast__Expr(cond.left));
+	bait__ast__Expr cond_left = bait__ast__Pool_expr(*g.pool, cond.left);
+	if ((cond_left.typ == 177)) {
+		bait__ast__Ident ident = (*v_bait__ast__Ident_from_bait__ast__Expr(cond_left));
 		if (ident.pkg.length == 0 && Array_contains_string(g.ref_vars, ident.name)) {
 			return ident.name;
 		}
@@ -15026,10 +14550,10 @@ string bait__gen__js__Gen_match_ref_var(bait__gen__js__Gen g, bait__ast__IfMatch
 }
 
 
-string bait__gen__js__gen(Array_bait__ast__File files, bait__ast__Table* table, bait__preference__Prefs pref) {
-	bait__gen__js__Gen g = (bait__gen__js__Gen){.pref = pref, .table = table, .path = {0}, .pkg = {0}, .type_defs_out = strings__new_builder(100), .global_out = strings__new_builder(100), .fun_decls_out = strings__new_builder(100), .out = strings__new_builder(1000), .indent = -1, .empty_line = true, .stmt_offsets = new_array(0, 0, sizeof(i32)), .foreign_imports = new_map(sizeof(string), 0), .generated_str_funs = new_array(0, 0, sizeof(bait__ast__Type)), .tmp_counter = 0, .cur_concrete_types = new_map(sizeof(bait__ast__Type), 0), .cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))}, .is_for_loop_head = 0, .is_lhs_assign = 0, .is_array_map_set = 0, .is_for_in_val = 0, .is_for_in_ref = 0, .ref_vars = new_array(0, 0, sizeof(string)), .match_cache_name = {0}, .match_cache_tmp = {0}, .baitexe = {0}, .baitdir = {0}, .baithash = {0}};
-	for (i32 _t836 = 0; _t836 < files.length; _t836++) {
-		bait__ast__File file = (*(bait__ast__File*)(Array_get(files, _t836)));
+string bait__gen__js__gen(Array_bait__ast__File files, bait__ast__Table* table, bait__ast__Pool* pool, bait__preference__Prefs pref) {
+	bait__gen__js__Gen g = (bait__gen__js__Gen){.pref = pref, .table = table, .pool = pool, .path = {0}, .pkg = {0}, .type_defs_out = strings__new_builder(100), .global_out = strings__new_builder(100), .fun_decls_out = strings__new_builder(100), .out = strings__new_builder(1000), .indent = -1, .empty_line = true, .stmt_offsets = new_array(0, 0, sizeof(i32)), .foreign_imports = new_map(sizeof(string), 0), .generated_str_funs = new_array(0, 0, sizeof(bait__ast__Type)), .tmp_counter = 0, .cur_concrete_types = new_map(sizeof(bait__ast__Type), 0), .cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))}, .is_for_loop_head = 0, .is_lhs_assign = 0, .is_array_map_set = 0, .is_for_in_val = 0, .is_for_in_ref = 0, .ref_vars = new_array(0, 0, sizeof(string)), .match_cache_name = {0}, .match_cache_tmp = {0}, .baitexe = {0}, .baitdir = {0}, .baithash = {0}};
+	for (i32 _t851 = 0; _t851 < files.length; _t851++) {
+		bait__ast__File file = (*(bait__ast__File*)(Array_get(files, _t851)));
 		g.path = file.path;
 		g.pkg = file.pkg_name;
 		bait__gen__js__Gen_process_imports(&g, file.imports);
@@ -15039,16 +14563,16 @@ string bait__gen__js__gen(Array_bait__ast__File files, bait__ast__Table* table, 
 	if (!g.pref.is_library && !g.pref.is_script) {
 		bait__gen__js__Gen_main_call(&g);
 	}
-	for (i32 _t837 = 0; _t837 < g.table->needed_str_funs.length; _t837++) {
-		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(g.table->needed_str_funs, _t837)));
+	for (i32 _t852 = 0; _t852 < g.table->needed_str_funs.length; _t852++) {
+		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(g.table->needed_str_funs, _t852)));
 		bait__gen__js__Gen_generate_str_fun(&g, typ);
 	}
 	return string_add(string_add(string_add(string_add(string_add(bait__gen__js__Gen_headers(g), strings__Builder_str(&g.type_defs_out)), strings__Builder_str(&g.global_out)), from_c_string("\n")), strings__Builder_str(&g.fun_decls_out)), strings__Builder_str(&g.out));
 }
 
 void bait__gen__js__Gen_process_imports(bait__gen__js__Gen* g, Array_bait__ast__Import imports) {
-	for (i32 _t837 = 0; _t837 < imports.length; _t837++) {
-		bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(imports, _t837)));
+	for (i32 _t852 = 0; _t852 < imports.length; _t852++) {
+		bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(imports, _t852)));
 		if (imp.lang == bait__ast__Language__bait || Map_contains(g->foreign_imports, imp.alias)) {
 			continue;
 		}
@@ -15061,9 +14585,9 @@ string bait__gen__js__Gen_headers(bait__gen__js__Gen g) {
 	strings__Builder_write(&headers, from_c_string("const JS = {}\n"));
 	strings__Builder_write(&headers, from_c_string("class $IdxRef { constructor(a, i) { this.a = a; this.i = i } get $v() { return Array_get(this.a, this.i) } set $v(n) { Array_set(this.a, this.i, n) } }\n"));
 	strings__Builder_write(&headers, from_c_string("class $FieldRef { constructor(o, k) { this.o = o; this.k = k } get $v() { return this.o[this.k] } set $v(n) { this.o[this.k] = n } }\n"));
-	Array _t839 = Map_keys(g.foreign_imports);
-	for (i32 _t840 = 0; _t840 < _t839.length; _t840++) {
-		string alias = *(string*)(Array_get(_t839, _t840));
+	Array _t854 = Map_keys(g.foreign_imports);
+	for (i32 _t855 = 0; _t855 < _t854.length; _t855++) {
+		string alias = *(string*)(Array_get(_t854, _t855));
 		string name = (*(string*)(map_get_or_init(&g.foreign_imports, alias, NULL)));
 		strings__Builder_write(&headers, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), alias, from_c_string(" = require(\""), name, from_c_string("\")\n"), })));
 	}
@@ -15118,8 +14642,8 @@ string bait__gen__js__Gen_cut_before(bait__gen__js__Gen* g, u8 to) {
 
 string bait__gen__js__Gen_cut_before_any(bait__gen__js__Gen* g, string chars) {
 	for (i32 i = (i32)(g->out.length - 1); i >= 0; i -= 1) {
-		for (i32 _t842 = 0; _t842 < chars.length; _t842++) {
-			u8 c = string_get(chars, _t842);
+		for (i32 _t857 = 0; _t857 < chars.length; _t857++) {
+			u8 c = string_get(chars, _t857);
 			if (strings__Builder_at(g->out, i) == c) {
 				string cut = strings__Builder_substr(g->out, (i32)(i + 1), g->out.length);
 				strings__Builder_truncate(&g->out, i);
@@ -15156,9 +14680,9 @@ void bait__gen__js__Gen_write_default_value(bait__gen__js__Gen* g, bait__ast__Ty
 		}
 		bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*g->table, typ);
 		if (sym->kind == bait__ast__TypeKind__array) {
-			bait__gen__js__Gen_array_init(g, (bait__ast__ArrayInit){.typ = 0, .elem_type = 0, .exprs = new_array(0, 0, sizeof(bait__ast__Expr)), .expr_types = new_array(0, 0, sizeof(bait__ast__Type)), .length_expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .cap_expr = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .pos = {0}});
+			bait__gen__js__Gen_array_init(g, (bait__ast__ArrayInit){.typ = 0, .elem_type = 0, .exprs = new_array(0, 0, sizeof(bait__ast__ExprId)), .expr_types = new_array(0, 0, sizeof(bait__ast__Type)), .length_expr = 0, .cap_expr = 0, .pos = {0}});
 		} else if (sym->kind == bait__ast__TypeKind__map) {
-			bait__gen__js__Gen_map_init(g, (bait__ast__MapInit){.typ = 0, .key_type = 0, .val_type = 0, .keys = new_array(0, 0, sizeof(bait__ast__Expr)), .vals = new_array(0, 0, sizeof(bait__ast__Expr)), .val_types = new_array(0, 0, sizeof(bait__ast__Type)), .pos = {0}});
+			bait__gen__js__Gen_map_init(g, (bait__ast__MapInit){.typ = 0, .key_type = 0, .val_type = 0, .keys = new_array(0, 0, sizeof(bait__ast__ExprId)), .vals = new_array(0, 0, sizeof(bait__ast__ExprId)), .val_types = new_array(0, 0, sizeof(bait__ast__Type)), .pos = {0}});
 		} else if (sym->kind == bait__ast__TypeKind__struct_) {
 			bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("new "), bait__gen__js__js_esc(sym->mix_name), from_c_string("({})"), })));
 		} else if (sym->kind == bait__ast__TypeKind__alias_type) {
@@ -15173,8 +14697,8 @@ void bait__gen__js__Gen_write_default_value(bait__gen__js__Gen* g, bait__ast__Ty
 
 string bait__gen__js__Gen_get_concrete_name(bait__gen__js__Gen g, string name, Array_bait__ast__Type concrete_types) {
 	string full_name = name;
-	for (i32 _t846 = 0; _t846 < concrete_types.length; _t846++) {
-		bait__ast__Type t = (*(bait__ast__Type*)(Array_get(concrete_types, _t846)));
+	for (i32 _t861 = 0; _t861 < concrete_types.length; _t861++) {
+		bait__ast__Type t = (*(bait__ast__Type*)(Array_get(concrete_types, _t861)));
 		full_name = string_add(full_name, string_add(from_c_string("_"), bait__ast__Table_get_sym(*g.table, t)->mix_name));
 	}
 	return bait__gen__js__js_esc(full_name);
@@ -15212,38 +14736,38 @@ string bait__gen__js__js_esc(string n) {
 
 
 bool bait__gen__js__is_reserved(string name) {
-	bool _t852;
+	bool _t867;
 	if (name.length == 2) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_2, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_2, name);
 	} else if (name.length == 3) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_3, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_3, name);
 	} else if (name.length == 4) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_4, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_4, name);
 	} else if (name.length == 5) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_5, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_5, name);
 	} else if (name.length == 6) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_6, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_6, name);
 	} else if (name.length == 7) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_7, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_7, name);
 	} else if (name.length == 8) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_8, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_8, name);
 	} else if (name.length == 9) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_9, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_9, name);
 	} else if (name.length == 10) {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LEN_10, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LEN_10, name);
 	} else {
-		_t852 = Array_contains_string(bait__gen__js__RESERVED_LONGER, name);
+		_t867 = Array_contains_string(bait__gen__js__RESERVED_LONGER, name);
 	}
-	return _t852;
+	return _t867;
 }
 
 
-void bait__gen__js__Gen_stmts(bait__gen__js__Gen* g, Array_bait__ast__Stmt stmts) {
+void bait__gen__js__Gen_stmts(bait__gen__js__Gen* g, Array_bait__ast__StmtId stmts) {
 	bait__gen__js__Gen_save_stmt_offset(g);
 	g->indent += 1;
-	for (i32 _t852 = 0; _t852 < stmts.length; _t852++) {
-		bait__ast__Stmt stmt = (*(bait__ast__Stmt*)(Array_get(stmts, _t852)));
-		bait__gen__js__Gen_stmt(g, stmt);
+	for (i32 _t867 = 0; _t867 < stmts.length; _t867++) {
+		bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(stmts, _t867)));
+		bait__gen__js__Gen_stmt(g, bait__ast__Pool_stmt(*g->pool, id));
 	}
 	g->indent -= 1;
 }
@@ -15259,7 +14783,7 @@ void bait__gen__js__Gen_stmt(bait__gen__js__Gen* g, bait__ast__Stmt stmt) {
 		bait__gen__js__Gen_const_decl(g, (*stmt.v_bait__ast__ConstDecl));
 	} else if ((stmt.typ == 151)) {
 		bait__gen__js__Gen_save_stmt_offset(g);
-		bait__gen__js__Gen_expr(g, (*stmt.v_bait__ast__ExprStmt).expr);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, (*stmt.v_bait__ast__ExprStmt).expr));
 		if (!g->empty_line) {
 			bait__gen__js__Gen_writeln(g, from_c_string(""));
 		}
@@ -15299,22 +14823,22 @@ void bait__gen__js__Gen_assign_stmt(bait__gen__js__Gen* g, bait__ast__AssignStmt
 	g->is_for_in_val = false;
 	if (g->is_for_in_ref) {
 		g->is_for_in_ref = false;
-		bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(node.left));
+		bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(bait__ast__Pool_expr(*g->pool, node.left)));
 		bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("const "), bait__gen__js__js_esc(left.name), from_c_string(" = "), })));
-		bait__gen__js__Gen_box_expr(g, node.right);
+		bait__gen__js__Gen_box_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		bait__gen__js__Gen_writeln(g, from_c_string(""));
 		Array_push(&g->ref_vars, (string[]){left.name});
 		return ;
 	}
 	if (node.op == bait__token__Token__decl_assign) {
-		if ((node.left.typ == 177) && ((*v_bait__ast__Ident_from_bait__ast__Expr(node.left))).is_mut) {
+		if ((bait__ast__Pool_expr(*g->pool, node.left).typ == 177) && ((*v_bait__ast__Ident_from_bait__ast__Expr(bait__ast__Pool_expr(*g->pool, node.left)))).is_mut) {
 			bait__gen__js__Gen_write(g, from_c_string("let "));
 		} else {
 			bait__gen__js__Gen_write(g, from_c_string("const "));
 		}
 	}
 	g->is_lhs_assign = true;
-	bait__gen__js__Gen_expr(g, node.left);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	g->is_lhs_assign = false;
 	bait__ast__TypeSymbol* lsym = bait__ast__Table_get_sym(*g->table, node.left_type);
 	if (Map_contains(lsym->overloads, bait__token__Token_js_repr(node.op))) {
@@ -15322,9 +14846,9 @@ void bait__gen__js__Gen_assign_stmt(bait__gen__js__Gen* g, bait__ast__AssignStmt
 		bait__ast__FunDecl overload = (*(bait__ast__FunDecl*)(map_get_or_init(&lsym->overloads, bait__token__Token_js_repr(node.op), _map_init_bait__ast__FunDecl)));
 		bait__gen__js__Gen_write(g, bait__gen__js__js_esc(string_add(string_add(lsym->mix_name, from_c_string("_")), overload.name)));
 		bait__gen__js__Gen_write(g, from_c_string("("));
-		bait__gen__js__Gen_expr(g, node.left);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__js__Gen_write(g, from_c_string(", "));
-		bait__gen__js__Gen_expr(g, node.right);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		bait__gen__js__Gen_writeln(g, from_c_string(")"));
 		return ;
 	}
@@ -15345,9 +14869,9 @@ void bait__gen__js__Gen_assign_stmt(bait__gen__js__Gen* g, bait__ast__AssignStmt
 
 void bait__gen__js__Gen_assign_right(bait__gen__js__Gen* g, bait__ast__AssignStmt node, bool copy) {
 	if (copy && (node.op == bait__token__Token__assign || node.op == bait__token__Token__decl_assign)) {
-		bait__gen__js__Gen_expr_value(g, node.right, node.right_type);
+		bait__gen__js__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, node.right), node.right_type);
 	} else {
-		bait__gen__js__Gen_expr(g, node.right);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 	}
 }
 
@@ -15363,7 +14887,7 @@ void bait__gen__js__Gen_const_decl(bait__gen__js__Gen* g, bait__ast__ConstDecl n
 	string name = bait__gen__js__js_name(node.name);
 	bait__gen__js__Gen_save_stmt_offset(g);
 	bait__gen__js__Gen_write(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("const "), pkg, from_c_string("__"), name, from_c_string(" = "), })));
-	bait__gen__js__Gen_expr(g, node.expr);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__js__Gen_writeln(g, from_c_string(""));
 }
 
@@ -15373,10 +14897,10 @@ void bait__gen__js__Gen_enum_decl(bait__gen__js__Gen* g, bait__ast__EnumDecl nod
 	}
 	bait__gen__js__Gen_writeln(g, string_add(string_add(from_c_string("const "), bait__gen__js__js_esc(node.name)), from_c_string(" = {")));
 	g->indent += 1;
-	for (i32 _t862 = 0; _t862 < node.fields.length; _t862++) {
-		bait__ast__EnumField field = (*(bait__ast__EnumField*)(Array_get(node.fields, _t862)));
+	for (i32 _t877 = 0; _t877 < node.fields.length; _t877++) {
+		bait__ast__EnumField field = (*(bait__ast__EnumField*)(Array_get(node.fields, _t877)));
 		bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), field.name, from_c_string(": "), })));
-		bait__gen__js__Gen_expr(g, field.expr);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, field.expr));
 		bait__gen__js__Gen_writeln(g, from_c_string(","));
 	}
 	g->indent -= 1;
@@ -15401,7 +14925,7 @@ void bait__gen__js__Gen_write_label(bait__gen__js__Gen* g, string label) {
 void bait__gen__js__Gen_for_loop(bait__gen__js__Gen* g, bait__ast__ForLoop node) {
 	bait__gen__js__Gen_write_label(g, node.label);
 	bait__gen__js__Gen_write(g, from_c_string("while ("));
-	bait__gen__js__Gen_expr(g, node.cond);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.cond));
 	bait__gen__js__Gen_writeln(g, from_c_string(") {"));
 	bait__gen__js__Gen_stmts(g, node.stmts);
 	bait__gen__js__Gen_writeln(g, from_c_string("}"));
@@ -15411,11 +14935,11 @@ void bait__gen__js__Gen_for_classic_loop(bait__gen__js__Gen* g, bait__ast__ForCl
 	bait__gen__js__Gen_write_label(g, node.label);
 	g->is_for_loop_head = true;
 	bait__gen__js__Gen_write(g, from_c_string("for ("));
-	bait__gen__js__Gen_stmt(g, node.init);
+	bait__gen__js__Gen_stmt(g, bait__ast__Pool_stmt(*g->pool, node.init));
 	bait__gen__js__Gen_write(g, from_c_string("; "));
-	bait__gen__js__Gen_expr(g, node.cond);
+	bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.cond));
 	bait__gen__js__Gen_write(g, from_c_string("; "));
-	bait__gen__js__Gen_stmt(g, node.inc);
+	bait__gen__js__Gen_stmt(g, bait__ast__Pool_stmt(*g->pool, node.inc));
 	bait__gen__js__Gen_writeln(g, from_c_string(") {"));
 	g->is_for_loop_head = false;
 	bait__gen__js__Gen_stmts(g, node.stmts);
@@ -15429,19 +14953,19 @@ void bait__gen__js__Gen_for_in_loop(bait__gen__js__Gen* g, bait__ast__ForInLoop 
 		bait__gen__js__Gen_for_in_map(g, node);
 		return ;
 	}
-	string i = bait__gen__js__Gen_expr_string(g, node.idxvar);
-	string container = bait__gen__js__Gen_expr_string(g, node.expr);
+	string i = bait__gen__js__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.idxvar));
+	string container = bait__gen__js__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__js__Gen_writeln(g, interpolate(new_array_from_c(9, 9, sizeof(string), (string[9]){from_c_string("for (let "), i, from_c_string(" = 0; "), i, from_c_string(" < "), container, from_c_string(".length; "), i, from_c_string("++) {"), })));
 	bait__gen__js__Gen_for_in_body(g, node, sym->kind != bait__ast__TypeKind__string);
 	bait__gen__js__Gen_writeln(g, from_c_string("}"));
 }
 
 void bait__gen__js__Gen_for_in_map(bait__gen__js__Gen* g, bait__ast__ForInLoop node) {
-	string container = bait__gen__js__Gen_expr_string(g, node.expr);
+	string container = bait__gen__js__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	string keys_var = bait__gen__js__Gen_new_temp_var(g);
 	bait__gen__js__Gen_writeln(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("const "), keys_var, from_c_string(" = Map_keys("), container, from_c_string(")"), })));
 	string i = bait__gen__js__Gen_new_temp_var(g);
-	string idxvar = bait__gen__js__Gen_expr_string(g, node.idxvar);
+	string idxvar = bait__gen__js__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.idxvar));
 	bait__gen__js__Gen_writeln(g, interpolate(new_array_from_c(9, 9, sizeof(string), (string[9]){from_c_string("for (let "), i, from_c_string(" = 0; "), i, from_c_string(" < "), keys_var, from_c_string(".length; "), i, from_c_string("++) {"), })));
 	bait__gen__js__Gen_writeln(g, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("\tconst "), idxvar, from_c_string(" = Array_get("), keys_var, from_c_string(", "), i, from_c_string(")"), })));
 	bait__gen__js__Gen_for_in_body(g, node, true);
@@ -15460,7 +14984,7 @@ void bait__gen__js__Gen_for_in_body(bait__gen__js__Gen* g, bait__ast__ForInLoop 
 void bait__gen__js__Gen_static_decl(bait__gen__js__Gen* g, bait__ast__StaticDecl node) {
 	string name = bait__gen__js__js_name(node.name);
 	string pkg = bait__gen__js__js_name(g->pkg);
-	string expr = bait__gen__js__Gen_expr_string(g, node.expr);
+	string expr = bait__gen__js__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	strings__Builder_write(&g->global_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("var "), pkg, from_c_string("__"), name, from_c_string(" = "), expr, from_c_string("\n"), })));
 }
 
@@ -15475,9 +14999,9 @@ void bait__gen__js__Gen_interface_decl(bait__gen__js__Gen* g, bait__ast__Interfa
 void bait__gen__js__Gen_return_stmt(bait__gen__js__Gen* g, bait__ast__ReturnStmt node) {
 	bait__gen__js__Gen_save_stmt_offset(g);
 	bait__gen__js__Gen_write(g, from_c_string("return"));
-	if (!((node.expr.typ == 191))) {
+	if (node.expr != bait__ast__NO_EXPR) {
 		bait__gen__js__Gen_write(g, from_c_string(" "));
-		bait__gen__js__Gen_expr_value(g, node.expr, node.typ);
+		bait__gen__js__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, node.expr), node.typ);
 	}
 	bait__gen__js__Gen_writeln(g, from_c_string(""));
 }
@@ -15506,8 +15030,8 @@ void bait__gen__js__Gen_struct_decl(bait__gen__js__Gen* g, bait__ast__StructDecl
 		bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), bait__gen__js__js_esc(field.name), from_c_string(" = "), })));
 		if (node.typ == field.typ) {
 			bait__gen__js__Gen_write(g, from_c_string("this"));
-		} else if (!((field.expr.typ == 191))) {
-			bait__gen__js__Gen_expr_value(g, field.expr, field.typ);
+		} else if (field.expr != bait__ast__NO_EXPR) {
+			bait__gen__js__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, field.expr), field.typ);
 		} else {
 			bait__gen__js__Gen_write_default_value(g, field.typ);
 		}
@@ -15520,8 +15044,8 @@ void bait__gen__js__Gen_struct_decl(bait__gen__js__Gen* g, bait__ast__StructDecl
 	}
 	bait__gen__js__Gen_writeln(g, from_c_string("}) {"));
 	g->indent += 1;
-	for (i32 _t872 = 0; _t872 < node.fields.length; _t872++) {
-		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(node.fields, _t872)));
+	for (i32 _t887 = 0; _t887 < node.fields.length; _t887++) {
+		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(node.fields, _t887)));
 		bait__gen__js__Gen_writeln(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("this."), field.name, from_c_string(" = "), bait__gen__js__js_esc(field.name), from_c_string(""), })));
 	}
 	g->indent -= 1;
@@ -15539,7 +15063,7 @@ void bait__gen__js__Gen_struct_init(bait__gen__js__Gen* g, bait__ast__StructInit
 	for (i32 i = 0; i < node.fields.length; i++) {
 		bait__ast__StructInitField field = (*(bait__ast__StructInitField*)(Array_get(node.fields, i)));
 		bait__gen__js__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), bait__gen__js__js_esc(field.name), from_c_string(": "), })));
-		bait__gen__js__Gen_expr_value(g, field.expr, field.typ);
+		bait__gen__js__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, field.expr), field.typ);
 		if (i < (i32)(node.fields.length - 1)) {
 			bait__gen__js__Gen_write(g, from_c_string(", "));
 		}
@@ -15608,26 +15132,26 @@ string bait__gen__js__Gen_clone_code(bait__gen__js__Gen g, string val, bait__ast
 		bait__ast__ArrayInfo info = (*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(sym->info));
 		string x = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("$e"), i32_str(depth), from_c_string(""), }));
 		string elem = bait__gen__js__Gen_clone_code(g, x, info.elem_type, (i32)(depth + 1));
-		string _t883;
+		string _t898;
 		if (elem.length == 0) {
-			_t883 = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("[..."), val, from_c_string(".data]"), }));
+			_t898 = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("[..."), val, from_c_string(".data]"), }));
 		} else {
-			_t883 = interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string(""), val, from_c_string(".data.map(("), x, from_c_string(") => "), elem, from_c_string(")"), }));
+			_t898 = interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string(""), val, from_c_string(".data.map(("), x, from_c_string(") => "), elem, from_c_string(")"), }));
 		}
-		string data = _t883;
+		string data = _t898;
 		return interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("new bait_Array({ data: "), data, from_c_string(", length: "), val, from_c_string(".length })"), }));
 	}
 	if (sym->kind == bait__ast__TypeKind__map) {
 		bait__ast__MapInfo info = (*v_bait__ast__MapInfo_from_bait__ast__TypeInfo(sym->info));
 		string x = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("$e"), i32_str(depth), from_c_string(""), }));
 		string elem = bait__gen__js__Gen_clone_code(g, x, info.val_type, (i32)(depth + 1));
-		string _t885;
+		string _t900;
 		if (elem.length == 0) {
-			_t885 = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("new Map("), val, from_c_string(".data)"), }));
+			_t900 = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("new Map("), val, from_c_string(".data)"), }));
 		} else {
-			_t885 = interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("new Map(Array.from("), val, from_c_string(".data, ([k, "), x, from_c_string("]) => [k, "), elem, from_c_string("]))"), }));
+			_t900 = interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("new Map(Array.from("), val, from_c_string(".data, ([k, "), x, from_c_string("]) => [k, "), elem, from_c_string("]))"), }));
 		}
-		string data = _t885;
+		string data = _t900;
 		return interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("new bait_Map({ data: "), data, from_c_string(", length: "), val, from_c_string(".length })"), }));
 	}
 	if (bait__gen__js__Gen_is_value_struct(g, t)) {
@@ -15640,8 +15164,8 @@ void bait__gen__js__Gen_clone_method(bait__gen__js__Gen* g, string jsname, Array
 	string ctor = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), jsname, from_c_string("$C"), }));
 	bait__gen__js__Gen_writeln(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("function "), ctor, from_c_string("(o) {"), })));
 	g->indent += 1;
-	for (i32 _t886 = 0; _t886 < fields.length; _t886++) {
-		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(fields, _t886)));
+	for (i32 _t901 = 0; _t901 < fields.length; _t901++) {
+		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(fields, _t901)));
 		string name = field.name;
 		string code = bait__gen__js__Gen_clone_code(*g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("o."), name, from_c_string(""), })), field.typ, 0);
 		if (code.length > 0) {
@@ -15672,7 +15196,7 @@ void bait__gen__js__Gen_box_expr(bait__gen__js__Gen* g, bait__ast__Expr expr) {
 			return ;
 		}
 	}
-	if (!bait__ast__is_lvalue(expr)) {
+	if (!bait__ast__is_lvalue(g->pool, expr)) {
 		bait__gen__js__Gen_write(g, from_c_string("{ $v: "));
 		bait__gen__js__Gen_expr(g, expr);
 		bait__gen__js__Gen_write(g, from_c_string(" }"));
@@ -15681,8 +15205,8 @@ void bait__gen__js__Gen_box_expr(bait__gen__js__Gen* g, bait__ast__Expr expr) {
 	if ((expr.typ == 178)) {
 		bait__ast__IndexExpr index = (*v_bait__ast__IndexExpr_from_bait__ast__Expr(expr));
 		if (bait__ast__Table_get_sym(*g->table, index.left_type)->kind == bait__ast__TypeKind__array) {
-			string arr = bait__gen__js__Gen_expr_string(g, index.left);
-			string idx = bait__gen__js__Gen_expr_string(g, index.index);
+			string arr = bait__gen__js__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, index.left));
+			string idx = bait__gen__js__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, index.index));
 			bait__gen__js__Gen_write(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("new $IdxRef("), arr, from_c_string(", "), idx, from_c_string(")"), })));
 			return ;
 		}
@@ -15691,7 +15215,7 @@ void bait__gen__js__Gen_box_expr(bait__gen__js__Gen* g, bait__ast__Expr expr) {
 		bait__ast__SelectorExpr sel = (*v_bait__ast__SelectorExpr_from_bait__ast__Expr(expr));
 		bool was_line_empty = g->empty_line;
 		i32 start = g->out.length;
-		bait__gen__js__Gen_expr(g, sel.expr);
+		bait__gen__js__Gen_expr(g, bait__ast__Pool_expr(*g->pool, sel.expr));
 		bait__gen__js__Gen_write_deref(g, sel.expr_type, bait__ast__Type_get_nr_amp(sel.expr_type));
 		string obj = string_trim_space(bait__gen__js__Gen_cut_back_to(g, start));
 		g->empty_line = was_line_empty;
@@ -15736,40 +15260,40 @@ void bait__gen__js__Gen_write_deref(bait__gen__js__Gen* g, bait__ast__Type typ, 
 
 void bait__gen__c__Gen_assert_stmt(bait__gen__c__Gen* g, bait__ast__AssertStmt node) {
 	bait__gen__c__Gen_save_stmt_offset(g);
-	if (bait__gen__c__has_printable_sides(node.expr)) {
+	if (bait__gen__c__has_printable_sides(bait__ast__Pool_expr(*g->pool, node.expr))) {
 		bait__gen__c__Gen_assert_infix(g, node);
 		return ;
 	}
 	bait__gen__c__Gen_write(g, from_c_string("if ("));
-	bait__gen__c__Gen_expr(g, node.expr);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__c__Gen_writeln(g, from_c_string(") {"));
 	bait__gen__c__Gen_writeln(g, from_c_string("\tTestRunner_pass(&builtin__test_runner);"));
 	bait__gen__c__Gen_writeln(g, from_c_string("} else {"));
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\tTestRunner_fail(&builtin__test_runner, "), i32_str(node.pos.line), from_c_string(", from_c_string(\"assert "), })));
-	bait__gen__c__Gen_assert_side_expr(g, node.expr);
+	bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__c__Gen_writeln(g, from_c_string("\"));"));
 	bait__gen__c__Gen_writeln(g, from_c_string("}"));
 }
 
 void bait__gen__c__Gen_assert_infix(bait__gen__c__Gen* g, bait__ast__AssertStmt node) {
-	bait__ast__InfixExpr expr = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(node.expr));
+	bait__ast__InfixExpr expr = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(bait__ast__Pool_expr(*g->pool, node.expr)));
 	bool short_circuit = expr.op == bait__token__Token__key_and || expr.op == bait__token__Token__key_or;
-	bait__ast__Expr left = expr.left;
-	bait__ast__Expr right = expr.right;
+	bait__ast__Expr left = bait__ast__Pool_expr(*g->pool, expr.left);
+	bait__ast__Expr right = bait__ast__Pool_expr(*g->pool, expr.right);
 	if (!short_circuit) {
-		left = bait__gen__c__Gen_assert_tmp(g, expr.left, expr.left_type);
-		right = bait__gen__c__Gen_assert_tmp(g, expr.right, expr.right_type);
+		left = bait__gen__c__Gen_assert_tmp(g, left, expr.left_type);
+		right = bait__gen__c__Gen_assert_tmp(g, right, expr.right_type);
 	}
-	bait__ast__InfixExpr new_infix = (bait__ast__InfixExpr){.left_type = expr.left_type, .right_type = expr.right_type, .op = expr.op, .right = right, .left = left, .is_match = 0, .pos = {0}};
+	bait__ast__InfixExpr new_infix = (bait__ast__InfixExpr){.left_type = expr.left_type, .right_type = expr.right_type, .op = expr.op, .right = bait__ast__Pool_add_expr(g->pool, right), .left = bait__ast__Pool_add_expr(g->pool, left), .is_match = 0, .pos = {0}};
 	bait__gen__c__Gen_write(g, from_c_string("if ("));
 	bait__gen__c__Gen_expr(g, v_bait__ast__InfixExpr_to_bait__ast__Expr(new_infix));
 	bait__gen__c__Gen_writeln(g, from_c_string(") {"));
 	bait__gen__c__Gen_writeln(g, from_c_string("\tTestRunner_pass(&builtin__test_runner);"));
 	bait__gen__c__Gen_writeln(g, from_c_string("} else {"));
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\tTestRunner_fail_infix(&builtin__test_runner, "), i32_str(node.pos.line), from_c_string(", from_c_string(\"assert "), })));
-	bait__gen__c__Gen_assert_side_expr(g, expr.left);
+	bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, expr.left));
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(" "), bait__token__Token_c_repr(expr.op), from_c_string(" "), })));
-	bait__gen__c__Gen_assert_side_expr(g, expr.right);
+	bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, expr.right));
 	bait__gen__c__Gen_write(g, from_c_string("\"), "));
 	bait__gen__c__Gen_expr_to_string(g, left, expr.left_type);
 	bait__gen__c__Gen_write(g, from_c_string(", "));
@@ -15800,21 +15324,21 @@ void bait__gen__c__Gen_assert_side_expr(bait__gen__c__Gen* g, bait__ast__Expr no
 	} else if ((node.typ == 180)) {
 		bait__gen__c__Gen_integer_literal(g, (*node.v_bait__ast__IntegerLiteral));
 	} else if ((node.typ == 179)) {
-		bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__InfixExpr).left);
+		bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__InfixExpr).left));
 		bait__gen__c__Gen_write(g, from_c_string(" "));
 		bait__gen__c__Gen_write(g, bait__token__Token_c_repr((*node.v_bait__ast__InfixExpr).op));
 		bait__gen__c__Gen_write(g, from_c_string(" "));
-		bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__InfixExpr).right);
+		bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__InfixExpr).right));
 	} else if ((node.typ == 183)) {
 		bait__gen__c__Gen_write(g, bait__token__Token_c_repr((*node.v_bait__ast__PrefixExpr).op));
-		bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__PrefixExpr).right);
+		bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__PrefixExpr).right));
 	} else if ((node.typ == 182)) {
 		bait__gen__c__Gen_write(g, from_c_string("("));
-		bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__ParExpr).expr);
+		bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__ParExpr).expr));
 		bait__gen__c__Gen_write(g, from_c_string(")"));
 	} else if ((node.typ == 168)) {
 		bait__gen__c__Gen_write(g, from_c_string("("));
-		bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__AsCast).expr);
+		bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__AsCast).expr));
 		bait__gen__c__Gen_write(g, from_c_string(" as "));
 		bait__gen__c__Gen_write(g, bait__ast__Table_type_name(*g->table, (*node.v_bait__ast__AsCast).target));
 		bait__gen__c__Gen_write(g, from_c_string(")"));
@@ -15829,8 +15353,8 @@ void bait__gen__c__Gen_assert_side_expr(bait__gen__c__Gen* g, bait__ast__Expr no
 	} else if ((node.typ == 167)) {
 		bait__gen__c__Gen_write(g, from_c_string("["));
 		for (i32 i = 0; i < (*node.v_bait__ast__ArrayInit).exprs.length; i++) {
-			bait__ast__Expr expr = (*(bait__ast__Expr*)(Array_get((*node.v_bait__ast__ArrayInit).exprs, i)));
-			bait__gen__c__Gen_assert_side_expr(g, expr);
+			bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get((*node.v_bait__ast__ArrayInit).exprs, i)));
+			bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, id));
 			if (i < (i32)((*node.v_bait__ast__ArrayInit).exprs.length - 1)) {
 				bait__gen__c__Gen_write(g, from_c_string(", "));
 			}
@@ -15839,17 +15363,19 @@ void bait__gen__c__Gen_assert_side_expr(bait__gen__c__Gen* g, bait__ast__Expr no
 	} else if ((node.typ == 177)) {
 		bait__gen__c__Gen_write(g, bait__ast__Ident_full_name((*node.v_bait__ast__Ident)));
 	} else if ((node.typ == 178)) {
-		bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__IndexExpr).left);
+		bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__IndexExpr).left));
 		bait__gen__c__Gen_write(g, from_c_string("["));
-		bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__IndexExpr).index);
+		bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__IndexExpr).index));
 		bait__gen__c__Gen_write(g, from_c_string("]"));
 	} else if ((node.typ == 185)) {
-		bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__SelectorExpr).expr);
+		bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__SelectorExpr).expr));
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("."), (*node.v_bait__ast__SelectorExpr).field_name, from_c_string(""), })));
 	} else if ((node.typ == 171)) {
 		if ((*node.v_bait__ast__CallExpr).is_method) {
-			bait__gen__c__Gen_assert_side_expr(g, (*node.v_bait__ast__CallExpr).left);
+			bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__CallExpr).left));
 			bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("."), (*node.v_bait__ast__CallExpr).name, from_c_string(""), })));
+		} else if (bait__ast__CallExpr_is_expr_call((*node.v_bait__ast__CallExpr))) {
+			bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, (*node.v_bait__ast__CallExpr).left));
 		} else {
 			bait__gen__c__Gen_write(g, bait__ast__CallExpr_full_name((*node.v_bait__ast__CallExpr)));
 		}
@@ -15859,7 +15385,7 @@ void bait__gen__c__Gen_assert_side_expr(bait__gen__c__Gen* g, bait__ast__Expr no
 			if (arg.is_mut) {
 				bait__gen__c__Gen_write(g, from_c_string("mut "));
 			}
-			bait__gen__c__Gen_assert_side_expr(g, arg.expr);
+			bait__gen__c__Gen_assert_side_expr(g, bait__ast__Pool_expr(*g->pool, arg.expr));
 			if (i < (i32)((*node.v_bait__ast__CallExpr).args.length - 1)) {
 				bait__gen__c__Gen_write(g, from_c_string(", "));
 			}
@@ -15930,8 +15456,8 @@ void bait__gen__c__Gen_generate_str_fun(bait__gen__c__Gen* g, bait__ast__Type pt
 		if (fields.length > 0) {
 			strings__Builder_write(&g->auto_funs_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\tstrings__Builder_write(&b, from_c_string(\""), bait__gen__c__LB, from_c_string("\"));\n"), })));
 		}
-		for (i32 _t916 = 0; _t916 < fields.length; _t916++) {
-			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(fields, _t916)));
+		for (i32 _t931 = 0; _t931 < fields.length; _t931++) {
+			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(fields, _t931)));
 			if (typ == field.typ) {
 				strings__Builder_write(&g->auto_funs_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("\tstrings__Builder_write(&b, space);\n	strings__Builder_write(&b, from_c_string(\"  "), field.name, from_c_string(" = "), sym->mix_name, from_c_string("{...}"), bait__gen__c__LB, from_c_string("\"));\n"), })));
 				continue;
@@ -15947,8 +15473,8 @@ void bait__gen__c__Gen_generate_str_fun(bait__gen__c__Gen* g, bait__ast__Type pt
 		bait__ast__SumTypeInfo info = (*v_bait__ast__SumTypeInfo_from_bait__ast__TypeInfo(sym->info));
 		strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("string "), fname, from_c_string("("), sname, from_c_string(" it);\n"), })));
 		string cases = from_c_string("");
-		for (i32 _t918 = 0; _t918 < info.variants.length; _t918++) {
-			bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t918)));
+		for (i32 _t933 = 0; _t933 < info.variants.length; _t933++) {
+			bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t933)));
 			string val = bait__gen__c__Gen_sum_field(*g, typ, from_c_string("it"), var);
 			if (bait__ast__Table_get_sym(*g->table, var)->kind == bait__ast__TypeKind__string) {
 				cases = string_add(cases, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t\tcase "), i32_str(bait__ast__Type_idx(var)), from_c_string(": return *"), val, from_c_string(";\n"), })));
@@ -15964,8 +15490,8 @@ void bait__gen__c__Gen_generate_str_fun(bait__gen__c__Gen* g, bait__ast__Type pt
 		string type_str = bait__gen__c__Gen_typ(g, typ);
 		strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("string "), fname, from_c_string("("), type_str, from_c_string(" it);\n"), })));
 		string cases = from_c_string("");
-		for (i32 _t920 = 0; _t920 < info.vals.length; _t920++) {
-			string val = (*(string*)(Array_get(info.vals, _t920)));
+		for (i32 _t935 = 0; _t935 < info.vals.length; _t935++) {
+			string val = (*(string*)(Array_get(info.vals, _t935)));
 			cases = string_add(cases, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t\tcase "), bait__gen__c__enum_val_name(sym->mix_name, val), from_c_string(": return from_c_string(\""), val, from_c_string("\");\n"), })));
 		}
 		strings__Builder_write(&g->auto_funs_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("string "), fname, from_c_string("("), type_str, from_c_string(" it) {\n	switch (it) {\n"), cases, from_c_string("	}\n	return from_c_string(\"\");\n}\n\n"), })));
@@ -15997,13 +15523,13 @@ void bait__gen__c__Gen_generate_str_fun(bait__gen__c__Gen* g, bait__ast__Type pt
 }
 
 
-string bait__gen__c__gen(Array_bait__ast__File files, bait__ast__Table* table, bait__preference__Prefs pref) {
-	bait__gen__c__Gen g = (bait__gen__c__Gen){.pref = pref, .table = table, .path = {0}, .pkg = {0}, .main_inits_out = strings__new_builder(100), .result_defs_out = strings__new_builder(100), .type_defs_out = strings__new_builder(100), .sum_impls_out = strings__new_builder(100), .fun_decls_out = strings__new_builder(100), .type_impls_out = strings__new_builder(100), .auto_funs_out = strings__new_builder(100), .globals_out = strings__new_builder(100), .anon_funs_out = strings__new_builder(100), .out = strings__new_builder(1000), .indent = -1, .empty_line = true, .stmt_offsets = new_array(0, 0, sizeof(i32)), .foreign_imports = new_array(0, 0, sizeof(string)), .generated_eq_funs = new_array(0, 0, sizeof(bait__ast__Type)), .generated_map_inits = new_array(0, 0, sizeof(string)), .generated_clone_funs = new_array(0, 0, sizeof(string)), .generated_str_funs = new_array(0, 0, sizeof(bait__ast__Type)), .generated_sum_casts = new_array(0, 0, sizeof(string)), .generated_results = new_array(0, 0, sizeof(string)), .generated_type_defs = new_array(0, 0, sizeof(string)), .generated_struct_bodies = new_array(0, 0, sizeof(string)), .tmp_counter = 0, .loop_label_names = new_array(0, 0, sizeof(string)), .loop_continue_targets = new_array(0, 0, sizeof(string)), .cur_concrete_types = new_map(sizeof(bait__ast__Type), 0), .cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))}, .ref_vars = new_array(0, 0, sizeof(string)), .is_for_in_val = 0, .is_for_in_ref = 0, .is_lhs_assign = 0, .is_array_map_set = 0, .is_for_loop_head = 0, .baitexe = {0}, .baitdir = {0}, .baithash = {0}};
+string bait__gen__c__gen(Array_bait__ast__File files, bait__ast__Table* table, bait__ast__Pool* pool, bait__preference__Prefs pref) {
+	bait__gen__c__Gen g = (bait__gen__c__Gen){.pref = pref, .table = table, .pool = pool, .path = {0}, .pkg = {0}, .main_inits_out = strings__new_builder(100), .result_defs_out = strings__new_builder(100), .type_defs_out = strings__new_builder(100), .sum_impls_out = strings__new_builder(100), .fun_decls_out = strings__new_builder(100), .type_impls_out = strings__new_builder(100), .auto_funs_out = strings__new_builder(100), .globals_out = strings__new_builder(100), .anon_funs_out = strings__new_builder(100), .out = strings__new_builder(1000), .indent = -1, .empty_line = true, .stmt_offsets = new_array(0, 0, sizeof(i32)), .foreign_imports = new_array(0, 0, sizeof(string)), .generated_eq_funs = new_array(0, 0, sizeof(bait__ast__Type)), .generated_map_inits = new_array(0, 0, sizeof(string)), .generated_clone_funs = new_array(0, 0, sizeof(string)), .generated_str_funs = new_array(0, 0, sizeof(bait__ast__Type)), .generated_sum_casts = new_array(0, 0, sizeof(string)), .generated_results = new_array(0, 0, sizeof(string)), .generated_type_defs = new_array(0, 0, sizeof(string)), .generated_struct_bodies = new_array(0, 0, sizeof(string)), .tmp_counter = 0, .loop_label_names = new_array(0, 0, sizeof(string)), .loop_continue_targets = new_array(0, 0, sizeof(string)), .cur_concrete_types = new_map(sizeof(bait__ast__Type), 0), .cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))}, .ref_vars = new_array(0, 0, sizeof(string)), .is_for_in_val = 0, .is_for_in_ref = 0, .is_lhs_assign = 0, .is_array_map_set = 0, .is_for_loop_head = 0, .baitexe = {0}, .baitdir = {0}, .baithash = {0}};
 	bait__gen__c__Gen_write_enum_types(&g, files);
 	bait__gen__c__Gen_write_types(&g);
 	bait__gen__c__Gen_gen_equality_funs(&g);
-	for (i32 _t923 = 0; _t923 < files.length; _t923++) {
-		bait__ast__File file = (*(bait__ast__File*)(Array_get(files, _t923)));
+	for (i32 _t938 = 0; _t938 < files.length; _t938++) {
+		bait__ast__File file = (*(bait__ast__File*)(Array_get(files, _t938)));
 		g.path = file.path;
 		g.pkg = file.pkg_name;
 		bait__gen__c__Gen_process_imports(&g, file.imports);
@@ -16013,8 +15539,8 @@ string bait__gen__c__gen(Array_bait__ast__File files, bait__ast__Table* table, b
 	if (!g.pref.is_library) {
 		bait__gen__c__Gen_c_main(&g);
 	}
-	for (i32 _t924 = 0; _t924 < g.table->needed_str_funs.length; _t924++) {
-		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(g.table->needed_str_funs, _t924)));
+	for (i32 _t939 = 0; _t939 < g.table->needed_str_funs.length; _t939++) {
+		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(g.table->needed_str_funs, _t939)));
 		bait__gen__c__Gen_generate_str_fun(&g, typ);
 	}
 	bait__gen__c__Gen_write_struct_bodies(&g);
@@ -16022,8 +15548,8 @@ string bait__gen__c__gen(Array_bait__ast__File files, bait__ast__Table* table, b
 }
 
 void bait__gen__c__Gen_process_imports(bait__gen__c__Gen* g, Array_bait__ast__Import imports) {
-	for (i32 _t924 = 0; _t924 < imports.length; _t924++) {
-		bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(imports, _t924)));
+	for (i32 _t939 = 0; _t939 < imports.length; _t939++) {
+		bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(imports, _t939)));
 		if (imp.lang == bait__ast__Language__bait || Array_contains_string(g->foreign_imports, imp.name)) {
 			continue;
 		}
@@ -16034,8 +15560,8 @@ void bait__gen__c__Gen_process_imports(bait__gen__c__Gen* g, Array_bait__ast__Im
 string bait__gen__c__Gen_headers(bait__gen__c__Gen g) {
 	strings__Builder headers = strings__new_builder(100);
 	strings__Builder_write(&headers, from_c_string("// Headers and includes\n"));
-	for (i32 _t925 = 0; _t925 < g.foreign_imports.length; _t925++) {
-		string name = (*(string*)(Array_get(g.foreign_imports, _t925)));
+	for (i32 _t940 = 0; _t940 < g.foreign_imports.length; _t940++) {
+		string name = (*(string*)(Array_get(g.foreign_imports, _t940)));
 		strings__Builder_write(&headers, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("#include <"), name, from_c_string(">\n"), })));
 	}
 	strings__Builder_write(&headers, from_c_string("\n"));
@@ -16054,8 +15580,8 @@ void bait__gen__c__Gen_c_main(bait__gen__c__Gen* g) {
 
 string bait__gen__c__Gen_get_concrete_name(bait__gen__c__Gen g, string name, Array_bait__ast__Type concrete_types) {
 	string full_name = name;
-	for (i32 _t926 = 0; _t926 < concrete_types.length; _t926++) {
-		bait__ast__Type t = (*(bait__ast__Type*)(Array_get(concrete_types, _t926)));
+	for (i32 _t941 = 0; _t941 < concrete_types.length; _t941++) {
+		bait__ast__Type t = (*(bait__ast__Type*)(Array_get(concrete_types, _t941)));
 		full_name = string_add(full_name, string_add(from_c_string("_"), bait__ast__Table_get_sym(*g.table, t)->mix_name));
 	}
 	return bait__gen__c__c_esc(full_name);
@@ -16102,8 +15628,8 @@ string bait__gen__c__Gen_cut_before(bait__gen__c__Gen* g, u8 to) {
 
 string bait__gen__c__Gen_cut_before_any(bait__gen__c__Gen* g, string chars) {
 	for (i32 i = (i32)(g->out.length - 1); i >= 0; i -= 1) {
-		for (i32 _t928 = 0; _t928 < chars.length; _t928++) {
-			u8 c = string_get(chars, _t928);
+		for (i32 _t943 = 0; _t943 < chars.length; _t943++) {
+			u8 c = string_get(chars, _t943);
 			if (strings__Builder_at(g->out, i) == c) {
 				string cut = strings__Builder_substr(g->out, (i32)(i + 1), g->out.length);
 				strings__Builder_truncate(&g->out, i);
@@ -16125,7 +15651,20 @@ void bait__gen__c__Gen_save_stmt_offset(bait__gen__c__Gen* g) {
 }
 
 string bait__gen__c__c_name(string n) {
-	return string_replace(string_replace(string_replace(string_replace(string_replace(string_replace(n, from_c_string("."), from_c_string("__")), from_c_string("[]"), from_c_string("Array_")), from_c_string("["), from_c_string("_")), from_c_string("]"), from_c_string("_")), from_c_string(","), from_c_string("_")), from_c_string("&"), from_c_string("ptr_"));
+	if (!bait__gen__c__needs_c_name_escape(n)) {
+		return n;
+	}
+	return string_replace(string_replace(string_replace(string_replace(string_replace(string_replace(string_replace(string_replace(string_replace(n, from_c_string("."), from_c_string("__")), from_c_string("[]"), from_c_string("Array_")), from_c_string("["), from_c_string("_")), from_c_string("]"), from_c_string("_")), from_c_string(","), from_c_string("_")), from_c_string("&"), from_c_string("ptr_")), from_c_string(" "), from_c_string("_")), from_c_string("("), from_c_string("_")), from_c_string(")"), from_c_string("_"));
+}
+
+bool bait__gen__c__needs_c_name_escape(string n) {
+	for (i32 i = 0; i < n.length; i += 1) {
+		u8 c = string_get(n, i);
+		if (c == '.' || c == '[' || c == ']' || c == ',' || c == '&' || c == ' ' || c == '(' || c == ')') {
+			return true;
+		}
+	}
+	return false;
 }
 
 string bait__gen__c__c_esc(string n) {
@@ -16162,10 +15701,13 @@ bool bait__gen__c__Gen_needs_clone(bait__gen__c__Gen* g, bait__ast__Type typ) {
 	if (string_eq(sym->pkg, from_c_string("builtin")) && (string_eq(sym->mix_name, from_c_string("Array")) || string_eq(sym->mix_name, from_c_string("Map")))) {
 		return false;
 	}
-	for (i32 _t934 = 0; _t934 < bait__gen__c__Gen_struct_fields(g, typ).length; _t934++) {
-		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(bait__gen__c__Gen_struct_fields(g, typ), _t934)));
-		if (bait__gen__c__Gen_is_map_value(g, field.typ) || bait__gen__c__Gen_needs_clone(g, field.typ)) {
-			return true;
+	{
+		Array_bait__ast__StructField _fi4 = bait__gen__c__Gen_struct_fields(g, typ);
+		for (i32 _t951 = 0; _t951 < _fi4.length; _t951++) {
+			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(_fi4, _t951)));
+			if (bait__gen__c__Gen_is_map_value(g, field.typ) || bait__gen__c__Gen_needs_clone(g, field.typ)) {
+				return true;
+			}
 		}
 	}
 	return false;
@@ -16195,12 +15737,15 @@ string bait__gen__c__Gen_clone_fun(bait__gen__c__Gen* g, bait__ast__Type typ) {
 	}
 	Array_push(&g->generated_clone_funs, (string[]){fname});
 	string body = from_c_string("");
-	for (i32 _t938 = 0; _t938 < bait__gen__c__Gen_struct_fields(g, conc).length; _t938++) {
-		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(bait__gen__c__Gen_struct_fields(g, conc), _t938)));
-		string name = bait__gen__c__c_esc(field.name);
-		string code = bait__gen__c__Gen_clone_code(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("o."), name, from_c_string(""), })), field.typ);
-		if (code.length > 0) {
-			body = string_add(body, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\to."), name, from_c_string(" = "), code, from_c_string(";\n"), })));
+	{
+		Array_bait__ast__StructField _fi5 = bait__gen__c__Gen_struct_fields(g, conc);
+		for (i32 _t955 = 0; _t955 < _fi5.length; _t955++) {
+			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(_fi5, _t955)));
+			string name = bait__gen__c__c_esc(field.name);
+			string code = bait__gen__c__Gen_clone_code(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("o."), name, from_c_string(""), })), field.typ);
+			if (code.length > 0) {
+				body = string_add(body, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\to."), name, from_c_string(" = "), code, from_c_string(";\n"), })));
+			}
 		}
 	}
 	strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string(""), type_str, from_c_string(" "), fname, from_c_string("("), type_str, from_c_string(" o);\n"), })));
@@ -16233,33 +15778,33 @@ void bait__gen__c__Gen_comptime_var(bait__gen__c__Gen* g, bait__ast__ComptimeVar
 }
 
 string bait__gen__c__Gen_get_comptime_val(bait__gen__c__Gen* g, enum bait__token__ComptimeVar kind, bait__token__Pos pos) {
-	string _t942;
+	string _t959;
 	if (kind == bait__token__ComptimeVar__pkg) {
-		_t942 = g->pkg;
+		_t959 = g->pkg;
 	} else if (kind == bait__token__ComptimeVar__abs_file) {
-		_t942 = string_replace(os__abs_path(g->path), from_c_string("\\"), from_c_string("\\\\"));
+		_t959 = string_replace(os__abs_path(g->path), from_c_string("\\"), from_c_string("\\\\"));
 	} else if (kind == bait__token__ComptimeVar__file) {
-		_t942 = string_replace(g->path, from_c_string("\\"), from_c_string("\\\\"));
+		_t959 = string_replace(g->path, from_c_string("\\"), from_c_string("\\\\"));
 	} else if (kind == bait__token__ComptimeVar__dir) {
-		_t942 = os__dir(bait__gen__c__Gen_get_comptime_val(g, bait__token__ComptimeVar__abs_file, pos));
+		_t959 = os__dir(bait__gen__c__Gen_get_comptime_val(g, bait__token__ComptimeVar__abs_file, pos));
 	} else if (kind == bait__token__ComptimeVar__line) {
-		_t942 = i32_str(pos.line);
+		_t959 = i32_str(pos.line);
 	} else if (kind == bait__token__ComptimeVar__file_line) {
 			string file = bait__gen__c__Gen_get_comptime_val(g, bait__token__ComptimeVar__file, pos);
 		string line = bait__gen__c__Gen_get_comptime_val(g, bait__token__ComptimeVar__line, pos);
-		_t942 = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), file, from_c_string(":"), line, from_c_string(""), }));
+		_t959 = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), file, from_c_string(":"), line, from_c_string(""), }));
 	} else if (kind == bait__token__ComptimeVar__fun_) {
-		_t942 = g->cur_fun.name;
+		_t959 = g->cur_fun.name;
 	} else if (kind == bait__token__ComptimeVar__baitexe) {
-		_t942 = bait__gen__c__Gen_comptime_baitexe(g);
+		_t959 = bait__gen__c__Gen_comptime_baitexe(g);
 	} else if (kind == bait__token__ComptimeVar__baitdir) {
-		_t942 = bait__gen__c__Gen_comptime_baitdir(g);
+		_t959 = bait__gen__c__Gen_comptime_baitdir(g);
 	} else if (kind == bait__token__ComptimeVar__baithash) {
-		_t942 = bait__gen__c__Gen_comptime_baithash(g);
+		_t959 = bait__gen__c__Gen_comptime_baithash(g);
 	} else if (kind == bait__token__ComptimeVar__unknown) {
 		panic(from_c_string("this should never happen"));
 	}
-	return _t942;
+	return _t959;
 }
 
 string bait__gen__c__Gen_comptime_baitexe(bait__gen__c__Gen* g) {
@@ -16286,8 +15831,8 @@ string bait__gen__c__Gen_comptime_baithash(bait__gen__c__Gen* g) {
 
 
 void bait__gen__c__Gen_gen_equality_funs(bait__gen__c__Gen* g) {
-	for (i32 _t945 = 0; _t945 < g->table->needed_equality_funs.length; _t945++) {
-		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(g->table->needed_equality_funs, _t945)));
+	for (i32 _t962 = 0; _t962 < g->table->needed_equality_funs.length; _t962++) {
+		bait__ast__Type typ = (*(bait__ast__Type*)(Array_get(g->table->needed_equality_funs, _t962)));
 		if (bait__gen__c__Gen_has_generic(*g, typ)) {
 			continue;
 		}
@@ -16381,8 +15926,8 @@ string bait__gen__c__Gen_sum_equality_fun(bait__gen__c__Gen* g, bait__ast__Type 
 	string fname = bait__gen__c__c_esc(interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), sym->mix_name, from_c_string("_eq"), })));
 	strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("bool "), fname, from_c_string("("), sname, from_c_string(" a, "), sname, from_c_string(" b);\n"), })));
 	string cases = from_c_string("");
-	for (i32 _t961 = 0; _t961 < info.variants.length; _t961++) {
-		bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t961)));
+	for (i32 _t978 = 0; _t978 < info.variants.length; _t978++) {
+		bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t978)));
 		string a = string_add(from_c_string("*"), bait__gen__c__Gen_sum_field(*g, typ, from_c_string("a"), var));
 		string b = string_add(from_c_string("*"), bait__gen__c__Gen_sum_field(*g, typ, from_c_string("b"), var));
 		cases = string_add(cases, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t\tcase "), i32_str(bait__ast__Type_idx(var)), from_c_string(": return "), bait__gen__c__Gen_eq_check(g, var, a, b), from_c_string(";\n"), })));
@@ -16405,11 +15950,14 @@ string bait__gen__c__Gen_struct_equality_fun(bait__gen__c__Gen* g, bait__ast__Ty
 	string fname = bait__gen__c__c_esc(interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), sym->mix_name, from_c_string("_eq"), })));
 	strings__Builder_write(&g->fun_decls_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("bool "), fname, from_c_string("("), sname, from_c_string(" a, "), sname, from_c_string(" b);\n"), })));
 	string checks = from_c_string("");
-	for (i32 _t961 = 0; _t961 < bait__gen__c__Gen_struct_fields(g, typ).length; _t961++) {
-		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(bait__gen__c__Gen_struct_fields(g, typ), _t961)));
-		string name = bait__gen__c__c_esc(field.name);
-		string check = bait__gen__c__Gen_eq_check(g, field.typ, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("a."), name, from_c_string(""), })), interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("b."), name, from_c_string(""), })));
-		checks = string_add(checks, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\tif (!("), check, from_c_string(")) {\n\t\treturn false;\n\t}\n"), })));
+	{
+		Array_bait__ast__StructField _fi6 = bait__gen__c__Gen_struct_fields(g, typ);
+		for (i32 _t978 = 0; _t978 < _fi6.length; _t978++) {
+			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(_fi6, _t978)));
+			string name = bait__gen__c__c_esc(field.name);
+			string check = bait__gen__c__Gen_eq_check(g, field.typ, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("a."), name, from_c_string(""), })), interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("b."), name, from_c_string(""), })));
+			checks = string_add(checks, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\tif (!("), check, from_c_string(")) {\n\t\treturn false;\n\t}\n"), })));
+		}
 	}
 	strings__Builder_write(&g->auto_funs_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("bool "), fname, from_c_string("("), sname, from_c_string(" a, "), sname, from_c_string(" b) {\n"), })));
 	strings__Builder_write(&g->auto_funs_out, checks);
@@ -16521,16 +16069,16 @@ void bait__gen__c__Gen_array_init(bait__gen__c__Gen* g, bait__ast__ArrayInit nod
 	string elem_type = bait__gen__c__Gen_typ(g, node.elem_type);
 	if (node.exprs.length == 0) {
 		bait__gen__c__Gen_write(g, from_c_string("new_array("));
-		if ((node.length_expr.typ == 191)) {
+		if (node.length_expr == bait__ast__NO_EXPR) {
 			bait__gen__c__Gen_write(g, from_c_string("0, "));
 		} else {
-			bait__gen__c__Gen_expr(g, node.length_expr);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.length_expr));
 			bait__gen__c__Gen_write(g, from_c_string(", "));
 		}
-		if ((node.cap_expr.typ == 191)) {
+		if (node.cap_expr == bait__ast__NO_EXPR) {
 			bait__gen__c__Gen_write(g, from_c_string("0, "));
 		} else {
-			bait__gen__c__Gen_expr(g, node.cap_expr);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.cap_expr));
 			bait__gen__c__Gen_write(g, from_c_string(", "));
 		}
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("sizeof("), elem_type, from_c_string("))"), })));
@@ -16540,8 +16088,8 @@ void bait__gen__c__Gen_array_init(bait__gen__c__Gen* g, bait__ast__ArrayInit nod
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(11, 11, sizeof(string), (string[11]){from_c_string("new_array_from_c("), i32_str(len), from_c_string(", "), i32_str(len), from_c_string(", sizeof("), elem_type, from_c_string("), ("), elem_type, from_c_string("["), i32_str(len), from_c_string("]){"), })));
 	g->indent += 1;
 	for (i32 i = 0; i < node.exprs.length; i++) {
-		bait__ast__Expr expr = (*(bait__ast__Expr*)(Array_get(node.exprs, i)));
-		bait__gen__c__Gen_expr_value(g, expr, (*(bait__ast__Type*)(Array_get(node.expr_types, i))), node.elem_type);
+		bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get(node.exprs, i)));
+		bait__gen__c__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, id), (*(bait__ast__Type*)(Array_get(node.expr_types, i))), node.elem_type);
 		bait__gen__c__Gen_write(g, from_c_string(", "));
 	}
 	g->indent -= 1;
@@ -16557,16 +16105,16 @@ void bait__gen__c__Gen_map_init(bait__gen__c__Gen* g, bait__ast__MapInit node) {
 	i32 len = node.keys.length;
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("new_map_from_c("), i32_str(len), from_c_string(", sizeof("), val_type_str, from_c_string("), (string["), i32_str(len), from_c_string("]){"), })));
 	for (i32 i = 0; i < node.keys.length; i++) {
-		bait__ast__Expr key = (*(bait__ast__Expr*)(Array_get(node.keys, i)));
-		bait__gen__c__Gen_expr_to_string(g, key, node.key_type);
+		bait__ast__ExprId key = (*(bait__ast__ExprId*)(Array_get(node.keys, i)));
+		bait__gen__c__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, key), node.key_type);
 		if (i < (i32)(len - 1)) {
 			bait__gen__c__Gen_write(g, from_c_string(", "));
 		}
 	}
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("}, ("), val_type_str, from_c_string("["), i32_str(len), from_c_string("]){"), })));
 	for (i32 i = 0; i < node.vals.length; i++) {
-		bait__ast__Expr val = (*(bait__ast__Expr*)(Array_get(node.vals, i)));
-		bait__gen__c__Gen_expr_value(g, val, (*(bait__ast__Type*)(Array_get(node.val_types, i))), node.val_type);
+		bait__ast__ExprId val = (*(bait__ast__ExprId*)(Array_get(node.vals, i)));
+		bait__gen__c__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, val), (*(bait__ast__Type*)(Array_get(node.val_types, i))), node.val_type);
 		if (i < (i32)(len - 1)) {
 			bait__gen__c__Gen_write(g, from_c_string(", "));
 		}
@@ -16575,18 +16123,19 @@ void bait__gen__c__Gen_map_init(bait__gen__c__Gen* g, bait__ast__MapInit node) {
 }
 
 void bait__gen__c__Gen_as_cast(bait__gen__c__Gen* g, bait__ast__AsCast node) {
+	bait__ast__Expr inner = bait__ast__Pool_expr(*g->pool, node.expr);
 	if (bait__gen__c__Gen_concrete_sym(g, node.target)->kind == bait__ast__TypeKind__sum_type) {
-		bait__gen__c__Gen_expr_as(g, node.expr, node.expr_type, node.target);
+		bait__gen__c__Gen_expr_as(g, inner, node.expr_type, node.target);
 		return ;
 	}
-	bait__ast__Type from = bait__gen__c__Gen_unsmartcast_type(*g, node.expr, node.expr_type);
+	bait__ast__Type from = bait__gen__c__Gen_unsmartcast_type(*g, inner, node.expr_type);
 	if (bait__gen__c__Gen_concrete_sym(g, from)->kind == bait__ast__TypeKind__sum_type) {
-		bait__gen__c__Gen_sum_unwrap(g, node.expr, from, node.target);
+		bait__gen__c__Gen_sum_unwrap(g, inner, from, node.target);
 		return ;
 	}
 	string type_str = bait__gen__c__Gen_typ(g, node.target);
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("("), type_str, from_c_string(")("), })));
-	bait__gen__c__Gen_expr(g, node.expr);
+	bait__gen__c__Gen_expr(g, inner);
 	bait__gen__c__Gen_write(g, from_c_string(")"));
 }
 
@@ -16657,16 +16206,18 @@ void bait__gen__c__Gen_index_expr(bait__gen__c__Gen* g, bait__ast__IndexExpr nod
 		if (g->is_lhs_assign && !node.is_selector) {
 			g->is_array_map_set = true;
 			bait__gen__c__Gen_write(g, from_c_string("map_set((Map*)&"));
-			bait__gen__c__Gen_expr(g, node.left);
+			g->is_lhs_assign = false;
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__c__Gen_write(g, from_c_string(", "));
-			bait__gen__c__Gen_expr(g, node.index);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
+			g->is_lhs_assign = true;
 			bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(", ("), val_type_str, from_c_string("[])"), })));
 		} else {
 			string init_fun = bait__gen__c__Gen_map_init_fun(g, info.val_type);
 			bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("(*("), val_type_str, from_c_string("*)(map_get_or_init(&"), })));
-			bait__gen__c__Gen_expr(g, node.left);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__c__Gen_write(g, from_c_string(", "));
-			bait__gen__c__Gen_expr(g, node.index);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
 			bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(", "), init_fun, from_c_string(")))"), })));
 		}
 		return ;
@@ -16677,30 +16228,32 @@ void bait__gen__c__Gen_index_expr(bait__gen__c__Gen* g, bait__ast__IndexExpr nod
 		if (g->is_lhs_assign && !node.is_selector) {
 			g->is_array_map_set = true;
 			bait__gen__c__Gen_write(g, from_c_string("Array_set(&"));
-			bait__gen__c__Gen_expr(g, node.left);
+			g->is_lhs_assign = false;
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__c__Gen_write(g, from_c_string(", "));
-			bait__gen__c__Gen_expr(g, node.index);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
+			g->is_lhs_assign = true;
 			bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(", ("), elem_type_str, from_c_string("[])"), })));
 		} else {
 			bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("(*("), elem_type_str, from_c_string("*)(Array_get("), })));
-			bait__gen__c__Gen_expr(g, node.left);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__c__Gen_write(g, from_c_string(", "));
-			bait__gen__c__Gen_expr(g, node.index);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
 			bait__gen__c__Gen_write(g, from_c_string(")))"));
 		}
 		return ;
 	}
 	if (sym->kind == bait__ast__TypeKind__string) {
 		bait__gen__c__Gen_write(g, from_c_string("string_get("));
-		bait__gen__c__Gen_expr(g, node.left);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__c__Gen_write(g, from_c_string(", "));
-		bait__gen__c__Gen_expr(g, node.index);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
 		bait__gen__c__Gen_write(g, from_c_string(")"));
 		return ;
 	}
-	bait__gen__c__Gen_expr(g, node.left);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	bait__gen__c__Gen_write(g, from_c_string("["));
-	bait__gen__c__Gen_expr(g, node.index);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.index));
 	bait__gen__c__Gen_write(g, from_c_string("]"));
 }
 
@@ -16717,9 +16270,9 @@ void bait__gen__c__Gen_infix_expr(bait__gen__c__Gen* g, bait__ast__InfixExpr nod
 		}
 		bait__gen__c__Gen_write(g, bait__gen__c__c_esc(string_add(string_add(lsym->mix_name, from_c_string("_")), overload.name)));
 		bait__gen__c__Gen_write(g, from_c_string("("));
-		bait__gen__c__Gen_expr(g, node.left);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__c__Gen_write(g, from_c_string(", "));
-		bait__gen__c__Gen_expr(g, node.right);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		bait__gen__c__Gen_write(g, from_c_string(")"));
 		return ;
 	}
@@ -16731,9 +16284,9 @@ void bait__gen__c__Gen_infix_expr(bait__gen__c__Gen* g, bait__ast__InfixExpr nod
 			}
 			bait__gen__c__Gen_write(g, eq_fun);
 			bait__gen__c__Gen_write(g, from_c_string("("));
-			bait__gen__c__Gen_expr(g, node.left);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 			bait__gen__c__Gen_write(g, from_c_string(", "));
-			bait__gen__c__Gen_expr_as(g, node.right, node.right_type, node.left_type);
+			bait__gen__c__Gen_expr_as(g, bait__ast__Pool_expr(*g->pool, node.right), node.right_type, node.left_type);
 			bait__gen__c__Gen_write(g, from_c_string(")"));
 			return ;
 		}
@@ -16743,11 +16296,11 @@ void bait__gen__c__Gen_infix_expr(bait__gen__c__Gen* g, bait__ast__InfixExpr nod
 		string type_str = bait__gen__c__Gen_typ(g, node.left_type);
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("("), type_str, from_c_string(")("), })));
 	}
-	bait__gen__c__Gen_expr(g, node.left);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	bait__gen__c__Gen_write(g, from_c_string(" "));
 	bait__gen__c__Gen_write(g, bait__token__Token_c_repr(node.op));
 	bait__gen__c__Gen_write(g, from_c_string(" "));
-	bait__gen__c__Gen_expr(g, node.right);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 	if (wrap_int_result) {
 		bait__gen__c__Gen_write(g, from_c_string(")"));
 	}
@@ -16774,13 +16327,14 @@ void bait__gen__c__Gen_integer_literal(bait__gen__c__Gen* g, bait__ast__IntegerL
 
 void bait__gen__c__Gen_par_expr(bait__gen__c__Gen* g, bait__ast__ParExpr node) {
 	bait__gen__c__Gen_write(g, from_c_string("("));
-	bait__gen__c__Gen_expr(g, node.expr);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__c__Gen_write(g, from_c_string(")"));
 }
 
 void bait__gen__c__Gen_prefix_expr(bait__gen__c__Gen* g, bait__ast__PrefixExpr node) {
-	if (node.op == bait__token__Token__amp && (node.right.typ == 188)) {
-		bait__ast__StructInit init = (*v_bait__ast__StructInit_from_bait__ast__Expr(node.right));
+	bait__ast__Expr right = bait__ast__Pool_expr(*g->pool, node.right);
+	if (node.op == bait__token__Token__amp && (right.typ == 188)) {
+		bait__ast__StructInit init = (*v_bait__ast__StructInit_from_bait__ast__Expr(right));
 		string type_str = bait__gen__c__Gen_typ(g, init.typ);
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("("), type_str, from_c_string("*)memcpy(malloc(sizeof("), type_str, from_c_string(")), &"), })));
 		bait__gen__c__Gen_struct_init(g, init);
@@ -16788,18 +16342,18 @@ void bait__gen__c__Gen_prefix_expr(bait__gen__c__Gen* g, bait__ast__PrefixExpr n
 		return ;
 	}
 	bait__gen__c__Gen_write(g, bait__token__Token_c_repr(node.op));
-	bait__gen__c__Gen_expr(g, node.right);
+	bait__gen__c__Gen_expr(g, right);
 }
 
 void bait__gen__c__Gen_selector_expr(bait__gen__c__Gen* g, bait__ast__SelectorExpr node) {
 	if (string_eq(node.field_name, from_c_string("length")) && bait__ast__Table_get_final_sym(*g->table, bait__gen__c__Gen_concrete_sym(g, node.expr_type))->kind == bait__ast__TypeKind__map) {
 		bait__gen__c__Gen_write(g, from_c_string("map_len("));
 		bait__gen__c__Gen_write(g, string_repeat(from_c_string("*"), bait__ast__Type_get_nr_amp(node.expr_type)));
-		bait__gen__c__Gen_expr(g, node.expr);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 		bait__gen__c__Gen_write(g, from_c_string(")"));
 		return ;
 	}
-	bait__gen__c__Gen_expr(g, node.expr);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	if (bait__ast__Type_get_nr_amp(node.expr_type) > 0) {
 		bait__gen__c__Gen_write(g, from_c_string("->"));
 	} else {
@@ -16846,7 +16400,7 @@ void bait__gen__c__Gen_string_inter_literal(bait__gen__c__Gen* g, bait__ast__Str
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("from_c_string(\""), esc_val, from_c_string("\")"), })));
 		bait__gen__c__Gen_write(g, from_c_string(", "));
 		if (i < node.exprs.length) {
-			bait__gen__c__Gen_expr_to_string(g, (*(bait__ast__Expr*)(Array_get(node.exprs, i))), (*(bait__ast__Type*)(Array_get(node.expr_types, i))));
+			bait__gen__c__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__ExprId*)(Array_get(node.exprs, i)))), (*(bait__ast__Type*)(Array_get(node.expr_types, i))));
 			bait__gen__c__Gen_write(g, from_c_string(", "));
 		}
 	}
@@ -16857,8 +16411,8 @@ void bait__gen__c__Gen_struct_init(bait__gen__c__Gen* g, bait__ast__StructInit n
 	string type_str = bait__gen__c__Gen_typ(g, node.typ);
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("("), type_str, from_c_string("){"), })));
 	Array_string inited_fields = new_array(0, 0, sizeof(string));
-	for (i32 _t998 = 0; _t998 < node.fields.length; _t998++) {
-		bait__ast__StructInitField field = (*(bait__ast__StructInitField*)(Array_get(node.fields, _t998)));
+	for (i32 _t1015 = 0; _t1015 < node.fields.length; _t1015++) {
+		bait__ast__StructInitField field = (*(bait__ast__StructInitField*)(Array_get(node.fields, _t1015)));
 		Array_push(&inited_fields, (string[]){field.name});
 	}
 	Array_bait__ast__StructField fields = bait__gen__c__Gen_struct_fields(g, node.typ);
@@ -16868,9 +16422,9 @@ void bait__gen__c__Gen_struct_init(bait__gen__c__Gen* g, bait__ast__StructInit n
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("."), name, from_c_string(" = "), })));
 		i32 init_idx = Array_index_string(inited_fields, field.name);
 		if (init_idx != -1) {
-			bait__gen__c__Gen_expr_value(g, (*(bait__ast__StructInitField*)(Array_get(node.fields, init_idx))).expr, (*(bait__ast__StructInitField*)(Array_get(node.fields, init_idx))).typ, field.typ);
-		} else if (!((field.expr.typ == 191))) {
-			bait__gen__c__Gen_expr_value(g, field.expr, field.expr_type, field.typ);
+			bait__gen__c__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__StructInitField*)(Array_get(node.fields, init_idx))).expr), (*(bait__ast__StructInitField*)(Array_get(node.fields, init_idx))).typ, field.typ);
+		} else if (field.expr != bait__ast__NO_EXPR) {
+			bait__gen__c__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, field.expr), field.expr_type, field.typ);
 		} else if (bait__gen__c__Gen_needs_default_init(g, field.typ)) {
 			bait__gen__c__Gen_default_value(g, field.typ);
 		} else {
@@ -16894,10 +16448,13 @@ bool bait__gen__c__Gen_needs_default_init(bait__gen__c__Gen* g, bait__ast__Type 
 	if (sym->kind != bait__ast__TypeKind__struct_ && sym->kind != bait__ast__TypeKind__generic_inst) {
 		return false;
 	}
-	for (i32 _t1003 = 0; _t1003 < bait__gen__c__Gen_struct_fields(g, typ).length; _t1003++) {
-		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(bait__gen__c__Gen_struct_fields(g, typ), _t1003)));
-		if (!((field.expr.typ == 191)) || bait__gen__c__Gen_needs_default_init(g, field.typ)) {
-			return true;
+	{
+		Array_bait__ast__StructField _fi7 = bait__gen__c__Gen_struct_fields(g, typ);
+		for (i32 _t1020 = 0; _t1020 < _fi7.length; _t1020++) {
+			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(_fi7, _t1020)));
+			if (field.expr != bait__ast__NO_EXPR || bait__gen__c__Gen_needs_default_init(g, field.typ)) {
+				return true;
+			}
 		}
 	}
 	return false;
@@ -16951,7 +16508,7 @@ string bait__gen__c__Gen_zero_init(bait__gen__c__Gen* g, bait__ast__Type typ) {
 	if (sym->kind == bait__ast__TypeKind__number || sym->kind == bait__ast__TypeKind__enum_ || sym->kind == bait__ast__TypeKind__fun_ || sym->kind == bait__ast__TypeKind__other) {
 		return from_c_string("0");
 	}
-	if ((sym->info.typ == 233)) {
+	if ((sym->info.typ == 238)) {
 		bait__ast__StructInfo info = (*v_bait__ast__StructInfo_from_bait__ast__TypeInfo(sym->info));
 		if (info.fields.length == 0) {
 			return from_c_string("{}");
@@ -17004,25 +16561,26 @@ void bait__gen__c__Gen_deref_expr(bait__gen__c__Gen* g, bait__ast__Expr expr, i3
 
 
 void bait__gen__c__Gen_anon_fun(bait__gen__c__Gen* g, bait__ast__AnonFun node) {
+	bait__ast__FunDecl decl = (*v_bait__ast__FunDecl_from_bait__ast__Stmt(bait__ast__Pool_stmt(*g->pool, node.decl)));
 	bool was_line_empty = g->empty_line;
 	i32 start = g->out.length;
 	i32 last_indent = g->indent;
 	bait__ast__FunDecl last_fun = g->cur_fun;
 	g->indent = 0;
-	bait__gen__c__Gen_fun_decl(g, node.decl);
+	bait__gen__c__Gen_fun_decl(g, decl);
 	g->cur_fun = last_fun;
 	strings__Builder_write(&g->anon_funs_out, strings__Builder_substr(g->out, start, g->out.length));
 	strings__Builder_truncate(&g->out, start);
 	g->indent = last_indent;
 	g->empty_line = was_line_empty;
-	bait__gen__c__Gen_write(g, node.decl.name);
+	bait__gen__c__Gen_write(g, bait__gen__c__Gen_fun_decl_name(*g, decl));
 }
 
 void bait__gen__c__Gen_fun_decl(bait__gen__c__Gen* g, bait__ast__FunDecl node) {
 	if (node.generic_names.length > 0 && map_len(g->cur_concrete_types) == 0) {
 		Array_Array_bait__ast__Type gtypes = (*(Array_Array_bait__ast__Type*)(map_get_or_init(&g->table->generic_fun_types, node.key, _map_init_Array_Array_bait__ast__Type)));
-		for (i32 _t1017 = 0; _t1017 < gtypes.length; _t1017++) {
-			Array_bait__ast__Type conc_types = (*(Array_bait__ast__Type*)(Array_get(gtypes, _t1017)));
+		for (i32 _t1034 = 0; _t1034 < gtypes.length; _t1034++) {
+			Array_bait__ast__Type conc_types = (*(Array_bait__ast__Type*)(Array_get(gtypes, _t1034)));
 			for (i32 i = 0; i < node.generic_names.length; i++) {
 				string gn = (*(string*)(Array_get(node.generic_names, i)));
 				map_set((Map*)&g->cur_concrete_types, gn, (bait__ast__Type[]){(*(bait__ast__Type*)(Array_get(conc_types, i)))});
@@ -17042,20 +16600,7 @@ void bait__gen__c__Gen_fun_decl(bait__gen__c__Gen* g, bait__ast__FunDecl node) {
 		}
 	}
 	string type_str = bait__gen__c__Gen_typ(g, node.return_type);
-	string name = from_c_string("");
-	if (node.is_method) {
-		bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*g->table, (*(bait__ast__Param*)(Array_get(node.params, 0))).typ);
-		name = bait__gen__c__c_name(string_add(string_add(sym->mix_name, from_c_string("_")), node.name));
-	} else {
-		if (string_eq(g->pkg, from_c_string("main")) || string_eq(g->pkg, from_c_string("builtin")) || node.is_test) {
-			name = bait__gen__c__c_esc(node.name);
-		} else {
-			name = bait__gen__c__c_name(string_add(string_add(g->pkg, from_c_string(".")), node.name));
-		}
-	}
-	if (map_len(g->cur_concrete_types) > 0) {
-		name = bait__gen__c__Gen_get_concrete_name(*g, name, Map_values(g->cur_concrete_types));
-	}
+	string name = bait__gen__c__Gen_fun_decl_name(*g, node);
 	string s = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), type_str, from_c_string(" "), name, from_c_string("("), }));
 	strings__Builder_write(&g->fun_decls_out, s);
 	bait__gen__c__Gen_write(g, s);
@@ -17065,6 +16610,24 @@ void bait__gen__c__Gen_fun_decl(bait__gen__c__Gen* g, bait__ast__FunDecl node) {
 	bait__gen__c__Gen_stmts(g, node.stmts);
 	bait__gen__c__Gen_writeln(g, from_c_string("}\n"));
 	g->ref_vars = old_ref_vars;
+}
+
+string bait__gen__c__Gen_fun_decl_name(bait__gen__c__Gen g, bait__ast__FunDecl node) {
+	string name = from_c_string("");
+	if (node.is_method) {
+		bait__ast__TypeSymbol* sym = bait__ast__Table_get_sym(*g.table, (*(bait__ast__Param*)(Array_get(node.params, 0))).typ);
+		name = bait__gen__c__c_name(string_add(string_add(sym->mix_name, from_c_string("_")), node.name));
+	} else {
+		if (string_eq(g.pkg, from_c_string("main")) || string_eq(g.pkg, from_c_string("builtin")) || node.is_test) {
+			name = bait__gen__c__c_esc(node.name);
+		} else {
+			name = bait__gen__c__c_name(string_add(string_add(g.pkg, from_c_string(".")), node.name));
+		}
+	}
+	if (map_len(g.cur_concrete_types) > 0) {
+		name = bait__gen__c__Gen_get_concrete_name(g, name, Map_values(g.cur_concrete_types));
+	}
+	return name;
 }
 
 void bait__gen__c__Gen_fun_params(bait__gen__c__Gen* g, Array_bait__ast__Param params, bool is_method) {
@@ -17093,8 +16656,16 @@ void bait__gen__c__Gen_call_expr(bait__gen__c__Gen* g, bait__ast__CallExpr node)
 }
 
 void bait__gen__c__Gen_call_expr_no_or(bait__gen__c__Gen* g, bait__ast__CallExpr node) {
+	if (bait__ast__CallExpr_is_expr_call(node)) {
+		bait__gen__c__Gen_write(g, from_c_string("("));
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
+		bait__gen__c__Gen_write(g, from_c_string(")("));
+		bait__gen__c__Gen_call_args(g, node.args);
+		bait__gen__c__Gen_write(g, from_c_string(")"));
+		return ;
+	}
 	if (node.is_field) {
-		bait__gen__c__Gen_expr(g, node.left);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		if (bait__ast__Type_get_nr_amp(node.left_type) > 0) {
 			bait__gen__c__Gen_write(g, from_c_string("->"));
 		} else {
@@ -17134,13 +16705,13 @@ void bait__gen__c__Gen_call_expr_no_or(bait__gen__c__Gen* g, bait__ast__CallExpr
 			if (string_eq(name, from_c_string("last"))) {
 				string elem_type_str = bait__gen__c__Gen_typ(g, node.return_type);
 				bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("(*("), elem_type_str, from_c_string("*)(Array_last("), })));
-				bait__gen__c__Gen_expr(g, node.left);
+				bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 				bait__gen__c__Gen_write(g, from_c_string(")))"));
 				return ;
 			}
 		}
 		if (string_eq(name, from_c_string("str")) && bait__ast__Type_get_nr_amp(node.left_type) > 0 && !bait__ast__TypeSymbol_has_method(*sym, from_c_string("str"))) {
-			bait__gen__c__Gen_expr_to_string(g, node.left, node.left_type);
+			bait__gen__c__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, node.left), node.left_type);
 			return ;
 		}
 		name = bait__gen__c__c_name(string_add(string_add(sym->mix_name, from_c_string("_")), node.name));
@@ -17160,13 +16731,13 @@ void bait__gen__c__Gen_call_expr_no_or(bait__gen__c__Gen* g, bait__ast__CallExpr
 	bait__gen__c__Gen_write(g, name);
 	if (!node.is_method && Array_contains_string(bait__gen__c__PRINT_FUNS, node.name)) {
 		bait__gen__c__Gen_write(g, from_c_string("("));
-		bait__gen__c__Gen_expr_to_string(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ);
+		bait__gen__c__Gen_expr_to_string(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr), (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ);
 		bait__gen__c__Gen_write(g, from_c_string(")"));
 		return ;
 	}
 	bait__gen__c__Gen_write(g, from_c_string("("));
 	if (node.is_method) {
-		bait__gen__c__Gen_expr(g, node.left);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		if (node.args.length > 0) {
 			bait__gen__c__Gen_write(g, from_c_string(", "));
 		}
@@ -17181,9 +16752,9 @@ void bait__gen__c__Gen_call_args(bait__gen__c__Gen* g, Array_bait__ast__CallArg 
 		if (a.is_ref_param) {
 			bait__gen__c__Gen_ref_arg(g, a);
 		} else if (a.exp_type == bait__ast__ANY_TYPE) {
-			bait__gen__c__Gen_expr_value(g, a.expr, a.typ, a.exp_type);
+			bait__gen__c__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, a.expr), a.typ, a.exp_type);
 		} else {
-			bait__gen__c__Gen_expr_as(g, a.expr, a.typ, a.exp_type);
+			bait__gen__c__Gen_expr_as(g, bait__ast__Pool_expr(*g->pool, a.expr), a.typ, a.exp_type);
 		}
 		if (i < (i32)(args.length - 1)) {
 			bait__gen__c__Gen_write(g, from_c_string(", "));
@@ -17192,21 +16763,23 @@ void bait__gen__c__Gen_call_args(bait__gen__c__Gen* g, Array_bait__ast__CallArg 
 }
 
 void bait__gen__c__Gen_ref_arg(bait__gen__c__Gen* g, bait__ast__CallArg a) {
-	if ((a.expr.typ == 168)) {
-		bait__ast__AsCast cast = (*v_bait__ast__AsCast_from_bait__ast__Expr(a.expr));
-		bait__ast__Type from = bait__gen__c__Gen_unsmartcast_type(*g, cast.expr, cast.expr_type);
+	bait__ast__Expr a_expr = bait__ast__Pool_expr(*g->pool, a.expr);
+	if ((a_expr.typ == 168)) {
+		bait__ast__AsCast cast = (*v_bait__ast__AsCast_from_bait__ast__Expr(a_expr));
+		bait__ast__Expr cast_inner = bait__ast__Pool_expr(*g->pool, cast.expr);
+		bait__ast__Type from = bait__gen__c__Gen_unsmartcast_type(*g, cast_inner, cast.expr_type);
 		if (bait__gen__c__Gen_concrete_sym(g, from)->kind == bait__ast__TypeKind__sum_type && bait__gen__c__Gen_concrete_sym(g, cast.target)->kind != bait__ast__TypeKind__sum_type && bait__ast__Type_get_nr_amp(cast.target) == 0) {
-			bait__gen__c__Gen_sum_variant_ptr(g, cast.expr, from, cast.target);
+			bait__gen__c__Gen_sum_variant_ptr(g, cast_inner, from, cast.target);
 			return ;
 		}
 	}
-	if (bait__ast__is_lvalue(a.expr)) {
+	if (bait__ast__is_lvalue(g->pool, a_expr)) {
 		bait__gen__c__Gen_write(g, from_c_string("&"));
-		bait__gen__c__Gen_expr(g, a.expr);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, a.expr));
 		return ;
 	}
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("&("), bait__gen__c__Gen_typ(g, a.exp_type), from_c_string("[]){"), })));
-	bait__gen__c__Gen_expr_as(g, a.expr, a.typ, a.exp_type);
+	bait__gen__c__Gen_expr_as(g, bait__ast__Pool_expr(*g->pool, a.expr), a.typ, a.exp_type);
 	bait__gen__c__Gen_write(g, from_c_string("}[0]"));
 }
 
@@ -17215,20 +16788,20 @@ void bait__gen__c__Gen_gen_array_method(bait__gen__c__Gen* g, string name, bait_
 	if (bait__ast__Type_get_nr_amp(node.left_type) == 0) {
 		bait__gen__c__Gen_write(g, from_c_string("&"));
 	}
-	bait__gen__c__Gen_expr(g, node.left);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	if (cast) {
 		bait__ast__ArrayInfo info = (*v_bait__ast__ArrayInfo_from_bait__ast__TypeInfo(sym->info));
 		string type_str = bait__gen__c__Gen_typ(g, info.elem_type);
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(", ("), type_str, from_c_string("[]){"), })));
-		bait__gen__c__Gen_expr_value(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ, info.elem_type);
+		bait__gen__c__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr), (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ, info.elem_type);
 		bait__gen__c__Gen_write(g, from_c_string("}"));
 	} else {
 		bait__gen__c__Gen_write(g, from_c_string(", "));
-		bait__gen__c__Gen_expr(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr));
 	}
 	for (i32 i = 1; i < node.args.length; i += 1) {
 		bait__gen__c__Gen_write(g, from_c_string(", "));
-		bait__gen__c__Gen_expr(g, (*(bait__ast__CallArg*)(Array_get(node.args, i))).expr);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, i))).expr));
 	}
 	bait__gen__c__Gen_write(g, from_c_string(")"));
 }
@@ -17238,13 +16811,13 @@ void bait__gen__c__Gen_gen_array_push_many(bait__gen__c__Gen* g, bait__ast__Call
 	if (bait__ast__Type_get_nr_amp(node.left_type) == 0) {
 		bait__gen__c__Gen_write(g, from_c_string("&"));
 	}
-	bait__gen__c__Gen_expr(g, node.left);
-	if (bait__ast__is_lvalue((*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr)) {
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
+	if (bait__ast__is_lvalue(g->pool, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr))) {
 		bait__gen__c__Gen_write(g, from_c_string(", &"));
-		bait__gen__c__Gen_expr(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr));
 	} else {
 		bait__gen__c__Gen_write(g, from_c_string(", &(Array[]){"));
-		bait__gen__c__Gen_expr(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr));
 		bait__gen__c__Gen_write(g, from_c_string("}[0]"));
 	}
 	bait__gen__c__Gen_write(g, from_c_string(")"));
@@ -17253,11 +16826,11 @@ void bait__gen__c__Gen_gen_array_push_many(bait__gen__c__Gen* g, bait__ast__Call
 void bait__gen__c__Gen_gen_array_insert(bait__gen__c__Gen* g, bait__ast__CallExpr node) {
 	bait__ast__Type elem_type = bait__gen__c__Gen_concrete_type(g, node.elem_type);
 	bait__gen__c__Gen_write(g, from_c_string("Array_insert("));
-	bait__gen__c__Gen_expr(g, node.left);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	bait__gen__c__Gen_write(g, from_c_string(", "));
-	bait__gen__c__Gen_expr(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr));
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(", ("), bait__gen__c__Gen_typ(g, elem_type), from_c_string("[]){"), })));
-	bait__gen__c__Gen_expr_as(g, (*(bait__ast__CallArg*)(Array_get(node.args, 1))).expr, (*(bait__ast__CallArg*)(Array_get(node.args, 1))).typ, elem_type);
+	bait__gen__c__Gen_expr_as(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 1))).expr), (*(bait__ast__CallArg*)(Array_get(node.args, 1))).typ, elem_type);
 	bait__gen__c__Gen_write(g, from_c_string("})"));
 }
 
@@ -17265,9 +16838,9 @@ void bait__gen__c__Gen_gen_array_filter(bait__gen__c__Gen* g, bait__ast__CallExp
 	bait__ast__Type elem_type = bait__gen__c__Gen_concrete_type(g, node.elem_type);
 	string elem_str = bait__gen__c__Gen_typ(g, elem_type);
 	bait__gen__c__Gen_write(g, from_c_string("({ Array _filter_src = "));
-	bait__gen__c__Gen_expr(g, node.left);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("; "), bait__gen__c__Gen_typ(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).typ), from_c_string(" _filter_cb = "), })));
-	bait__gen__c__Gen_expr(g, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__CallArg*)(Array_get(node.args, 0))).expr));
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("; Array _filter_res = new_array(0, 0, sizeof("), elem_str, from_c_string(")); "), })));
 	bait__gen__c__Gen_write(g, from_c_string("for (i32 _filter_i = 0; _filter_i < _filter_src.length; _filter_i++) { "));
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), elem_str, from_c_string(" _filter_el = *("), elem_str, from_c_string("*)Array_get(_filter_src, _filter_i); "), })));
@@ -17292,8 +16865,8 @@ bait__ast__Type bait__gen__c__Gen_concrete_type(bait__gen__c__Gen* g, bait__ast_
 		bait__ast__GenericInst inst = (*v_bait__ast__GenericInst_from_bait__ast__TypeInfo(sym->info));
 		Array_bait__ast__Type conc = new_array(0, 0, sizeof(bait__ast__Type));
 		bool changed = false;
-		for (i32 _t1054 = 0; _t1054 < inst.concrete_types.length; _t1054++) {
-			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(inst.concrete_types, _t1054)));
+		for (i32 _t1072 = 0; _t1072 < inst.concrete_types.length; _t1072++) {
+			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(inst.concrete_types, _t1072)));
 			bait__ast__Type ct = bait__gen__c__Gen_concrete_type(g, t);
 			changed = changed || ct != t;
 			Array_push(&conc, (bait__ast__Type[]){ct});
@@ -17302,6 +16875,23 @@ bait__ast__Type bait__gen__c__Gen_concrete_type(bait__gen__c__Gen* g, bait__ast_
 			return typ;
 		}
 		return bait__ast__Type_set_nr_amp(bait__ast__Table_find_or_register_generic_inst(g->table, sym->parent, conc), bait__ast__Type_get_nr_amp(typ));
+	}
+	if (sym->kind == bait__ast__TypeKind__fun_) {
+		bait__ast__FunInfo info = (*v_bait__ast__FunInfo_from_bait__ast__TypeInfo(sym->info));
+		Array_bait__ast__Type params = new_array(0, 0, sizeof(bait__ast__Type));
+		bool changed = false;
+		for (i32 _t1074 = 0; _t1074 < info.param_types.length; _t1074++) {
+			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(info.param_types, _t1074)));
+			bait__ast__Type ct = bait__gen__c__Gen_concrete_type(g, t);
+			changed = changed || ct != t;
+			Array_push(&params, (bait__ast__Type[]){ct});
+		}
+		bait__ast__Type ret = bait__gen__c__Gen_concrete_type(g, info.return_type);
+		changed = changed || ret != info.return_type;
+		if (!changed) {
+			return typ;
+		}
+		return bait__ast__Type_set_nr_amp(bait__ast__Table_find_or_register_fun(g->table, params, ret, false), bait__ast__Type_get_nr_amp(typ));
 	}
 	return typ;
 }
@@ -17313,8 +16903,8 @@ bool bait__gen__c__Gen_has_generic(bait__gen__c__Gen g, bait__ast__Type typ) {
 	}
 	if (sym->kind == bait__ast__TypeKind__generic_inst) {
 		bait__ast__GenericInst inst = (*v_bait__ast__GenericInst_from_bait__ast__TypeInfo(sym->info));
-		for (i32 _t1057 = 0; _t1057 < inst.concrete_types.length; _t1057++) {
-			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(inst.concrete_types, _t1057)));
+		for (i32 _t1077 = 0; _t1077 < inst.concrete_types.length; _t1077++) {
+			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(inst.concrete_types, _t1077)));
 			if (bait__gen__c__Gen_has_generic(g, t)) {
 				return true;
 			}
@@ -17341,15 +16931,15 @@ bool bait__gen__c__Gen_is_c_struct(bait__gen__c__Gen g, bait__ast__TypeSymbol* s
 	}
 	if (sym->kind == bait__ast__TypeKind__generic_inst) {
 		bait__ast__GenericInst inst = (*v_bait__ast__GenericInst_from_bait__ast__TypeInfo(sym->info));
-		for (i32 _t1061 = 0; _t1061 < inst.concrete_types.length; _t1061++) {
-			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(inst.concrete_types, _t1061)));
+		for (i32 _t1081 = 0; _t1081 < inst.concrete_types.length; _t1081++) {
+			bait__ast__Type t = (*(bait__ast__Type*)(Array_get(inst.concrete_types, _t1081)));
 			if (bait__gen__c__Gen_has_generic(g, t)) {
 				return false;
 			}
 		}
 		return true;
 	}
-	if ((sym->info.typ == 233)) {
+	if ((sym->info.typ == 238)) {
 		bait__ast__StructInfo info = (*v_bait__ast__StructInfo_from_bait__ast__TypeInfo(sym->info));
 		return info.generic_names.length == 0;
 	}
@@ -17371,6 +16961,14 @@ void bait__gen__c__Gen_if_match(bait__gen__c__Gen* g, bait__ast__IfMatch node) {
 		g->empty_line = true;
 		string typ = bait__gen__c__Gen_typ(g, node.typ);
 		bait__gen__c__Gen_writeln(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), typ, from_c_string(" "), tmp, from_c_string(";"), })));
+	} else {
+		bait__gen__c__Gen_save_stmt_offset(g);
+	}
+	if (node.subject != bait__ast__NO_EXPR) {
+		bait__gen__c__Gen_save_stmt_offset(g);
+		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), bait__gen__c__Gen_typ(g, node.subject_type), from_c_string(" "), node.subject_var, from_c_string(" = "), })));
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.subject));
+		bait__gen__c__Gen_writeln(g, from_c_string(";"));
 	}
 	for (i32 i = 0; i < node.branches.length; i++) {
 		bait__ast__IfBranch b = (*(bait__ast__IfBranch*)(Array_get(node.branches, i)));
@@ -17381,7 +16979,7 @@ void bait__gen__c__Gen_if_match(bait__gen__c__Gen* g, bait__ast__IfMatch node) {
 			bait__gen__c__Gen_writeln(g, from_c_string("{"));
 		} else {
 			bait__gen__c__Gen_write(g, from_c_string("if ("));
-			bait__gen__c__Gen_expr(g, b.cond);
+			bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, b.cond));
 			bait__gen__c__Gen_writeln(g, from_c_string(") {"));
 		}
 		i32 branch_start = g->out.length;
@@ -17397,10 +16995,10 @@ void bait__gen__c__Gen_if_match(bait__gen__c__Gen* g, bait__ast__IfMatch node) {
 			if (branch_cut.length > 0) {
 				bait__gen__c__Gen_writeln(g, branch_cut);
 			}
-			if (bait__gen__c__branch_type(b) == bait__ast__VOID_TYPE) {
+			if (bait__gen__c__Gen_branch_type(*g, b) == bait__ast__VOID_TYPE) {
 				bait__gen__c__Gen_writeln(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("\t"), last_line_cut, from_c_string(";"), })));
 			} else {
-				string value = bait__gen__c__Gen_sum_cast_str(g, last_line_cut, bait__gen__c__branch_type(b), node.typ);
+				string value = bait__gen__c__Gen_sum_cast_str(g, last_line_cut, bait__gen__c__Gen_branch_type(*g, b), node.typ);
 				bait__gen__c__Gen_writeln(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t"), tmp, from_c_string(" = "), value, from_c_string(";"), })));
 			}
 		}
@@ -17413,40 +17011,40 @@ void bait__gen__c__Gen_if_match(bait__gen__c__Gen* g, bait__ast__IfMatch node) {
 	}
 }
 
-bait__ast__Type bait__gen__c__branch_type(bait__ast__IfBranch branch) {
-	bait__ast__Stmt last = (*(bait__ast__Stmt*)(Array_last(branch.stmts)));
-	bait__ast__Type _t1074;
+bait__ast__Type bait__gen__c__Gen_branch_type(bait__gen__c__Gen g, bait__ast__IfBranch branch) {
+	bait__ast__Stmt last = bait__ast__Pool_stmt(*g.pool, (*(bait__ast__StmtId*)(Array_last(branch.stmts))));
+	bait__ast__Type _t1095;
 	if ((last.typ == 151)) {
-		_t1074 = (*last.v_bait__ast__ExprStmt).typ;
+		_t1095 = (*last.v_bait__ast__ExprStmt).typ;
 	} else if ((last.typ == 162)) {
-		_t1074 = (*last.v_bait__ast__IfMatch).typ;
+		_t1095 = (*last.v_bait__ast__IfMatch).typ;
 	} else {
-		_t1074 = bait__ast__VOID_TYPE;
+		_t1095 = bait__ast__VOID_TYPE;
 	}
-	return _t1074;
+	return _t1095;
 }
 
 
 bool bait__gen__c__is_reserved(string name) {
-	bool _t1075;
+	bool _t1096;
 	if (name.length == 2) {
-		_t1075 = string_eq(name, from_c_string("do"));
+		_t1096 = string_eq(name, from_c_string("do"));
 	} else if (name.length == 3) {
-		_t1075 = Array_contains_string(bait__gen__c__RESERVED_LEN_3, name);
+		_t1096 = Array_contains_string(bait__gen__c__RESERVED_LEN_3, name);
 	} else if (name.length == 4) {
-		_t1075 = Array_contains_string(bait__gen__c__RESERVED_LEN_4, name);
+		_t1096 = Array_contains_string(bait__gen__c__RESERVED_LEN_4, name);
 	} else if (name.length == 5) {
-		_t1075 = Array_contains_string(bait__gen__c__RESERVED_LEN_5, name);
+		_t1096 = Array_contains_string(bait__gen__c__RESERVED_LEN_5, name);
 	} else if (name.length == 6) {
-		_t1075 = Array_contains_string(bait__gen__c__RESERVED_LEN_6, name);
+		_t1096 = Array_contains_string(bait__gen__c__RESERVED_LEN_6, name);
 	} else if (name.length == 7) {
-		_t1075 = Array_contains_string(bait__gen__c__RESERVED_LEN_7, name);
+		_t1096 = Array_contains_string(bait__gen__c__RESERVED_LEN_7, name);
 	} else if (name.length == 8) {
-		_t1075 = Array_contains_string(bait__gen__c__RESERVED_LEN_8, name);
+		_t1096 = Array_contains_string(bait__gen__c__RESERVED_LEN_8, name);
 	} else {
-		_t1075 = false;
+		_t1096 = false;
 	}
-	return _t1075;
+	return _t1096;
 }
 
 
@@ -17471,8 +17069,8 @@ string bait__gen__c__Gen_result_type(bait__gen__c__Gen* g, bait__ast__Type value
 }
 
 void bait__gen__c__Gen_write_result_types(bait__gen__c__Gen* g) {
-	for (i32 _t1077 = 0; _t1077 < g->table->type_symbols.length; _t1077++) {
-		bait__ast__TypeSymbol* sym = (*(bait__ast__TypeSymbol**)(Array_get(g->table->type_symbols, _t1077)));
+	for (i32 _t1098 = 0; _t1098 < g->table->type_symbols.length; _t1098++) {
+		bait__ast__TypeSymbol* sym = (*(bait__ast__TypeSymbol**)(Array_get(g->table->type_symbols, _t1098)));
 		if (sym->kind == bait__ast__TypeKind__result && bait__ast__Table_get_sym(*g->table, sym->parent)->kind != bait__ast__TypeKind__generic) {
 			{
 				(void)(bait__gen__c__Gen_result_type(g, sym->parent));
@@ -17487,7 +17085,7 @@ void bait__gen__c__Gen_return_error(bait__gen__c__Gen* g, string msg) {
 }
 
 void bait__gen__c__Gen_return_result(bait__gen__c__Gen* g, bait__ast__ReturnStmt node) {
-	bait__ast__Expr expr = node.expr;
+	bait__ast__Expr expr = bait__ast__Pool_expr(*g->pool, node.expr);
 	if ((expr.typ == 188)) {
 		if ((*expr.v_bait__ast__StructInit).typ == (bait__ast__Type)(0)) {
 			bait__gen__c__Gen_return_value(g, node, (*expr.v_bait__ast__StructInit));
@@ -17502,7 +17100,7 @@ void bait__gen__c__Gen_return_value(bait__gen__c__Gen* g, bait__ast__ReturnStmt 
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("return ("), bait__gen__c__Gen_result_type(g, value), from_c_string("){ .is_error = false"), })));
 	if (init.fields.length > 0) {
 		bait__gen__c__Gen_write(g, from_c_string(", .data = "));
-		bait__gen__c__Gen_expr_as(g, (*(bait__ast__StructInitField*)(Array_get(init.fields, 0))).expr, node.typ, value);
+		bait__gen__c__Gen_expr_as(g, bait__ast__Pool_expr(*g->pool, (*(bait__ast__StructInitField*)(Array_get(init.fields, 0))).expr), node.typ, value);
 	}
 	bait__gen__c__Gen_writeln(g, from_c_string(" };"));
 }
@@ -17533,12 +17131,12 @@ void bait__gen__c__Gen_or_block(bait__gen__c__Gen* g, bait__ast__CallExpr node) 
 }
 
 
-void bait__gen__c__Gen_stmts(bait__gen__c__Gen* g, Array_bait__ast__Stmt stmts) {
+void bait__gen__c__Gen_stmts(bait__gen__c__Gen* g, Array_bait__ast__StmtId stmts) {
 	bait__gen__c__Gen_save_stmt_offset(g);
 	g->indent += 1;
-	for (i32 _t1083 = 0; _t1083 < stmts.length; _t1083++) {
-		bait__ast__Stmt stmt = (*(bait__ast__Stmt*)(Array_get(stmts, _t1083)));
-		bait__gen__c__Gen_stmt(g, stmt);
+	for (i32 _t1104 = 0; _t1104 < stmts.length; _t1104++) {
+		bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(stmts, _t1104)));
+		bait__gen__c__Gen_stmt(g, bait__ast__Pool_stmt(*g->pool, id));
 	}
 	g->indent -= 1;
 }
@@ -17585,17 +17183,17 @@ void bait__gen__c__Gen_assign_stmt(bait__gen__c__Gen* g, bait__ast__AssignStmt n
 	bait__gen__c__Gen_save_stmt_offset(g);
 	bool copy = !g->is_for_in_val;
 	g->is_for_in_val = false;
-	if ((node.left.typ == 169)) {
+	if ((bait__ast__Pool_expr(*g->pool, node.left).typ == 169)) {
 		bait__gen__c__Gen_write(g, from_c_string("(void)("));
-		bait__gen__c__Gen_expr(g, node.right);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		bait__gen__c__Gen_writeln(g, from_c_string(");"));
 		return ;
 	}
 	if (g->is_for_in_ref) {
 		g->is_for_in_ref = false;
-		bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(node.left));
+		bait__ast__Ident left = (*v_bait__ast__Ident_from_bait__ast__Expr(bait__ast__Pool_expr(*g->pool, node.left)));
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), bait__gen__c__Gen_typ(g, node.right_type), from_c_string("* "), bait__gen__c__c_esc(left.name), from_c_string(" = &"), })));
-		bait__gen__c__Gen_expr(g, node.right);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		bait__gen__c__Gen_writeln(g, from_c_string(";"));
 		Array_push(&g->ref_vars, (string[]){left.name});
 		return ;
@@ -17603,11 +17201,11 @@ void bait__gen__c__Gen_assign_stmt(bait__gen__c__Gen* g, bait__ast__AssignStmt n
 	if (node.op == bait__token__Token__decl_assign) {
 		string type_str = bait__gen__c__Gen_typ(g, node.right_type);
 		bait__gen__c__Gen_write(g, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string(""), type_str, from_c_string(" "), })));
-	} else if (bait__ast__Type_get_nr_amp(node.left_type) > bait__ast__Type_get_nr_amp(node.right_type) && (node.left.typ == 177)) {
+	} else if (bait__ast__Type_get_nr_amp(node.left_type) > bait__ast__Type_get_nr_amp(node.right_type) && (bait__ast__Pool_expr(*g->pool, node.left).typ == 177)) {
 		bait__gen__c__Gen_write(g, from_c_string("*"));
 	}
 	g->is_lhs_assign = true;
-	bait__gen__c__Gen_expr(g, node.left);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 	g->is_lhs_assign = false;
 	bait__ast__TypeSymbol* lsym = bait__ast__Table_get_sym(*g->table, node.left_type);
 	if (Map_contains(lsym->overloads, bait__token__Token_c_repr(node.op))) {
@@ -17615,9 +17213,9 @@ void bait__gen__c__Gen_assign_stmt(bait__gen__c__Gen* g, bait__ast__AssignStmt n
 		bait__ast__FunDecl overload = (*(bait__ast__FunDecl*)(map_get_or_init(&lsym->overloads, bait__token__Token_c_repr(node.op), _map_init_bait__ast__FunDecl)));
 		bait__gen__c__Gen_write(g, bait__gen__c__c_esc(string_add(string_add(lsym->mix_name, from_c_string("_")), overload.name)));
 		bait__gen__c__Gen_write(g, from_c_string("("));
-		bait__gen__c__Gen_expr(g, node.left);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.left));
 		bait__gen__c__Gen_write(g, from_c_string(", "));
-		bait__gen__c__Gen_expr(g, node.right);
+		bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.right));
 		bait__gen__c__Gen_writeln(g, from_c_string(");"));
 		return ;
 	}
@@ -17639,9 +17237,9 @@ void bait__gen__c__Gen_assign_stmt(bait__gen__c__Gen* g, bait__ast__AssignStmt n
 
 void bait__gen__c__Gen_assign_right(bait__gen__c__Gen* g, bait__ast__AssignStmt node, bool copy) {
 	if (copy && (node.op == bait__token__Token__assign || node.op == bait__token__Token__decl_assign)) {
-		bait__gen__c__Gen_expr_value(g, node.right, node.right_type, node.left_type);
+		bait__gen__c__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, node.right), node.right_type, node.left_type);
 	} else {
-		bait__gen__c__Gen_expr_as(g, node.right, node.right_type, node.left_type);
+		bait__gen__c__Gen_expr_as(g, bait__ast__Pool_expr(*g->pool, node.right), node.right_type, node.left_type);
 	}
 }
 
@@ -17657,8 +17255,8 @@ void bait__gen__c__Gen_const_decl(bait__gen__c__Gen* g, bait__ast__ConstDecl nod
 	string name = bait__gen__c__c_name(node.name);
 	string full_name = string_add(string_add(pkg, from_c_string("__")), name);
 	bait__gen__c__Gen_save_stmt_offset(g);
-	string val = bait__gen__c__Gen_expr_string(g, node.expr);
-	if (string_contains(val, from_c_string("\n")) || (node.expr.typ == 167) || (node.expr.typ == 171) || (node.expr.typ == 181)) {
+	string val = bait__gen__c__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.expr));
+	if (string_contains(val, from_c_string("\n")) || (bait__ast__Pool_expr(*g->pool, node.expr).typ == 167) || (bait__ast__Pool_expr(*g->pool, node.expr).typ == 171) || (bait__ast__Pool_expr(*g->pool, node.expr).typ == 181)) {
 		string typ = bait__gen__c__Gen_typ(g, node.typ);
 		bait__gen__c__Gen_init_global_in_main(g, full_name, typ, val);
 	} else if (bait__ast__Type_is_int(node.typ)) {
@@ -17671,7 +17269,7 @@ void bait__gen__c__Gen_const_decl(bait__gen__c__Gen* g, bait__ast__ConstDecl nod
 
 void bait__gen__c__Gen_expr_stmt(bait__gen__c__Gen* g, bait__ast__ExprStmt node) {
 	bait__gen__c__Gen_save_stmt_offset(g);
-	bait__gen__c__Gen_expr(g, node.expr);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	if (!g->empty_line) {
 		bait__gen__c__Gen_writeln(g, from_c_string(";"));
 	}
@@ -17711,7 +17309,7 @@ void bait__gen__c__Gen_for_loop(bait__gen__c__Gen* g, bait__ast__ForLoop node) {
 		continue_label = bait__gen__c__Gen_push_loop_continue_label(g, node.label);
 	}
 	bait__gen__c__Gen_write(g, from_c_string("while ("));
-	bait__gen__c__Gen_expr(g, node.cond);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.cond));
 	bait__gen__c__Gen_writeln(g, from_c_string(") {"));
 	bait__gen__c__Gen_stmts(g, node.stmts);
 	if (continue_label.length > 0) {
@@ -17729,11 +17327,11 @@ void bait__gen__c__Gen_for_classic_loop(bait__gen__c__Gen* g, bait__ast__ForClas
 	}
 	g->is_for_loop_head = true;
 	bait__gen__c__Gen_write(g, from_c_string("for ("));
-	bait__gen__c__Gen_stmt(g, node.init);
+	bait__gen__c__Gen_stmt(g, bait__ast__Pool_stmt(*g->pool, node.init));
 	bait__gen__c__Gen_write(g, from_c_string("; "));
-	bait__gen__c__Gen_expr(g, node.cond);
+	bait__gen__c__Gen_expr(g, bait__ast__Pool_expr(*g->pool, node.cond));
 	bait__gen__c__Gen_write(g, from_c_string("; "));
-	bait__gen__c__Gen_stmt(g, node.inc);
+	bait__gen__c__Gen_stmt(g, bait__ast__Pool_stmt(*g->pool, node.inc));
 	bait__gen__c__Gen_writeln(g, from_c_string(") {"));
 	g->is_for_loop_head = false;
 	bait__gen__c__Gen_stmts(g, node.stmts);
@@ -17755,8 +17353,8 @@ void bait__gen__c__Gen_for_in_loop(bait__gen__c__Gen* g, bait__ast__ForInLoop no
 	if (node.label.length > 0) {
 		continue_label = bait__gen__c__Gen_push_loop_continue_label(g, node.label);
 	}
-	string i = bait__gen__c__Gen_expr_string(g, node.idxvar);
-	string container = bait__gen__c__Gen_expr_string(g, node.expr);
+	string i = bait__gen__c__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.idxvar));
+	string container = bait__gen__c__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	bait__gen__c__Gen_writeln(g, interpolate(new_array_from_c(9, 9, sizeof(string), (string[9]){from_c_string("for (i32 "), i, from_c_string(" = 0; "), i, from_c_string(" < "), container, from_c_string(".length; "), i, from_c_string("++) {"), })));
 	bait__gen__c__Gen_for_in_body(g, node, sym->kind != bait__ast__TypeKind__string);
 	if (continue_label.length > 0) {
@@ -17781,11 +17379,11 @@ void bait__gen__c__Gen_for_in_map(bait__gen__c__Gen* g, bait__ast__ForInLoop nod
 	if (node.label.length > 0) {
 		continue_label = bait__gen__c__Gen_push_loop_continue_label(g, node.label);
 	}
-	string container = bait__gen__c__Gen_expr_string(g, node.expr);
+	string container = bait__gen__c__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	string keys_var = bait__gen__c__Gen_new_temp_var(g);
 	bait__gen__c__Gen_writeln(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("Array "), keys_var, from_c_string(" = Map_keys("), container, from_c_string(");"), })));
 	string i = bait__gen__c__Gen_new_temp_var(g);
-	string idxvar = bait__gen__c__Gen_expr_string(g, node.idxvar);
+	string idxvar = bait__gen__c__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.idxvar));
 	bait__gen__c__Gen_writeln(g, interpolate(new_array_from_c(9, 9, sizeof(string), (string[9]){from_c_string("for (i32 "), i, from_c_string(" = 0; "), i, from_c_string(" < "), keys_var, from_c_string(".length; "), i, from_c_string("++) {"), })));
 	bait__gen__c__Gen_writeln(g, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("\tstring "), idxvar, from_c_string(" = *(string*)(Array_get("), keys_var, from_c_string(", "), i, from_c_string("));"), })));
 	bait__gen__c__Gen_for_in_body(g, node, true);
@@ -17814,9 +17412,9 @@ void bait__gen__c__Gen_static_decl(bait__gen__c__Gen* g, bait__ast__StaticDecl n
 	string pkg = bait__gen__c__c_name(g->pkg);
 	string full_name = string_add(string_add(pkg, from_c_string("__")), name);
 	bait__gen__c__Gen_save_stmt_offset(g);
-	string expr = bait__gen__c__Gen_expr_string(g, node.expr);
+	string expr = bait__gen__c__Gen_expr_string(g, bait__ast__Pool_expr(*g->pool, node.expr));
 	string typ = bait__gen__c__Gen_typ(g, node.typ);
-	if (bait__gen__c__is_c_literal(node.expr)) {
+	if (bait__gen__c__is_c_literal(bait__ast__Pool_expr(*g->pool, node.expr))) {
 		strings__Builder_write(&g->globals_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string(""), typ, from_c_string(" "), full_name, from_c_string(" = "), expr, from_c_string(";\n"), })));
 	} else {
 		bait__gen__c__Gen_init_global_in_main(g, full_name, typ, expr);
@@ -17854,9 +17452,9 @@ void bait__gen__c__Gen_return_stmt(bait__gen__c__Gen* g, bait__ast__ReturnStmt n
 		return ;
 	}
 	bait__gen__c__Gen_write(g, from_c_string("return"));
-	if (!((node.expr.typ == 191))) {
+	if (node.expr != bait__ast__NO_EXPR) {
 		bait__gen__c__Gen_write(g, from_c_string(" "));
-		bait__gen__c__Gen_expr_value(g, node.expr, node.typ, g->cur_fun.return_type);
+		bait__gen__c__Gen_expr_value(g, bait__ast__Pool_expr(*g->pool, node.expr), node.typ, g->cur_fun.return_type);
 	}
 	bait__gen__c__Gen_writeln(g, from_c_string(";"));
 }
@@ -17867,8 +17465,8 @@ void bait__gen__c__Gen_write_sum_type(bait__gen__c__Gen* g, bait__ast__TypeSymbo
 	bait__ast__SumTypeInfo info = (*v_bait__ast__SumTypeInfo_from_bait__ast__TypeInfo(sym->info));
 	strings__Builder_write(&g->type_defs_out, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("typedef struct "), cname, from_c_string(" "), cname, from_c_string(";\n"), })));
 	string variants = from_c_string("");
-	for (i32 _t1111 = 0; _t1111 < info.variants.length; _t1111++) {
-		bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t1111)));
+	for (i32 _t1132 = 0; _t1132 < info.variants.length; _t1132++) {
+		bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t1132)));
 		variants = string_add(variants, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t\t"), bait__gen__c__Gen_typ(g, var), from_c_string("* "), bait__gen__c__Gen_variant_name(*g, var), from_c_string(";\n"), })));
 	}
 	strings__Builder_write(&g->sum_impls_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("struct "), cname, from_c_string(" {\n\tunion {\n"), })));
@@ -17881,13 +17479,13 @@ string bait__gen__c__Gen_variant_name(bait__gen__c__Gen g, bait__ast__Type varia
 }
 
 string bait__gen__c__Gen_sum_field(bait__gen__c__Gen g, bait__ast__Type sum, string val, bait__ast__Type variant) {
-	string _t1112;
+	string _t1133;
 	if (bait__ast__Type_get_nr_amp(sum) > 0) {
-		_t1112 = from_c_string("->");
+		_t1133 = from_c_string("->");
 	} else {
-		_t1112 = from_c_string(".");
+		_t1133 = from_c_string(".");
 	}
-	string op = _t1112;
+	string op = _t1133;
 	return interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string(""), val, from_c_string(""), op, from_c_string(""), bait__gen__c__Gen_variant_name(g, variant), from_c_string(""), }));
 }
 
@@ -17994,8 +17592,8 @@ string bait__gen__c__Gen_sum_checked_fun(bait__gen__c__Gen* g, bait__ast__Type s
 	string type_str = bait__gen__c__Gen_typ(g, variant);
 	string field = bait__gen__c__Gen_variant_name(*g, variant);
 	string cases = from_c_string("");
-	for (i32 _t1124 = 0; _t1124 < info.variants.length; _t1124++) {
-		bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t1124)));
+	for (i32 _t1145 = 0; _t1145 < info.variants.length; _t1145++) {
+		bait__ast__Type var = (*(bait__ast__Type*)(Array_get(info.variants, _t1145)));
 		string name = bait__gen__c__c_string_val(bait__ast__Table_type_name(*g->table, var));
 		cases = string_add(cases, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t\tcase "), i32_str(bait__ast__Type_idx(var)), from_c_string(": got = \""), name, from_c_string("\"; break;\n"), })));
 	}
@@ -18017,16 +17615,17 @@ void bait__gen__c__Gen_sum_unwrap(bait__gen__c__Gen* g, bait__ast__Expr expr, ba
 }
 
 void bait__gen__c__Gen_sum_is(bait__gen__c__Gen* g, bait__ast__InfixExpr node) {
-	bait__ast__Type sum = bait__gen__c__Gen_unsmartcast_type(*g, node.left, node.left_type);
-	string _t1127;
+	bait__ast__Expr left = bait__ast__Pool_expr(*g->pool, node.left);
+	bait__ast__Type sum = bait__gen__c__Gen_unsmartcast_type(*g, left, node.left_type);
+	string _t1148;
 	if (bait__ast__Type_get_nr_amp(sum) > 0) {
-		_t1127 = from_c_string("->");
+		_t1148 = from_c_string("->");
 	} else {
-		_t1127 = from_c_string(".");
+		_t1148 = from_c_string(".");
 	}
-	string op = _t1127;
+	string op = _t1148;
 	bait__gen__c__Gen_write(g, from_c_string("("));
-	bait__gen__c__Gen_raw_sum_expr(g, node.left);
+	bait__gen__c__Gen_raw_sum_expr(g, left);
 	bait__gen__c__Gen_write(g, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string(""), op, from_c_string("typ == "), i32_str(bait__ast__Type_idx(node.right_type)), from_c_string(")"), })));
 }
 
@@ -18048,29 +17647,29 @@ string bait__gen__c__Gen_typ(bait__gen__c__Gen* g, bait__ast__Type typ) {
 	}
 	if (string_starts_with(sym->mix_name, from_c_string("C."))) {
 		string name = string_substr(sym->mix_name, 2, sym->mix_name.length);
-		string _t1131;
+		string _t1152;
 		if (sym->kind == bait__ast__TypeKind__struct_) {
-			_t1131 = from_c_string("struct ");
+			_t1152 = from_c_string("struct ");
 		} else if (sym->kind == bait__ast__TypeKind__enum_) {
-			_t1131 = from_c_string("enum ");
+			_t1152 = from_c_string("enum ");
 		} else {
-			_t1131 = from_c_string("");
+			_t1152 = from_c_string("");
 		}
-		string prefix = _t1131;
+		string prefix = _t1152;
 		return string_add(string_add(prefix, name), ptrs);
 	}
-	string _t1132;
+	string _t1153;
 	if (sym->kind == bait__ast__TypeKind__enum_) {
-		_t1132 = from_c_string("enum ");
+		_t1153 = from_c_string("enum ");
 	} else {
-		_t1132 = from_c_string("");
+		_t1153 = from_c_string("");
 	}
-	string prefix = _t1132;
+	string prefix = _t1153;
 	return string_add(string_add(prefix, bait__gen__c__c_name(sym->mix_name)), ptrs);
 }
 
 string bait__gen__c__fun_type_name(bait__ast__TypeSymbol* sym) {
-	return string_replace(string_replace(string_replace(string_replace(string_replace(bait__gen__c__c_esc(sym->mix_name), from_c_string("&"), from_c_string("ptr_")), from_c_string(" "), from_c_string("_")), from_c_string("("), from_c_string("_")), from_c_string(")"), from_c_string("_")), from_c_string(","), from_c_string(""));
+	return bait__gen__c__c_esc(sym->mix_name);
 }
 
 string bait__gen__c__enum_val_name(string enum_name, string val) {
@@ -18081,8 +17680,8 @@ string bait__gen__c__enum_val_name(string enum_name, string val) {
 }
 
 void bait__gen__c__Gen_write_types(bait__gen__c__Gen* g) {
-	for (i32 _t1133 = 0; _t1133 < g->table->type_symbols.length; _t1133++) {
-		bait__ast__TypeSymbol* sym = (*(bait__ast__TypeSymbol**)(Array_get(g->table->type_symbols, _t1133)));
+	for (i32 _t1154 = 0; _t1154 < g->table->type_symbols.length; _t1154++) {
+		bait__ast__TypeSymbol* sym = (*(bait__ast__TypeSymbol**)(Array_get(g->table->type_symbols, _t1154)));
 		if (sym->kind != bait__ast__TypeKind__fun_) {
 			bait__gen__c__Gen_type_def(g, sym);
 		}
@@ -18092,8 +17691,8 @@ void bait__gen__c__Gen_write_types(bait__gen__c__Gen* g) {
 }
 
 void bait__gen__c__Gen_write_struct_bodies(bait__gen__c__Gen* g) {
-	for (i32 _t1134 = 0; _t1134 < g->table->type_symbols.length; _t1134++) {
-		bait__ast__TypeSymbol* sym = (*(bait__ast__TypeSymbol**)(Array_get(g->table->type_symbols, _t1134)));
+	for (i32 _t1155 = 0; _t1155 < g->table->type_symbols.length; _t1155++) {
+		bait__ast__TypeSymbol* sym = (*(bait__ast__TypeSymbol**)(Array_get(g->table->type_symbols, _t1155)));
 		bait__gen__c__Gen_write_struct_body(g, sym);
 	}
 }
@@ -18104,10 +17703,13 @@ void bait__gen__c__Gen_write_struct_body(bait__gen__c__Gen* g, bait__ast__TypeSy
 	}
 	Array_push(&g->generated_struct_bodies, (string[]){sym->mix_name});
 	string fields = from_c_string("");
-	for (i32 _t1135 = 0; _t1135 < bait__gen__c__Gen_sym_fields(*g, sym).length; _t1135++) {
-		bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(bait__gen__c__Gen_sym_fields(*g, sym), _t1135)));
-		bait__gen__c__Gen_write_value_struct(g, field.typ);
-		fields = string_add(fields, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t"), bait__gen__c__Gen_typ(g, field.typ), from_c_string(" "), bait__gen__c__c_esc(field.name), from_c_string(";\n"), })));
+	{
+		Array_bait__ast__StructField _fi8 = bait__gen__c__Gen_sym_fields(*g, sym);
+		for (i32 _t1156 = 0; _t1156 < _fi8.length; _t1156++) {
+			bait__ast__StructField field = (*(bait__ast__StructField*)(Array_get(_fi8, _t1156)));
+			bait__gen__c__Gen_write_value_struct(g, field.typ);
+			fields = string_add(fields, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t"), bait__gen__c__Gen_typ(g, field.typ), from_c_string(" "), bait__gen__c__c_esc(field.name), from_c_string(";\n"), })));
+		}
 	}
 	strings__Builder_write(&g->type_impls_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("struct "), bait__gen__c__c_esc(sym->mix_name), from_c_string(" {\n"), })));
 	strings__Builder_write(&g->type_impls_out, fields);
@@ -18136,25 +17738,25 @@ void bait__gen__c__Gen_type_def(bait__gen__c__Gen* g, bait__ast__TypeSymbol* sym
 		strings__Builder_write(&g->type_defs_out, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("typedef struct "), cname, from_c_string(" "), cname, from_c_string(";\n"), })));
 	} else if (sym->kind == bait__ast__TypeKind__sum_type) {
 		bait__gen__c__Gen_write_sum_type(g, sym);
-	} else if ((sym->info.typ == 234)) {
+	} else if ((sym->info.typ == 239)) {
 		strings__Builder_write(&g->type_defs_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("typedef Array "), cname, from_c_string(";\n"), })));
-	} else if ((sym->info.typ == 235)) {
+	} else if ((sym->info.typ == 240)) {
 		strings__Builder_write(&g->type_defs_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("typedef Map "), cname, from_c_string(";\n"), })));
 	} else if (sym->kind == bait__ast__TypeKind__fun_) {
 		bait__ast__FunInfo info = (*v_bait__ast__FunInfo_from_bait__ast__TypeInfo(sym->info));
 		string ret = bait__gen__c__Gen_typ(g, info.return_type);
 		Array_string params = new_array(0, 0, sizeof(string));
-		for (i32 _t1139 = 0; _t1139 < info.param_types.length; _t1139++) {
-			bait__ast__Type param = (*(bait__ast__Type*)(Array_get(info.param_types, _t1139)));
+		for (i32 _t1160 = 0; _t1160 < info.param_types.length; _t1160++) {
+			bait__ast__Type param = (*(bait__ast__Type*)(Array_get(info.param_types, _t1160)));
 			Array_push(&params, (string[]){bait__gen__c__Gen_typ(g, param)});
 		}
-		string _t1140;
+		string _t1161;
 		if (params.length == 0) {
-			_t1140 = from_c_string("void");
+			_t1161 = from_c_string("void");
 		} else {
-			_t1140 = Array_string_join(params, from_c_string(", "));
+			_t1161 = Array_string_join(params, from_c_string(", "));
 		}
-		string param_str = _t1140;
+		string param_str = _t1161;
 		strings__Builder_write(&g->type_defs_out, interpolate(new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("typedef "), ret, from_c_string(" (*"), bait__gen__c__fun_type_name(sym), from_c_string(")("), param_str, from_c_string(");\n"), })));
 	} else if (sym->kind == bait__ast__TypeKind__alias_type || sym->kind == bait__ast__TypeKind__number) {
 		string parent = bait__gen__c__Gen_typ(g, sym->parent);
@@ -18163,10 +17765,11 @@ void bait__gen__c__Gen_type_def(bait__gen__c__Gen* g, bait__ast__TypeSymbol* sym
 }
 
 void bait__gen__c__Gen_write_enum_types(bait__gen__c__Gen* g, Array_bait__ast__File files) {
-	for (i32 _t1140 = 0; _t1140 < files.length; _t1140++) {
-		bait__ast__File file = (*(bait__ast__File*)(Array_get(files, _t1140)));
-		for (i32 _t1140 = 0; _t1140 < file.stmts.length; _t1140++) {
-			bait__ast__Stmt stmt = (*(bait__ast__Stmt*)(Array_get(file.stmts, _t1140)));
+	for (i32 _t1161 = 0; _t1161 < files.length; _t1161++) {
+		bait__ast__File file = (*(bait__ast__File*)(Array_get(files, _t1161)));
+		for (i32 _t1161 = 0; _t1161 < file.stmts.length; _t1161++) {
+			bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(file.stmts, _t1161)));
+			bait__ast__Stmt stmt = bait__ast__Pool_stmt(*g->pool, id);
 			if ((stmt.typ == 150)) {
 				bait__gen__c__Gen_write_enum(g, (*stmt.v_bait__ast__EnumDecl));
 			}
@@ -18179,53 +17782,59 @@ void bait__gen__c__Gen_write_enum(bait__gen__c__Gen* g, bait__ast__EnumDecl node
 		return ;
 	}
 	strings__Builder_write(&g->type_defs_out, interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("enum "), bait__gen__c__c_esc(node.name), from_c_string(" {\n"), })));
-	for (i32 _t1142 = 0; _t1142 < node.fields.length; _t1142++) {
-		bait__ast__EnumField field = (*(bait__ast__EnumField*)(Array_get(node.fields, _t1142)));
-		string val = ((*v_bait__ast__IntegerLiteral_from_bait__ast__Expr(field.expr))).val;
+	for (i32 _t1163 = 0; _t1163 < node.fields.length; _t1163++) {
+		bait__ast__EnumField field = (*(bait__ast__EnumField*)(Array_get(node.fields, _t1163)));
+		string val = ((*v_bait__ast__IntegerLiteral_from_bait__ast__Expr(bait__ast__Pool_expr(*g->pool, field.expr)))).val;
 		strings__Builder_write(&g->type_defs_out, interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("\t"), bait__gen__c__enum_val_name(node.name, field.name), from_c_string(" = "), val, from_c_string(",\n"), })));
 	}
 	strings__Builder_write(&g->type_defs_out, from_c_string("};\n"));
 }
 
 
-bait__ast__File* bait__transformer__Transformer_gen_test_main(bait__transformer__Transformer t) {
-	bait__ast__FunDecl test_main = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = from_c_string("main"), .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = bait__ast__VOID_TYPE, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))};
-	if (t.gen_ctx->has_test_begin) {
-		Array_push(&test_main.stmts, (bait__ast__Stmt[]){v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("testsuite_begin"), .return_type = 0, .left_type = 0, .elem_type = 0, .left = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array(0, 0, sizeof(bait__ast__CallArg)), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = {0}}, .is_method = 0, .pos = {0}}), .typ = 0})});
+bait__ast__File* bait__transformer__Transformer_gen_test_main(bait__transformer__Transformer* t) {
+	bait__ast__FunDecl test_main = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = from_c_string("main"), .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = bait__ast__VOID_TYPE, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))};
+	if (t->gen_ctx->has_test_begin) {
+		Array_push(&test_main.stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("testsuite_begin"), .return_type = 0, .left_type = 0, .elem_type = 0, .left = 0, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array(0, 0, sizeof(bait__ast__CallArg)), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}}, .is_method = 0, .pos = {0}})), .typ = 0}))});
 	}
-	string esc_path = string_replace(t.path, from_c_string("\\"), from_c_string("\\\\"));
-	Array_push(&test_main.stmts, (bait__ast__Stmt[]){v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = 0, .right_type = 0, .op = bait__token__Token__assign, .left = v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = from_c_string("builtin__test_runner"), .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}), .field_name = from_c_string("file"), .pos = {0}}), .right = v_bait__ast__StringLiteral_to_bait__ast__Expr((bait__ast__StringLiteral){.lang = 0, .val = esc_path, .pos = {0}}), .pos = {0}})});
-	for (i32 _t1143 = 0; _t1143 < t.gen_ctx->test_fun_names.length; _t1143++) {
-		string name = (*(string*)(Array_get(t.gen_ctx->test_fun_names, _t1143)));
-		Array_push(&test_main.stmts, (bait__ast__Stmt[]){v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = 0, .right_type = 0, .op = bait__token__Token__assign, .left = v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = from_c_string("builtin__test_runner"), .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}), .field_name = from_c_string("fun_name"), .pos = {0}}), .right = v_bait__ast__StringLiteral_to_bait__ast__Expr((bait__ast__StringLiteral){.lang = 0, .val = name, .pos = {0}}), .pos = {0}})});
-		Array_push(&test_main.stmts, (bait__ast__Stmt[]){v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = name, .return_type = 0, .left_type = 0, .elem_type = 0, .left = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array(0, 0, sizeof(bait__ast__CallArg)), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = {0}}, .is_method = 0, .pos = {0}}), .typ = 0})});
+	string esc_path = string_replace(t->path, from_c_string("\\"), from_c_string("\\\\"));
+	Array_push(&test_main.stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = 0, .right_type = 0, .op = bait__token__Token__assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = from_c_string("builtin__test_runner"), .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .field_name = from_c_string("file"), .pos = {0}})), .right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__StringLiteral_to_bait__ast__Expr((bait__ast__StringLiteral){.lang = 0, .val = esc_path, .pos = {0}})), .pos = {0}}))});
+	for (i32 _t1164 = 0; _t1164 < t->gen_ctx->test_fun_names.length; _t1164++) {
+		string name = (*(string*)(Array_get(t->gen_ctx->test_fun_names, _t1164)));
+		Array_push(&test_main.stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = 0, .right_type = 0, .op = bait__token__Token__assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = from_c_string("builtin__test_runner"), .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .field_name = from_c_string("fun_name"), .pos = {0}})), .right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__StringLiteral_to_bait__ast__Expr((bait__ast__StringLiteral){.lang = 0, .val = name, .pos = {0}})), .pos = {0}}))});
+		Array_push(&test_main.stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = name, .return_type = 0, .left_type = 0, .elem_type = 0, .left = 0, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array(0, 0, sizeof(bait__ast__CallArg)), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}}, .is_method = 0, .pos = {0}})), .typ = 0}))});
 	}
-	if (t.gen_ctx->has_test_end) {
-		Array_push(&test_main.stmts, (bait__ast__Stmt[]){v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("testsuite_end"), .return_type = 0, .left_type = 0, .elem_type = 0, .left = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array(0, 0, sizeof(bait__ast__CallArg)), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = {0}}, .is_method = 0, .pos = {0}}), .typ = 0})});
+	if (t->gen_ctx->has_test_end) {
+		Array_push(&test_main.stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("testsuite_end"), .return_type = 0, .left_type = 0, .elem_type = 0, .left = 0, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array(0, 0, sizeof(bait__ast__CallArg)), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}}, .is_method = 0, .pos = {0}})), .typ = 0}))});
 	}
-	Array_push(&test_main.stmts, (bait__ast__Stmt[]){v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("exit"), .return_type = 0, .left_type = 0, .elem_type = 0, .left = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array_from_c(1, 1, sizeof(bait__ast__CallArg), (bait__ast__CallArg[1]){(bait__ast__CallArg){.typ = 0, .exp_type = 0, .expr = v_bait__ast__HashExpr_to_bait__ast__Expr((bait__ast__HashExpr){.lang = 0, .val = from_c_string("TestRunner_exit_code(builtin__test_runner)"), .pos = {0}}), .is_mut = 0, .is_ref_param = 0}, }), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = {0}}, .is_method = 0, .pos = {0}}), .typ = 0})});
-	return (bait__ast__File*)memcpy(malloc(sizeof(bait__ast__File)), &(bait__ast__File){.infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__FunDecl)), .path = {0}, .lang = 0, .pkg_name = from_c_string("main"), .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array_from_c(1, 1, sizeof(bait__ast__Stmt), (bait__ast__Stmt[1]){v_bait__ast__FunDecl_to_bait__ast__Stmt(test_main), })}, sizeof(bait__ast__File));
+	Array_push(&test_main.stmts, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("exit"), .return_type = 0, .left_type = 0, .elem_type = 0, .left = 0, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array_from_c(1, 1, sizeof(bait__ast__CallArg), (bait__ast__CallArg[1]){(bait__ast__CallArg){.typ = 0, .exp_type = 0, .expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__HashExpr_to_bait__ast__Expr((bait__ast__HashExpr){.lang = 0, .val = from_c_string("TestRunner_exit_code(builtin__test_runner)"), .pos = {0}})), .is_mut = 0, .is_ref_param = 0}, }), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}}, .is_method = 0, .pos = {0}})), .typ = 0}))});
+	return (bait__ast__File*)memcpy(malloc(sizeof(bait__ast__File)), &(bait__ast__File){.infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__StmtId)), .path = {0}, .lang = 0, .pkg_name = from_c_string("main"), .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array_from_c(1, 1, sizeof(bait__ast__StmtId), (bait__ast__StmtId[1]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__FunDecl_to_bait__ast__Stmt(test_main)), })}, sizeof(bait__ast__File));
 }
 
 
 void bait__transformer__Transformer_transform_files(bait__transformer__Transformer* t, Array_bait__ast__File* files) {
-	for (i32 _t1144 = 0; _t1144 < (*files).length; _t1144++) {
-		bait__ast__File* file = &(*(bait__ast__File*)(Array_get((*files), _t1144)));
+	for (i32 _t1165 = 0; _t1165 < (*files).length; _t1165++) {
+		bait__ast__File* file = &(*(bait__ast__File*)(Array_get((*files), _t1165)));
 		t->path = (*file).path;
 		t->pkg = (*file).pkg_name;
-		bait__transformer__Transformer_stmts(t, &(*file).stmts);
+		bait__transformer__Transformer_stmts(t, (*file).stmts);
 		Array_push_many(&(*file).stmts, &t->default_funs);
-		t->default_funs = new_array(0, 0, sizeof(bait__ast__Stmt));
+		t->default_funs = new_array(0, 0, sizeof(bait__ast__StmtId));
 	}
 	if (t->prefs.is_test) {
-		Array_push(&(*files), (bait__ast__File[]){(*bait__transformer__Transformer_gen_test_main(*t))});
+		Array_push(&(*files), (bait__ast__File[]){(*bait__transformer__Transformer_gen_test_main(t))});
 	}
 }
 
-void bait__transformer__Transformer_stmts(bait__transformer__Transformer* t, Array_bait__ast__Stmt* stmts) {
-	for (i32 i = 0; i < (*stmts).length; i += 1) {
-		Array_set(&(*stmts), i, (bait__ast__Stmt[]){bait__transformer__Transformer_stmt(t, &(*(bait__ast__Stmt*)(Array_get((*stmts), i))))});
+void bait__transformer__Transformer_stmts(bait__transformer__Transformer* t, Array_bait__ast__StmtId stmts) {
+	for (i32 _t1166 = 0; _t1166 < stmts.length; _t1166++) {
+		bait__ast__StmtId id = (*(bait__ast__StmtId*)(Array_get(stmts, _t1166)));
+		bait__transformer__Transformer_stmt_id(t, id);
 	}
+}
+
+void bait__transformer__Transformer_stmt_id(bait__transformer__Transformer* t, bait__ast__StmtId id) {
+	bait__ast__Stmt stmt = bait__ast__Pool_stmt(*t->pool, id);
+	bait__ast__Pool_set_stmt(t->pool, id, bait__transformer__Transformer_stmt(t, &stmt));
 }
 
 bait__ast__Stmt bait__transformer__Transformer_stmt(bait__transformer__Transformer* t, bait__ast__Stmt* stmt) {
@@ -18234,21 +17843,26 @@ bait__ast__Stmt bait__transformer__Transformer_stmt(bait__transformer__Transform
 	} else if (((*stmt).typ == 147)) {
 		return bait__transformer__Transformer_assign_stmt(t, &(*(*stmt).v_bait__ast__AssignStmt));
 	} else if (((*stmt).typ == 148)) {
-		bait__transformer__Transformer_stmts(t, &(*(*stmt).v_bait__ast__Block).stmts);
+		bait__transformer__Transformer_stmts(t, (*(*stmt).v_bait__ast__Block).stmts);
 	} else if (((*stmt).typ == 149)) {
-		return bait__transformer__Transformer_const_decl(*t, (*(*stmt).v_bait__ast__ConstDecl));
+		return bait__transformer__Transformer_const_decl(t, (*(*stmt).v_bait__ast__ConstDecl));
 	} else if (((*stmt).typ == 151)) {
-		(*(*stmt).v_bait__ast__ExprStmt).expr = bait__transformer__Transformer_expr(t, &(*(*stmt).v_bait__ast__ExprStmt).expr);
+		bait__transformer__Transformer_expr_id(t, (*(*stmt).v_bait__ast__ExprStmt).expr);
 	} else if (((*stmt).typ == 150)) {
+		for (i32 _t1167 = 0; _t1167 < (*(*stmt).v_bait__ast__EnumDecl).fields.length; _t1167++) {
+			bait__ast__EnumField field = (*(bait__ast__EnumField*)(Array_get((*(*stmt).v_bait__ast__EnumDecl).fields, _t1167)));
+			bait__transformer__Transformer_expr_id(t, field.expr);
+		}
 	} else if (((*stmt).typ == 152)) {
 		bait__transformer__Transformer_for_loop(t, &(*(*stmt).v_bait__ast__ForLoop));
 	} else if (((*stmt).typ == 153)) {
-		bait__transformer__Transformer_for_classic_loop(t, &(*(*stmt).v_bait__ast__ForClassicLoop));
+		return bait__transformer__Transformer_for_classic_loop(t, &(*(*stmt).v_bait__ast__ForClassicLoop));
 	} else if (((*stmt).typ == 154)) {
-		return v_bait__ast__ForInLoop_to_bait__ast__Stmt(bait__transformer__Transformer_for_in_loop(t, &(*(*stmt).v_bait__ast__ForInLoop)));
+		return bait__transformer__Transformer_for_in_loop(t, &(*(*stmt).v_bait__ast__ForInLoop));
 	} else if (((*stmt).typ == 155)) {
 		return bait__transformer__Transformer_fun_decl(t, &(*(*stmt).v_bait__ast__FunDecl));
 	} else if (((*stmt).typ == 156)) {
+		bait__transformer__Transformer_expr_id(t, (*(*stmt).v_bait__ast__StaticDecl).expr);
 	} else if (((*stmt).typ == 162)) {
 		bait__transformer__Transformer_if_match(t, &(*(*stmt).v_bait__ast__IfMatch));
 	} else if (((*stmt).typ == 157)) {
@@ -18266,8 +17880,13 @@ bait__ast__Stmt bait__transformer__Transformer_stmt(bait__transformer__Transform
 
 bait__ast__Expr bait__transformer__Transformer_expr(bait__transformer__Transformer* t, bait__ast__Expr* expr) {
 	if (((*expr).typ == 166)) {
+		bait__transformer__Transformer_stmt_id(t, (*(*expr).v_bait__ast__AnonFun).decl);
 	} else if (((*expr).typ == 167)) {
+		bait__transformer__Transformer_exprs(t, (*(*expr).v_bait__ast__ArrayInit).exprs);
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__ArrayInit).length_expr);
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__ArrayInit).cap_expr);
 	} else if (((*expr).typ == 168)) {
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__AsCast).expr);
 	} else if (((*expr).typ == 169)) {
 	} else if (((*expr).typ == 170)) {
 	} else if (((*expr).typ == 171)) {
@@ -18281,119 +17900,318 @@ bait__ast__Expr bait__transformer__Transformer_expr(bait__transformer__Transform
 	} else if (((*expr).typ == 162)) {
 		bait__transformer__Transformer_if_match(t, &(*(*expr).v_bait__ast__IfMatch));
 	} else if (((*expr).typ == 178)) {
-		return bait__transformer__Transformer_index_expr(*t, (*(*expr).v_bait__ast__IndexExpr));
+		return bait__transformer__Transformer_index_expr(t, (*(*expr).v_bait__ast__IndexExpr));
 	} else if (((*expr).typ == 179)) {
 		bait__transformer__Transformer_infix_expr(t, &(*(*expr).v_bait__ast__InfixExpr));
 	} else if (((*expr).typ == 180)) {
 	} else if (((*expr).typ == 181)) {
+		bait__transformer__Transformer_exprs(t, (*(*expr).v_bait__ast__MapInit).keys);
+		bait__transformer__Transformer_exprs(t, (*(*expr).v_bait__ast__MapInit).vals);
 	} else if (((*expr).typ == 182)) {
-		(*(*expr).v_bait__ast__ParExpr).expr = bait__transformer__Transformer_expr(t, &(*(*expr).v_bait__ast__ParExpr).expr);
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__ParExpr).expr);
 	} else if (((*expr).typ == 183)) {
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__PrefixExpr).right);
 	} else if (((*expr).typ == 184)) {
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__RangeExpr).low);
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__RangeExpr).high);
 	} else if (((*expr).typ == 185)) {
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__SelectorExpr).expr);
 	} else if (((*expr).typ == 186)) {
 	} else if (((*expr).typ == 187)) {
+		bait__transformer__Transformer_exprs(t, (*(*expr).v_bait__ast__StringInterLiteral).exprs);
 	} else if (((*expr).typ == 188)) {
 		bait__transformer__Transformer_struct_init(t, &(*(*expr).v_bait__ast__StructInit));
 	} else if (((*expr).typ == 189)) {
 	} else if (((*expr).typ == 190)) {
+		bait__transformer__Transformer_expr_id(t, (*(*expr).v_bait__ast__TypeOf).expr);
 	} else if (((*expr).typ == 163)) {
 	} else if (((*expr).typ == 191)) {
 	}
 	return (*expr);
 }
 
+void bait__transformer__Transformer_expr_id(bait__transformer__Transformer* t, bait__ast__ExprId id) {
+	if (id == bait__ast__NO_EXPR) {
+		return ;
+	}
+	bait__ast__Expr expr = bait__ast__Pool_expr(*t->pool, id);
+	bait__ast__Pool_set_expr(t->pool, id, bait__transformer__Transformer_expr(t, &expr));
+}
+
+void bait__transformer__Transformer_exprs(bait__transformer__Transformer* t, Array_bait__ast__ExprId ids) {
+	for (i32 _t1169 = 0; _t1169 < ids.length; _t1169++) {
+		bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get(ids, _t1169)));
+		bait__transformer__Transformer_expr_id(t, id);
+	}
+}
+
 bait__ast__Stmt bait__transformer__Transformer_assert_stmt(bait__transformer__Transformer* t, bait__ast__AssertStmt* node) {
-	(*node).expr = bait__transformer__Transformer_expr(t, &(*node).expr);
+	bait__transformer__Transformer_expr_id(t, (*node).expr);
 	if (!t->prefs.is_test) {
-		return v_bait__ast__IfMatch_to_bait__ast__Stmt((bait__ast__IfMatch){.typ = bait__ast__VOID_TYPE, .is_expr = 0, .ct_eval_branch = -1, .is_comptime = 0, .is_match = 0, .has_else = 0, .branches = new_array_from_c(1, 1, sizeof(bait__ast__IfBranch), (bait__ast__IfBranch[1]){(bait__ast__IfBranch){.cond = v_bait__ast__PrefixExpr_to_bait__ast__Expr((bait__ast__PrefixExpr){.typ = 0, .op = bait__token__Token__key_not, .right = v_bait__ast__ParExpr_to_bait__ast__Expr((bait__ast__ParExpr){.expr = (*node).expr, .pos = {0}}), .pos = {0}}), .stmts = new_array_from_c(1, 1, sizeof(bait__ast__Stmt), (bait__ast__Stmt[1]){v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("panic"), .return_type = 0, .left_type = 0, .elem_type = 0, .left = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array_from_c(1, 1, sizeof(bait__ast__CallArg), (bait__ast__CallArg[1]){(bait__ast__CallArg){.typ = 0, .exp_type = 0, .expr = v_bait__ast__StringLiteral_to_bait__ast__Expr((bait__ast__StringLiteral){.lang = 0, .val = from_c_string("assert failed"), .pos = {0}}), .is_mut = 0, .is_ref_param = 0}, }), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = {0}}, .is_method = 0, .pos = {0}}), .typ = 0}), }), .pos = {0}}, }), .pos = {0}});
+		return v_bait__ast__IfMatch_to_bait__ast__Stmt((bait__ast__IfMatch){.typ = bait__ast__VOID_TYPE, .is_expr = 0, .ct_eval_branch = -1, .is_comptime = 0, .is_match = 0, .has_else = 0, .branches = new_array_from_c(1, 1, sizeof(bait__ast__IfBranch), (bait__ast__IfBranch[1]){(bait__ast__IfBranch){.cond = bait__ast__Pool_add_expr(t->pool, v_bait__ast__PrefixExpr_to_bait__ast__Expr((bait__ast__PrefixExpr){.typ = 0, .op = bait__token__Token__key_not, .right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__ParExpr_to_bait__ast__Expr((bait__ast__ParExpr){.expr = (*node).expr, .pos = {0}})), .pos = {0}})), .stmts = new_array_from_c(1, 1, sizeof(bait__ast__StmtId), (bait__ast__StmtId[1]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("panic"), .return_type = 0, .left_type = 0, .elem_type = 0, .left = 0, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array_from_c(1, 1, sizeof(bait__ast__CallArg), (bait__ast__CallArg[1]){(bait__ast__CallArg){.typ = 0, .exp_type = 0, .expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__StringLiteral_to_bait__ast__Expr((bait__ast__StringLiteral){.lang = 0, .val = from_c_string("assert failed"), .pos = {0}})), .is_mut = 0, .is_ref_param = 0}, }), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}}, .is_method = 0, .pos = {0}})), .typ = 0})), }), .pos = {0}}, }), .subject_type = 0, .subject = 0, .subject_var = {0}, .pos = {0}});
 	}
 	return v_bait__ast__AssertStmt_to_bait__ast__Stmt((*node));
 }
 
 bait__ast__Stmt bait__transformer__Transformer_assign_stmt(bait__transformer__Transformer* t, bait__ast__AssignStmt* node) {
-	if (t->prefs.backend == bait__preference__Backend__js && (*node).op == bait__token__Token__div_assign) {
-		(*node).op = bait__token__Token__assign;
-		(*node).right = v_bait__ast__InfixExpr_to_bait__ast__Expr((bait__ast__InfixExpr){.left_type = (*node).left_type, .right_type = 0, .op = bait__token__Token__div, .right = (*node).right, .left = (*node).left, .is_match = 0, .pos = {0}});
+	bait__transformer__Transformer_expr_id(t, (*node).left);
+	bait__transformer__Transformer_expr_id(t, (*node).right);
+	if (bait__token__Token_is_math_assign((*node).op) && ((bait__ast__Pool_expr(*t->pool, (*node).left).typ == 178) || (t->prefs.backend == bait__preference__Backend__js && (*node).op == bait__token__Token__div_assign))) {
+		return bait__transformer__Transformer_split_math_assign(t, &(*node));
 	}
-	(*node).left = bait__transformer__Transformer_expr(t, &(*node).left);
-	(*node).right = bait__transformer__Transformer_expr(t, &(*node).right);
-	if (t->prefs.backend == bait__preference__Backend__c && ((*node).left.typ == 169)) {
+	if (t->prefs.backend == bait__preference__Backend__c && (bait__ast__Pool_expr(*t->pool, (*node).left).typ == 169)) {
 		(*node).op = bait__token__Token__decl_assign;
-		return v_bait__ast__Block_to_bait__ast__Stmt((bait__ast__Block){.stmts = new_array_from_c(1, 1, sizeof(bait__ast__Stmt), (bait__ast__Stmt[1]){v_bait__ast__AssignStmt_to_bait__ast__Stmt((*node)), }), .pos = {0}});
+		return v_bait__ast__Block_to_bait__ast__Stmt((bait__ast__Block){.stmts = new_array_from_c(1, 1, sizeof(bait__ast__StmtId), (bait__ast__StmtId[1]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((*node))), }), .pos = {0}});
 	}
 	return v_bait__ast__AssignStmt_to_bait__ast__Stmt((*node));
 }
 
-bait__ast__Stmt bait__transformer__Transformer_const_decl(bait__transformer__Transformer t, bait__ast__ConstDecl node) {
+bait__ast__Stmt bait__transformer__Transformer_split_math_assign(bait__transformer__Transformer* t, bait__ast__AssignStmt* node) {
+	Array_bait__ast__StmtId decls = new_array(0, 0, sizeof(bait__ast__StmtId));
+	bait__transformer__Transformer_target_once(t, (*node).left, &decls);
+	bait__ast__ExprId right = (*node).right;
+	if ((bait__ast__Pool_expr(*t->pool, right).typ == 179)) {
+		right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__ParExpr_to_bait__ast__Expr((bait__ast__ParExpr){.expr = right, .pos = {0}}));
+	}
+	(*node).right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__InfixExpr_to_bait__ast__Expr((bait__ast__InfixExpr){.left_type = (*node).left_type, .right_type = (*node).right_type, .op = bait__token__Token_math_from_assign((*node).op), .right = right, .left = bait__ast__Pool_add_expr(t->pool, bait__ast__Pool_expr(*t->pool, (*node).left)), .is_match = 0, .pos = {0}}));
+	(*node).op = bait__token__Token__assign;
+	if (decls.length == 0) {
+		return v_bait__ast__AssignStmt_to_bait__ast__Stmt((*node));
+	}
+	Array_push(&decls, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((*node)))});
+	return v_bait__ast__Block_to_bait__ast__Stmt((bait__ast__Block){.stmts = decls, .pos = {0}});
+}
+
+void bait__transformer__Transformer_target_once(bait__transformer__Transformer* t, bait__ast__ExprId id, Array_bait__ast__StmtId* decls) {
+	bait__ast__Expr expr = bait__ast__Pool_expr(*t->pool, id);
+	if ((expr.typ == 178)) {
+		(*expr.v_bait__ast__IndexExpr).left = bait__transformer__Transformer_container_once(t, (*expr.v_bait__ast__IndexExpr).left, (*expr.v_bait__ast__IndexExpr).left_type, &(*decls));
+		(*expr.v_bait__ast__IndexExpr).index = bait__transformer__Transformer_bind_once(t, (*expr.v_bait__ast__IndexExpr).index, (*expr.v_bait__ast__IndexExpr).index_type, &(*decls));
+	} else if ((expr.typ == 185)) {
+		(*expr.v_bait__ast__SelectorExpr).expr = bait__transformer__Transformer_container_once(t, (*expr.v_bait__ast__SelectorExpr).expr, (*expr.v_bait__ast__SelectorExpr).expr_type, &(*decls));
+	} else {
+	}
+}
+
+bait__ast__ExprId bait__transformer__Transformer_container_once(bait__transformer__Transformer* t, bait__ast__ExprId id, bait__ast__Type typ, Array_bait__ast__StmtId* decls) {
+	if ((bait__ast__Pool_expr(*t->pool, id).typ == 171)) {
+		return bait__transformer__Transformer_bind_once(t, id, typ, &(*decls));
+	}
+	bait__transformer__Transformer_target_once(t, id, &(*decls));
+	return id;
+}
+
+bait__ast__ExprId bait__transformer__Transformer_bind_once(bait__transformer__Transformer* t, bait__ast__ExprId id, bait__ast__Type typ, Array_bait__ast__StmtId* decls) {
+	if (bait__transformer__Transformer_is_pure(*t, bait__ast__Pool_expr(*t->pool, id))) {
+		return id;
+	}
+	t->target_vars += 1;
+	string name = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("_tv"), i32_str(t->target_vars), from_c_string(""), }));
+	Array_push(&(*decls), (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = typ, .right_type = typ, .op = bait__token__Token__decl_assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = name, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .right = id, .pos = {0}}))});
+	return bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = name, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}));
+}
+
+bait__ast__Stmt bait__transformer__Transformer_const_decl(bait__transformer__Transformer* t, bait__ast__ConstDecl node) {
 	if (node.lang != bait__ast__Language__bait) {
 		return v_bait__ast__Void_to_bait__ast__Stmt((bait__ast__Void){});
 	}
+	bait__transformer__Transformer_expr_id(t, node.expr);
 	return v_bait__ast__ConstDecl_to_bait__ast__Stmt(node);
 }
 
 void bait__transformer__Transformer_for_loop(bait__transformer__Transformer* t, bait__ast__ForLoop* node) {
-	bait__transformer__Transformer_stmts(t, &(*node).stmts);
+	bool needs_stmts = bait__transformer__Transformer_needs_stmts(*t, bait__ast__Pool_expr(*t->pool, (*node).cond));
+	bait__transformer__Transformer_expr_id(t, (*node).cond);
+	bait__transformer__Transformer_stmts(t, (*node).stmts);
+	if (needs_stmts) {
+		Array_insert(&(*node).stmts, 0, (bait__ast__StmtId[]){bait__transformer__Transformer_break_unless(t, (*node).cond)});
+		(*node).cond = bait__ast__Pool_add_expr(t->pool, v_bait__ast__BoolLiteral_to_bait__ast__Expr((bait__ast__BoolLiteral){.val = true, .pos = {0}}));
+	}
 }
 
-void bait__transformer__Transformer_for_classic_loop(bait__transformer__Transformer* t, bait__ast__ForClassicLoop* node) {
-	{
-		(void)(bait__transformer__Transformer_stmt(t, &(*node).init));
+bait__ast__Stmt bait__transformer__Transformer_for_classic_loop(bait__transformer__Transformer* t, bait__ast__ForClassicLoop* node) {
+	bool init_needs_stmts = bait__transformer__Transformer_stmt_needs_stmts(*t, bait__ast__Pool_stmt(*t->pool, (*node).init));
+	bool cond_needs_stmts = bait__transformer__Transformer_needs_stmts(*t, bait__ast__Pool_expr(*t->pool, (*node).cond));
+	bool inc_needs_stmts = bait__transformer__Transformer_stmt_needs_stmts(*t, bait__ast__Pool_stmt(*t->pool, (*node).inc));
+	if (init_needs_stmts) {
+		bait__transformer__Transformer_stmt_id(t, (*node).init);
+	} else {
+		bait__ast__Stmt init = bait__ast__Pool_stmt(*t->pool, (*node).init);
+		{
+			(void)(bait__transformer__Transformer_stmt(t, &init));
+		}
 	}
-	{
-		(void)(bait__transformer__Transformer_stmt(t, &(*node).inc));
+	bait__transformer__Transformer_expr_id(t, (*node).cond);
+	if (inc_needs_stmts) {
+		bait__transformer__Transformer_stmt_id(t, (*node).inc);
+	} else {
+		bait__ast__Stmt inc = bait__ast__Pool_stmt(*t->pool, (*node).inc);
+		{
+			(void)(bait__transformer__Transformer_stmt(t, &inc));
+		}
 	}
-	bait__transformer__Transformer_stmts(t, &(*node).stmts);
+	bait__transformer__Transformer_stmts(t, (*node).stmts);
+	Array_bait__ast__StmtId before = new_array(0, 0, sizeof(bait__ast__StmtId));
+	if (init_needs_stmts) {
+		Array_push(&before, (bait__ast__StmtId[]){(*node).init});
+		(*node).init = bait__ast__Pool_add_stmt(t->pool, v_bait__ast__Void_to_bait__ast__Stmt((bait__ast__Void){}));
+	}
+	if (cond_needs_stmts || inc_needs_stmts) {
+		Array_insert(&(*node).stmts, 0, (bait__ast__StmtId[]){bait__transformer__Transformer_break_unless(t, (*node).cond)});
+		(*node).cond = bait__ast__Pool_add_expr(t->pool, v_bait__ast__BoolLiteral_to_bait__ast__Expr((bait__ast__BoolLiteral){.val = true, .pos = {0}}));
+	}
+	if (inc_needs_stmts) {
+		t->for_loop_flags += 1;
+		string name = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("_fl"), i32_str(t->for_loop_flags), from_c_string(""), }));
+		Array_push(&before, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = bait__ast__BOOL_TYPE, .right_type = bait__ast__BOOL_TYPE, .op = bait__token__Token__decl_assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = name, .pkg = {0}, .is_mut = true, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__BoolLiteral_to_bait__ast__Expr((bait__ast__BoolLiteral){.val = true, .pos = {0}})), .pos = {0}}))});
+		bait__ast__IfMatch first_check = (bait__ast__IfMatch){.typ = bait__ast__VOID_TYPE, .is_expr = 0, .ct_eval_branch = -1, .is_comptime = 0, .is_match = 0, .has_else = true, .branches = new_array_from_c(2, 2, sizeof(bait__ast__IfBranch), (bait__ast__IfBranch[2]){(bait__ast__IfBranch){.cond = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = name, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .stmts = new_array_from_c(1, 1, sizeof(bait__ast__StmtId), (bait__ast__StmtId[1]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = bait__ast__BOOL_TYPE, .right_type = bait__ast__BOOL_TYPE, .op = bait__token__Token__assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = name, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__BoolLiteral_to_bait__ast__Expr((bait__ast__BoolLiteral){.val = false, .pos = {0}})), .pos = {0}})), }), .pos = {0}}, (bait__ast__IfBranch){.cond = 0, .stmts = new_array_from_c(1, 1, sizeof(bait__ast__StmtId), (bait__ast__StmtId[1]){(*node).inc, }), .pos = {0}}, }), .subject_type = 0, .subject = 0, .subject_var = {0}, .pos = {0}};
+		Array_insert(&(*node).stmts, 0, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__IfMatch_to_bait__ast__Stmt(first_check))});
+		(*node).inc = bait__ast__Pool_add_stmt(t->pool, v_bait__ast__Void_to_bait__ast__Stmt((bait__ast__Void){}));
+	}
+	if (before.length == 0) {
+		return v_bait__ast__ForClassicLoop_to_bait__ast__Stmt((*node));
+	}
+	Array_push(&before, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ForClassicLoop_to_bait__ast__Stmt((*node)))});
+	return v_bait__ast__Block_to_bait__ast__Stmt((bait__ast__Block){.stmts = before, .pos = {0}});
 }
 
-bait__ast__ForInLoop bait__transformer__Transformer_for_in_loop(bait__transformer__Transformer* t, bait__ast__ForInLoop* node) {
-	bait__ast__Stmt val_decl = v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = 0, .right_type = (*node).val_type, .op = bait__token__Token__decl_assign, .left = v_bait__ast__Ident_to_bait__ast__Expr((*node).valvar), .right = v_bait__ast__IndexExpr_to_bait__ast__Expr((bait__ast__IndexExpr){.is_selector = 0, .left_type = (*node).expr_type, .left = (*node).expr, .index = (*node).idxvar, .pos = {0}}), .pos = {0}});
-	Array_insert(&(*node).stmts, 0, (bait__ast__Stmt[]){val_decl});
-	bait__transformer__Transformer_stmts(t, &(*node).stmts);
-	return (*node);
+bait__ast__StmtId bait__transformer__Transformer_break_unless(bait__transformer__Transformer* t, bait__ast__ExprId cond) {
+	return bait__ast__Pool_add_stmt(t->pool, v_bait__ast__IfMatch_to_bait__ast__Stmt((bait__ast__IfMatch){.typ = bait__ast__VOID_TYPE, .is_expr = 0, .ct_eval_branch = -1, .is_comptime = 0, .is_match = 0, .has_else = 0, .branches = new_array_from_c(1, 1, sizeof(bait__ast__IfBranch), (bait__ast__IfBranch[1]){(bait__ast__IfBranch){.cond = bait__ast__Pool_add_expr(t->pool, v_bait__ast__PrefixExpr_to_bait__ast__Expr((bait__ast__PrefixExpr){.typ = bait__ast__BOOL_TYPE, .op = bait__token__Token__key_not, .right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__ParExpr_to_bait__ast__Expr((bait__ast__ParExpr){.expr = cond, .pos = {0}})), .pos = {0}})), .stmts = new_array_from_c(1, 1, sizeof(bait__ast__StmtId), (bait__ast__StmtId[1]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__LoopControlStmt_to_bait__ast__Stmt((bait__ast__LoopControlStmt){.kind = bait__token__Token__key_break, .label = {0}, .pos = {0}})), }), .pos = {0}}, }), .subject_type = 0, .subject = 0, .subject_var = {0}, .pos = {0}}));
+}
+
+bait__ast__Stmt bait__transformer__Transformer_for_in_loop(bait__transformer__Transformer* t, bait__ast__ForInLoop* node) {
+	bait__transformer__Transformer_expr_id(t, (*node).expr);
+	bait__ast__StmtId container_decl = bait__ast__NO_STMT;
+	if (!bait__transformer__Transformer_is_pure(*t, bait__ast__Pool_expr(*t->pool, (*node).expr))) {
+		t->for_in_containers += 1;
+		string name = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("_fi"), i32_str(t->for_in_containers), from_c_string(""), }));
+		container_decl = bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = (*node).expr_type, .right_type = (*node).expr_type, .op = bait__token__Token__decl_assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = name, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .right = (*node).expr, .pos = {0}}));
+		(*node).expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = name, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}));
+	}
+	bait__transformer__Transformer_stmts(t, (*node).stmts);
+	bait__ast__AssignStmt val_decl = (bait__ast__AssignStmt){.left_type = 0, .right_type = (*node).val_type, .op = bait__token__Token__decl_assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((*node).valvar)), .right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__IndexExpr_to_bait__ast__Expr((bait__ast__IndexExpr){.is_selector = 0, .left_type = (*node).expr_type, .index_type = 0, .left = (*node).expr, .index = (*node).idxvar, .pos = {0}})), .pos = {0}};
+	Array_insert(&(*node).stmts, 0, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt(val_decl))});
+	if (container_decl != bait__ast__NO_STMT) {
+		return v_bait__ast__Block_to_bait__ast__Stmt((bait__ast__Block){.stmts = new_array_from_c(2, 2, sizeof(bait__ast__StmtId), (bait__ast__StmtId[2]){container_decl, bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ForInLoop_to_bait__ast__Stmt((*node))), }), .pos = {0}});
+	}
+	return v_bait__ast__ForInLoop_to_bait__ast__Stmt((*node));
 }
 
 bait__ast__Stmt bait__transformer__Transformer_fun_decl(bait__transformer__Transformer* t, bait__ast__FunDecl* node) {
 	if ((*node).lang != bait__ast__Language__bait) {
 		return v_bait__ast__Void_to_bait__ast__Stmt((bait__ast__Void){});
 	}
-	bait__transformer__Transformer_stmts(t, &(*node).stmts);
+	bait__transformer__Transformer_stmts(t, (*node).stmts);
 	return v_bait__ast__FunDecl_to_bait__ast__Stmt((*node));
 }
 
 void bait__transformer__Transformer_if_match(bait__transformer__Transformer* t, bait__ast__IfMatch* node) {
-	for (i32 _t1152 = 0; _t1152 < (*node).branches.length; _t1152++) {
-		bait__ast__IfBranch* branch = &(*(bait__ast__IfBranch*)(Array_get((*node).branches, _t1152)));
-		{
-			(void)(bait__transformer__Transformer_expr(t, &(*branch).cond));
-		}
-		bait__transformer__Transformer_stmts(t, &(*branch).stmts);
+	if ((*node).is_match) {
+		bait__transformer__Transformer_match_subject_once(t, &(*node));
+	} else if (!(*node).is_comptime) {
+		bait__transformer__Transformer_nest_else_if_with_stmts(t, &(*node));
 	}
+	for (i32 _t1189 = 0; _t1189 < (*node).branches.length; _t1189++) {
+		bait__ast__IfBranch* branch = &(*(bait__ast__IfBranch*)(Array_get((*node).branches, _t1189)));
+		bait__transformer__Transformer_expr_id(t, (*branch).cond);
+		bait__transformer__Transformer_stmts(t, (*branch).stmts);
+	}
+}
+
+void bait__transformer__Transformer_nest_else_if_with_stmts(bait__transformer__Transformer* t, bait__ast__IfMatch* node) {
+	for (i32 i = 1; i < (*node).branches.length; i += 1) {
+		bait__ast__ExprId cond = (*(bait__ast__IfBranch*)(Array_get((*node).branches, i))).cond;
+		if (cond == bait__ast__NO_EXPR || !bait__transformer__Transformer_needs_stmts(*t, bait__ast__Pool_expr(*t->pool, cond))) {
+			continue;
+		}
+		bait__ast__IfMatch rest = (bait__ast__IfMatch){.typ = (*node).typ, .is_expr = (*node).is_expr, .ct_eval_branch = -1, .is_comptime = 0, .is_match = 0, .has_else = (*node).has_else, .branches = Array_slice((*node).branches, i, (*node).branches.length), .subject_type = 0, .subject = 0, .subject_var = {0}, .pos = (*(bait__ast__IfBranch*)(Array_get((*node).branches, i))).pos};
+		bait__ast__StmtId rest_stmt = bait__ast__NO_STMT;
+		if ((*node).is_expr) {
+			rest_stmt = bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ExprStmt_to_bait__ast__Stmt((bait__ast__ExprStmt){.expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__IfMatch_to_bait__ast__Expr(rest)), .typ = (*node).typ}));
+		} else {
+			rest_stmt = bait__ast__Pool_add_stmt(t->pool, v_bait__ast__IfMatch_to_bait__ast__Stmt(rest));
+		}
+		Array_bait__ast__IfBranch branches = Array_slice((*node).branches, 0, i);
+		Array_push(&branches, (bait__ast__IfBranch[]){(bait__ast__IfBranch){.cond = 0, .stmts = new_array_from_c(1, 1, sizeof(bait__ast__StmtId), (bait__ast__StmtId[1]){rest_stmt, }), .pos = rest.pos}});
+		(*node).branches = branches;
+		(*node).has_else = true;
+		return ;
+	}
+}
+
+void bait__transformer__Transformer_match_subject_once(bait__transformer__Transformer* t, bait__ast__IfMatch* node) {
+	Array_bait__ast__ExprId ids = new_array(0, 0, sizeof(bait__ast__ExprId));
+	for (i32 _t1191 = 0; _t1191 < (*node).branches.length; _t1191++) {
+		bait__ast__IfBranch branch = (*(bait__ast__IfBranch*)(Array_get((*node).branches, _t1191)));
+		if (branch.cond != bait__ast__NO_EXPR) {
+			Array_push_many(&ids, &(Array[]){bait__transformer__Transformer_match_subject_ids(*t, branch.cond)}[0]);
+		}
+	}
+	if (ids.length == 0 || bait__transformer__Transformer_is_pure(*t, bait__ast__Pool_expr(*t->pool, (*(bait__ast__ExprId*)(Array_get(ids, 0)))))) {
+		return ;
+	}
+	t->match_subjects += 1;
+	(*node).subject_var = interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("_ms"), i32_str(t->match_subjects), from_c_string(""), }));
+	(*node).subject = bait__ast__Pool_add_expr(t->pool, bait__ast__Pool_expr(*t->pool, (*(bait__ast__ExprId*)(Array_get(ids, 0)))));
+	bait__transformer__Transformer_expr_id(t, (*node).subject);
+	for (i32 _t1193 = 0; _t1193 < ids.length; _t1193++) {
+		bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get(ids, _t1193)));
+		bait__ast__Pool_set_expr(t->pool, id, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = (*node).subject_var, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}));
+	}
+}
+
+bool bait__transformer__Transformer_is_pure(bait__transformer__Transformer t, bait__ast__Expr expr) {
+	bool _t1194;
+	if ((expr.typ == 170) || (expr.typ == 172) || (expr.typ == 174) || (expr.typ == 175) || (expr.typ == 177) || (expr.typ == 180) || (expr.typ == 186)) {
+		_t1194 = true;
+	} else if ((expr.typ == 185)) {
+		_t1194 = bait__transformer__Transformer_is_pure(t, bait__ast__Pool_expr(*t.pool, (*expr.v_bait__ast__SelectorExpr).expr));
+	} else {
+		_t1194 = false;
+	}
+	return _t1194;
+}
+
+Array_bait__ast__ExprId bait__transformer__Transformer_match_subject_ids(bait__transformer__Transformer t, bait__ast__ExprId id) {
+	bait__ast__Expr cond = bait__ast__Pool_expr(*t.pool, id);
+	if (!((cond.typ == 179))) {
+		return new_array(0, 0, sizeof(bait__ast__ExprId));
+	}
+	bait__ast__InfixExpr infix = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(cond));
+	if (infix.is_match) {
+		bait__ast__ExprId left = infix.left;
+		while ((bait__ast__Pool_expr(*t.pool, left).typ == 168)) {
+			left = ((*v_bait__ast__AsCast_from_bait__ast__Expr(bait__ast__Pool_expr(*t.pool, left)))).expr;
+		}
+		return new_array_from_c(1, 1, sizeof(bait__ast__ExprId), (bait__ast__ExprId[1]){left, });
+	}
+	if (infix.op == bait__token__Token__key_or) {
+		Array_bait__ast__ExprId ids = bait__transformer__Transformer_match_subject_ids(t, infix.left);
+		Array_push_many(&ids, &(Array[]){bait__transformer__Transformer_match_subject_ids(t, infix.right)}[0]);
+		return ids;
+	}
+	return new_array(0, 0, sizeof(bait__ast__ExprId));
 }
 
 void bait__transformer__Transformer_return_stmt(bait__transformer__Transformer* t, bait__ast__ReturnStmt* node) {
-	{
-		(void)(bait__transformer__Transformer_expr(t, &(*node).expr));
-	}
+	bait__transformer__Transformer_expr_id(t, (*node).expr);
 }
 
 void bait__transformer__Transformer_call_expr(bait__transformer__Transformer* t, bait__ast__CallExpr* node) {
-	{
-		(void)(bait__transformer__Transformer_expr(t, &(*node).left));
-	}
-	for (i32 _t1152 = 0; _t1152 < (*node).args.length; _t1152++) {
-		bait__ast__CallArg* arg = &(*(bait__ast__CallArg*)(Array_get((*node).args, _t1152)));
-		(*arg).expr = bait__transformer__Transformer_expr(t, &(*arg).expr);
+	bait__transformer__Transformer_expr_id(t, (*node).left);
+	for (i32 _t1197 = 0; _t1197 < (*node).args.length; _t1197++) {
+		bait__ast__CallArg arg = (*(bait__ast__CallArg*)(Array_get((*node).args, _t1197)));
+		bait__transformer__Transformer_expr_id(t, arg.expr);
 	}
 	if ((*node).or_block.kind == bait__ast__OrKind__block) {
-		bait__ast__Stmt err_decl = v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = bait__ast__STRING_TYPE, .right_type = bait__ast__STRING_TYPE, .op = bait__token__Token__decl_assign, .left = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = from_c_string("err"), .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}), .right = v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = (*node).or_block.uid, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}), .field_name = from_c_string("msg"), .pos = {0}}), .pos = {0}});
-		Array_insert(&(*node).or_block.stmts, 0, (bait__ast__Stmt[]){err_decl});
-		bait__ast__Stmt last = (*(bait__ast__Stmt*)(Array_last((*node).or_block.stmts)));
+		bait__ast__AssignStmt err_decl = (bait__ast__AssignStmt){.left_type = bait__ast__STRING_TYPE, .right_type = bait__ast__STRING_TYPE, .op = bait__token__Token__decl_assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = from_c_string("err"), .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .right = bait__ast__Pool_add_expr(t->pool, v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = (*node).or_block.uid, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .field_name = from_c_string("msg"), .pos = {0}})), .pos = {0}};
+		Array_insert(&(*node).or_block.stmts, 0, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt(err_decl))});
+		bait__ast__Stmt last = bait__ast__Pool_stmt(*t->pool, (*(bait__ast__StmtId*)(Array_last((*node).or_block.stmts))));
 		if ((last.typ == 151) && (*last.v_bait__ast__ExprStmt).typ != bait__ast__VOID_TYPE) {
 			i32 idx = (i32)((*node).or_block.stmts.length - 1);
-			Array_set(&(*node).or_block.stmts, idx, (bait__ast__Stmt[]){v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = (*node).return_type, .right_type = (*last.v_bait__ast__ExprStmt).typ, .op = bait__token__Token__assign, .left = v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = (*node).or_block.uid, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0}), .field_name = from_c_string("data"), .pos = {0}}), .right = (*last.v_bait__ast__ExprStmt).expr, .pos = {0}})});
+			Array_set(&(*node).or_block.stmts, idx, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__AssignStmt_to_bait__ast__Stmt((bait__ast__AssignStmt){.left_type = (*node).return_type, .right_type = (*last.v_bait__ast__ExprStmt).typ, .op = bait__token__Token__assign, .left = bait__ast__Pool_add_expr(t->pool, v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__Ident_to_bait__ast__Expr((bait__ast__Ident){.name = (*node).or_block.uid, .pkg = {0}, .is_mut = 0, .smartcast_from = 0, .smartcast_to = 0, .pos = {0}, .lang = 0})), .field_name = from_c_string("data"), .pos = {0}})), .right = (*last.v_bait__ast__ExprStmt).expr, .pos = {0}}))});
 		}
-		bait__transformer__Transformer_stmts(t, &(*node).or_block.stmts);
+		bait__transformer__Transformer_stmts(t, (*node).or_block.stmts);
 	}
 }
 
@@ -18401,26 +18219,27 @@ void bait__transformer__Transformer_struct_decl(bait__transformer__Transformer* 
 	if ((*node).lang != bait__ast__Language__bait) {
 		return ;
 	}
-	for (i32 _t1155 = 0; _t1155 < (*node).fields.length; _t1155++) {
-		bait__ast__StructField* field = &(*(bait__ast__StructField*)(Array_get((*node).fields, _t1155)));
-		if (!bait__transformer__needs_stmts((*field).expr)) {
+	for (i32 _t1200 = 0; _t1200 < (*node).fields.length; _t1200++) {
+		bait__ast__StructField* field = &(*(bait__ast__StructField*)(Array_get((*node).fields, _t1200)));
+		if (!bait__transformer__Transformer_needs_stmts(*t, bait__ast__Pool_expr(*t->pool, (*field).expr))) {
+			bait__transformer__Transformer_expr_id(t, (*field).expr);
 			continue;
 		}
 		string name = interpolate(new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("_default_"), (*node).name, from_c_string("_"), (*field).name, from_c_string(""), }));
-		bait__ast__FunDecl decl = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = name, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = (*field).expr_type, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array_from_c(1, 1, sizeof(bait__ast__Stmt), (bait__ast__Stmt[1]){v_bait__ast__ReturnStmt_to_bait__ast__Stmt((bait__ast__ReturnStmt){.expr = (*field).expr, .typ = (*field).expr_type, .pos = {0}}), }), .generic_names = new_array(0, 0, sizeof(string))};
-		bait__transformer__Transformer_stmts(t, &decl.stmts);
-		Array_push(&t->default_funs, (bait__ast__Stmt[]){v_bait__ast__FunDecl_to_bait__ast__Stmt(decl)});
-		string _t1157;
+		bait__ast__FunDecl decl = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = name, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = (*field).expr_type, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array_from_c(1, 1, sizeof(bait__ast__StmtId), (bait__ast__StmtId[1]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__ReturnStmt_to_bait__ast__Stmt((bait__ast__ReturnStmt){.expr = (*field).expr, .typ = (*field).expr_type, .pos = {0}})), }), .generic_names = new_array(0, 0, sizeof(string))};
+		bait__transformer__Transformer_stmts(t, decl.stmts);
+		Array_push(&t->default_funs, (bait__ast__StmtId[]){bait__ast__Pool_add_stmt(t->pool, v_bait__ast__FunDecl_to_bait__ast__Stmt(decl))});
+		string _t1202;
 		if (string_eq(t->pkg, from_c_string("main")) || string_eq(t->pkg, from_c_string("builtin"))) {
-			_t1157 = from_c_string("");
+			_t1202 = from_c_string("");
 		} else {
-			_t1157 = t->pkg;
+			_t1202 = t->pkg;
 		}
-		(*field).expr = v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = _t1157, .name = name, .return_type = (*field).expr_type, .left_type = 0, .elem_type = 0, .left = v_bait__ast__InvalidExpr_to_bait__ast__Expr((bait__ast__InvalidExpr){.pos = {0}}), .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array(0, 0, sizeof(bait__ast__CallArg)), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = {0}}, .is_method = 0, .pos = {0}});
+		(*field).expr = bait__ast__Pool_add_expr(t->pool, v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = _t1202, .name = name, .return_type = (*field).expr_type, .left_type = 0, .elem_type = 0, .left = 0, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array(0, 0, sizeof(bait__ast__CallArg)), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}}, .is_method = 0, .pos = {0}}));
 	}
 }
 
-bool bait__transformer__needs_stmts(bait__ast__Expr expr) {
+bool bait__transformer__Transformer_needs_stmts(bait__transformer__Transformer t, bait__ast__Expr expr) {
 	if ((expr.typ == 162)) {
 		return true;
 	}
@@ -18429,62 +18248,77 @@ bool bait__transformer__needs_stmts(bait__ast__Expr expr) {
 		if (node.or_block.kind != bait__ast__OrKind__none) {
 			return true;
 		}
-		if (node.is_method && bait__transformer__needs_stmts(node.left)) {
+		if (node.left != bait__ast__NO_EXPR && bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.left))) {
 			return true;
 		}
-		for (i32 _t1161 = 0; _t1161 < node.args.length; _t1161++) {
-			bait__ast__CallArg arg = (*(bait__ast__CallArg*)(Array_get(node.args, _t1161)));
-			if (bait__transformer__needs_stmts(arg.expr)) {
+		for (i32 _t1206 = 0; _t1206 < node.args.length; _t1206++) {
+			bait__ast__CallArg arg = (*(bait__ast__CallArg*)(Array_get(node.args, _t1206)));
+			if (bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, arg.expr))) {
 				return true;
 			}
 		}
 		return false;
 	}
 	if ((expr.typ == 167)) {
-		return bait__transformer__any_needs_stmts(((*v_bait__ast__ArrayInit_from_bait__ast__Expr(expr))).exprs);
+		bait__ast__ArrayInit node = (*v_bait__ast__ArrayInit_from_bait__ast__Expr(expr));
+		return bait__transformer__Transformer_any_needs_stmts(t, node.exprs) || bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.length_expr)) || bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.cap_expr));
 	}
 	if ((expr.typ == 168)) {
-		return bait__transformer__needs_stmts(((*v_bait__ast__AsCast_from_bait__ast__Expr(expr))).expr);
+		return bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, ((*v_bait__ast__AsCast_from_bait__ast__Expr(expr))).expr));
 	}
 	if ((expr.typ == 178)) {
 		bait__ast__IndexExpr node = (*v_bait__ast__IndexExpr_from_bait__ast__Expr(expr));
-		return bait__transformer__needs_stmts(node.left) || bait__transformer__needs_stmts(node.index);
+		return bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.left)) || bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.index));
 	}
 	if ((expr.typ == 179)) {
 		bait__ast__InfixExpr node = (*v_bait__ast__InfixExpr_from_bait__ast__Expr(expr));
-		return bait__transformer__needs_stmts(node.left) || bait__transformer__needs_stmts(node.right);
+		return bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.left)) || bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.right));
 	}
 	if ((expr.typ == 181)) {
 		bait__ast__MapInit node = (*v_bait__ast__MapInit_from_bait__ast__Expr(expr));
-		return bait__transformer__any_needs_stmts(node.keys) || bait__transformer__any_needs_stmts(node.vals);
+		return bait__transformer__Transformer_any_needs_stmts(t, node.keys) || bait__transformer__Transformer_any_needs_stmts(t, node.vals);
 	}
 	if ((expr.typ == 182)) {
-		return bait__transformer__needs_stmts(((*v_bait__ast__ParExpr_from_bait__ast__Expr(expr))).expr);
+		return bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, ((*v_bait__ast__ParExpr_from_bait__ast__Expr(expr))).expr));
 	}
 	if ((expr.typ == 183)) {
-		return bait__transformer__needs_stmts(((*v_bait__ast__PrefixExpr_from_bait__ast__Expr(expr))).right);
+		return bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, ((*v_bait__ast__PrefixExpr_from_bait__ast__Expr(expr))).right));
 	}
 	if ((expr.typ == 185)) {
-		return bait__transformer__needs_stmts(((*v_bait__ast__SelectorExpr_from_bait__ast__Expr(expr))).expr);
+		return bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, ((*v_bait__ast__SelectorExpr_from_bait__ast__Expr(expr))).expr));
 	}
 	if ((expr.typ == 187)) {
-		return bait__transformer__any_needs_stmts(((*v_bait__ast__StringInterLiteral_from_bait__ast__Expr(expr))).exprs);
+		return bait__transformer__Transformer_any_needs_stmts(t, ((*v_bait__ast__StringInterLiteral_from_bait__ast__Expr(expr))).exprs);
 	}
 	if ((expr.typ == 188)) {
-		for (i32 _t1172 = 0; _t1172 < ((*v_bait__ast__StructInit_from_bait__ast__Expr(expr))).fields.length; _t1172++) {
-			bait__ast__StructInitField field = (*(bait__ast__StructInitField*)(Array_get(((*v_bait__ast__StructInit_from_bait__ast__Expr(expr))).fields, _t1172)));
-			if (bait__transformer__needs_stmts(field.expr)) {
-				return true;
+		{
+			Array_bait__ast__StructInitField _fi9 = ((*v_bait__ast__StructInit_from_bait__ast__Expr(expr))).fields;
+			for (i32 _t1217 = 0; _t1217 < _fi9.length; _t1217++) {
+				bait__ast__StructInitField field = (*(bait__ast__StructInitField*)(Array_get(_fi9, _t1217)));
+				if (bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, field.expr))) {
+					return true;
+				}
 			}
 		}
 	}
 	return false;
 }
 
-bool bait__transformer__any_needs_stmts(Array_bait__ast__Expr exprs) {
-	for (i32 _t1173 = 0; _t1173 < exprs.length; _t1173++) {
-		bait__ast__Expr expr = (*(bait__ast__Expr*)(Array_get(exprs, _t1173)));
-		if (bait__transformer__needs_stmts(expr)) {
+bool bait__transformer__Transformer_stmt_needs_stmts(bait__transformer__Transformer t, bait__ast__Stmt stmt) {
+	if ((stmt.typ == 147)) {
+		bait__ast__AssignStmt node = (*v_bait__ast__AssignStmt_from_bait__ast__Stmt(stmt));
+		return bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.left)) || bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, node.right));
+	}
+	if ((stmt.typ == 151)) {
+		return bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, ((*v_bait__ast__ExprStmt_from_bait__ast__Stmt(stmt))).expr));
+	}
+	return false;
+}
+
+bool bait__transformer__Transformer_any_needs_stmts(bait__transformer__Transformer t, Array_bait__ast__ExprId exprs) {
+	for (i32 _t1220 = 0; _t1220 < exprs.length; _t1220++) {
+		bait__ast__ExprId id = (*(bait__ast__ExprId*)(Array_get(exprs, _t1220)));
+		if (bait__transformer__Transformer_needs_stmts(t, bait__ast__Pool_expr(*t.pool, id))) {
 			return true;
 		}
 	}
@@ -18492,33 +18326,46 @@ bool bait__transformer__any_needs_stmts(Array_bait__ast__Expr exprs) {
 }
 
 void bait__transformer__Transformer_struct_init(bait__transformer__Transformer* t, bait__ast__StructInit* node) {
-	for (i32 _t1174 = 0; _t1174 < (*node).fields.length; _t1174++) {
-		bait__ast__StructInitField* field = &(*(bait__ast__StructInitField*)(Array_get((*node).fields, _t1174)));
-		(*field).expr = bait__transformer__Transformer_expr(t, &(*field).expr);
+	for (i32 _t1221 = 0; _t1221 < (*node).fields.length; _t1221++) {
+		bait__ast__StructInitField field = (*(bait__ast__StructInitField*)(Array_get((*node).fields, _t1221)));
+		bait__transformer__Transformer_expr_id(t, field.expr);
 	}
 }
 
-bait__ast__Expr bait__transformer__Transformer_index_expr(bait__transformer__Transformer t, bait__ast__IndexExpr node) {
-	if ((node.index.typ == 184)) {
-		bait__ast__RangeExpr idx = bait__transformer__Transformer_range_expr_on_left(t, v_bait__ast__RangeExpr_from_bait__ast__Expr(node.index), node.left);
-		return v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("slice"), .return_type = bait__ast__ARRAY_TYPE, .left_type = bait__ast__ARRAY_TYPE, .elem_type = 0, .left = node.left, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array_from_c(2, 2, sizeof(bait__ast__CallArg), (bait__ast__CallArg[2]){(bait__ast__CallArg){.typ = bait__ast__I32_TYPE, .exp_type = 0, .expr = idx.low, .is_mut = 0, .is_ref_param = 0}, (bait__ast__CallArg){.typ = bait__ast__I32_TYPE, .exp_type = 0, .expr = idx.high, .is_mut = 0, .is_ref_param = 0}, }), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .uid = {0}}, .is_method = true, .pos = {0}});
+bait__ast__Expr bait__transformer__Transformer_index_expr(bait__transformer__Transformer* t, bait__ast__IndexExpr node) {
+	bait__transformer__Transformer_expr_id(t, node.left);
+	bait__transformer__Transformer_expr_id(t, node.index);
+	bait__ast__Expr index = bait__ast__Pool_expr(*t->pool, node.index);
+	if ((index.typ == 184)) {
+		bait__ast__RangeExpr range = (*v_bait__ast__RangeExpr_from_bait__ast__Expr(index));
+		if ((bait__ast__Pool_expr(*t->pool, range.high).typ == 163) && !bait__transformer__Transformer_is_pure(*t, bait__ast__Pool_expr(*t->pool, node.left))) {
+			bait__ast__ExprId low = range.low;
+			if ((bait__ast__Pool_expr(*t->pool, low).typ == 163)) {
+				low = bait__ast__Pool_add_expr(t->pool, v_bait__ast__IntegerLiteral_to_bait__ast__Expr((bait__ast__IntegerLiteral){.typ = 0, .val = from_c_string("0"), .pos = {0}}));
+			}
+			return v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("slice_from"), .return_type = bait__ast__ARRAY_TYPE, .left_type = bait__ast__ARRAY_TYPE, .elem_type = 0, .left = node.left, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array_from_c(1, 1, sizeof(bait__ast__CallArg), (bait__ast__CallArg[1]){(bait__ast__CallArg){.typ = bait__ast__I32_TYPE, .exp_type = 0, .expr = low, .is_mut = 0, .is_ref_param = 0}, }), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}}, .is_method = true, .pos = {0}});
+		}
+		bait__ast__RangeExpr idx = bait__transformer__Transformer_range_expr_on_left(t, range, node.left);
+		return v_bait__ast__CallExpr_to_bait__ast__Expr((bait__ast__CallExpr){.lang = 0, .pkg = {0}, .name = from_c_string("slice"), .return_type = bait__ast__ARRAY_TYPE, .left_type = bait__ast__ARRAY_TYPE, .elem_type = 0, .left = node.left, .concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .inst_types = new_map(sizeof(Array_bait__ast__Type), 0), .is_field = 0, .noreturn = 0, .args = new_array_from_c(2, 2, sizeof(bait__ast__CallArg), (bait__ast__CallArg[2]){(bait__ast__CallArg){.typ = bait__ast__I32_TYPE, .exp_type = 0, .expr = idx.low, .is_mut = 0, .is_ref_param = 0}, (bait__ast__CallArg){.typ = bait__ast__I32_TYPE, .exp_type = 0, .expr = idx.high, .is_mut = 0, .is_ref_param = 0}, }), .or_block = (bait__ast__OrBlock){.kind = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .uid = {0}}, .is_method = true, .pos = {0}});
 	}
 	return v_bait__ast__IndexExpr_to_bait__ast__Expr(node);
 }
 
 void bait__transformer__Transformer_infix_expr(bait__transformer__Transformer* t, bait__ast__InfixExpr* node) {
-	(*node).left = bait__transformer__Transformer_expr(t, &(*node).left);
-	(*node).right = bait__transformer__Transformer_expr(t, &(*node).right);
+	bait__transformer__Transformer_expr_id(t, (*node).left);
+	bait__transformer__Transformer_expr_id(t, (*node).right);
 }
 
-bait__ast__RangeExpr bait__transformer__Transformer_range_expr_on_left(bait__transformer__Transformer t, bait__ast__RangeExpr* node, bait__ast__Expr left) {
-	if (((*node).low.typ == 163)) {
-		(*node).low = v_bait__ast__IntegerLiteral_to_bait__ast__Expr((bait__ast__IntegerLiteral){.typ = 0, .val = from_c_string("0"), .pos = {0}});
+bait__ast__RangeExpr bait__transformer__Transformer_range_expr_on_left(bait__transformer__Transformer* t, bait__ast__RangeExpr node, bait__ast__ExprId left) {
+	bait__ast__ExprId low = node.low;
+	if ((bait__ast__Pool_expr(*t->pool, low).typ == 163)) {
+		low = bait__ast__Pool_add_expr(t->pool, v_bait__ast__IntegerLiteral_to_bait__ast__Expr((bait__ast__IntegerLiteral){.typ = 0, .val = from_c_string("0"), .pos = {0}}));
 	}
-	if (((*node).high.typ == 163)) {
-		(*node).high = v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = left, .field_name = from_c_string("length"), .pos = {0}});
+	bait__ast__ExprId high = node.high;
+	if ((bait__ast__Pool_expr(*t->pool, high).typ == 163)) {
+		high = bait__ast__Pool_add_expr(t->pool, v_bait__ast__SelectorExpr_to_bait__ast__Expr((bait__ast__SelectorExpr){.expr_type = 0, .expr = left, .field_name = from_c_string("length"), .pos = {0}}));
 	}
-	return (*node);
+	return (bait__ast__RangeExpr){.low = low, .high = high, .pos = node.pos};
 }
 
 
@@ -18603,8 +18450,8 @@ void bait__util__timers__set_show(bool state) {
 Result_Array_string_ bait__builder__Builder_bait_files_in_dir(bait__builder__Builder b, string dir) {
 	Array_string all_files = os__ls(dir);
 	Array_string files = new_array(0, 0, sizeof(string));
-	for (i32 _t1179 = 0; _t1179 < all_files.length; _t1179++) {
-		string f = (*(string*)(Array_get(all_files, _t1179)));
+	for (i32 _t1228 = 0; _t1228 < all_files.length; _t1228++) {
+		string f = (*(string*)(Array_get(all_files, _t1228)));
 		if (bait__preference__Prefs_should_compile_file(b.prefs, f)) {
 			Array_push(&files, (string[]){os__join_path(dir, new_array_from_c(1, 1, sizeof(string), (string[1]){f, }))});
 		}
@@ -18644,27 +18491,27 @@ bait__ast__File bait__builder__Builder_parse_file(bait__builder__Builder* b, str
 
 i32 bait__builder__compile(bait__preference__Prefs prefs) {
 	bait__context__SemanticContext* sema_ctx = (bait__context__SemanticContext*)memcpy(malloc(sizeof(bait__context__SemanticContext)), &(bait__context__SemanticContext){.scopes = new_map(sizeof(bait__context__Scope*), 0)}, sizeof(bait__context__SemanticContext));
-	bait__builder__Builder b = (bait__builder__Builder){.prefs = prefs, .parsed_files = new_array(0, 0, sizeof(bait__ast__File)), .parsed_pkgs = new_array(0, 0, sizeof(string)), .checker = (bait__checker__Checker){.prefs = (bait__preference__Prefs){.command = {0}, .out_name = {0}, .args = new_array(0, 0, sizeof(string)), .user_args = new_array(0, 0, sizeof(string)), .build_options = new_array(0, 0, sizeof(string)), .should_run = 0, .is_verbose = 0, .show_timings = 0, .backend = 0, .os = 0, .is_test = 0, .is_script = 0, .is_library = 0, .keep_exe = 0, .cc = from_c_string("cc"), .hide_warnings = 0, .warn_is_error = 0}, .table = 0, .sema_ctx = 0, .gen_ctx = 0, .files = new_array(0, 0, sizeof(bait__ast__File)), .file = (bait__ast__File){.infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__FunDecl)), .path = {0}, .lang = 0, .pkg_name = {0}, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__Stmt))}, .scope = (bait__context__Scope*)(0), .path = {0}, .pkg = {0}, .pkg_alias = {0}, .has_main_pkg_files = 0, .has_main_fun = 0, .cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))}, .cur_concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .need_generic_resolve = 0, .cur_generic_names = new_array(0, 0, sizeof(string)), .expected_type = 0, .expecting_expr = 0, .is_index = 0, .is_lhs_assign = 0, .is_if_match_expr = 0, .is_sumtype_match = 0, .can_smartcast = 0, .is_or_block = 0, .is_loop = 0, .returns = 0, .export_names = new_array(0, 0, sizeof(string)), .infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message))}, .parser = bait__parser__new(bait__ast__new_table(), sema_ctx, prefs)};
+	bait__builder__Builder b = (bait__builder__Builder){.prefs = prefs, .parsed_files = new_array(0, 0, sizeof(bait__ast__File)), .parsed_pkgs = new_array(0, 0, sizeof(string)), .checker = (bait__checker__Checker){.prefs = (bait__preference__Prefs){.command = {0}, .out_name = {0}, .args = new_array(0, 0, sizeof(string)), .user_args = new_array(0, 0, sizeof(string)), .build_options = new_array(0, 0, sizeof(string)), .should_run = 0, .is_verbose = 0, .show_timings = 0, .backend = 0, .os = 0, .is_test = 0, .is_script = 0, .is_library = 0, .keep_exe = 0, .cc = from_c_string("cc"), .hide_warnings = 0, .warn_is_error = 0}, .table = 0, .pool = 0, .sema_ctx = 0, .gen_ctx = 0, .files = new_array(0, 0, sizeof(bait__ast__File)), .file = (bait__ast__File){.infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__StmtId)), .path = {0}, .lang = 0, .pkg_name = {0}, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__StmtId))}, .scope = (bait__context__Scope*)(0), .path = {0}, .pkg = {0}, .pkg_alias = {0}, .has_main_pkg_files = 0, .has_main_fun = 0, .cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))}, .cur_concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .need_generic_resolve = 0, .cur_generic_names = new_array(0, 0, sizeof(string)), .expected_type = 0, .expecting_expr = 0, .is_index = 0, .is_lhs_assign = 0, .is_if_match_expr = 0, .is_sumtype_match = 0, .can_smartcast = 0, .is_or_block = 0, .is_loop = 0, .returns = 0, .export_names = new_array(0, 0, sizeof(string)), .infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message))}, .parser = bait__parser__new(bait__ast__new_table(), bait__ast__new_pool(), sema_ctx, prefs)};
 	Array_string paths = bait__builder__Builder_get_builtin_files(b);
-	Result_Array_string_ _r21_1769 = bait__builder__Builder_collect_user_files(b, prefs.command);
-	if (_r21_1769.is_error) {
-		string err = _r21_1769.msg;
+	Result_Array_string_ _r21_1785 = bait__builder__Builder_collect_user_files(b, prefs.command);
+	if (_r21_1785.is_error) {
+		string err = _r21_1785.msg;
 		bait__errors__generic_error(err);
 		return 1;
 	}
-	Array_push_many(&paths, &(Array[]){_r21_1769.data}[0]);
+	Array_push_many(&paths, &(Array[]){_r21_1785.data}[0]);
 	bait__util__timers__start(from_c_string("PARSE"));
 	Array_bait__ast__File ast_files = new_array(0, 0, sizeof(bait__ast__File));
-	for (i32 _t1182 = 0; _t1182 < paths.length; _t1182++) {
-		string p = (*(string*)(Array_get(paths, _t1182)));
+	for (i32 _t1231 = 0; _t1231 < paths.length; _t1231++) {
+		string p = (*(string*)(Array_get(paths, _t1231)));
 		Array_push(&ast_files, (bait__ast__File[]){bait__builder__Builder_parse_file(&b, p, from_c_string(""))});
 	}
 	Array_push(&b.parsed_pkgs, (string[]){from_c_string("builtin")});
 	string root_pkg = (*(bait__ast__File*)(Array_last(ast_files))).pkg_name;
 	for (i32 i = 0; i < ast_files.length; i += 1) {
 		bait__ast__File file = (*(bait__ast__File*)(Array_get(ast_files, i)));
-		for (i32 _t1182 = 0; _t1182 < file.imports.length; _t1182++) {
-			bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(file.imports, _t1182)));
+		for (i32 _t1231 = 0; _t1231 < file.imports.length; _t1231++) {
+			bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(file.imports, _t1231)));
 			if (imp.lang != bait__ast__Language__bait) {
 				continue;
 			}
@@ -18676,16 +18523,16 @@ i32 bait__builder__compile(bait__preference__Prefs prefs) {
 				bait__errors__generic_error(interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("package "), imp.name, from_c_string(" not found"), })));
 				continue;
 			}
-			Result_Array_string_ _r21_2789 = bait__builder__Builder_bait_files_in_dir(b, import_dir);
-			if (_r21_2789.is_error) {
-				string err = _r21_2789.msg;
+			Result_Array_string_ _r21_2805 = bait__builder__Builder_bait_files_in_dir(b, import_dir);
+			if (_r21_2805.is_error) {
+				string err = _r21_2805.msg;
 				bait__errors__generic_error(interpolate(new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("package `"), imp.name, from_c_string("` contains no .bt files"), })));
 				continue;
 			}
-			Array_string imp_paths = _r21_2789.data;
+			Array_string imp_paths = _r21_2805.data;
 			i32 nr_newly_parsed = 0;
-			for (i32 _t1185 = 0; _t1185 < imp_paths.length; _t1185++) {
-				string p = (*(string*)(Array_get(imp_paths, _t1185)));
+			for (i32 _t1234 = 0; _t1234 < imp_paths.length; _t1234++) {
+				string p = (*(string*)(Array_get(imp_paths, _t1234)));
 				bait__ast__File parsed_file = bait__builder__Builder_parse_file(&b, p, imp.name);
 				if (parsed_file.path.length == 0) {
 					bait__builder__Builder_print_infos(b, parsed_file.infos);
@@ -18706,20 +18553,20 @@ i32 bait__builder__compile(bait__preference__Prefs prefs) {
 	if (bait__builder__Builder_print_errors_and_warnings(b, true)) {
 		return 1;
 	}
-	b.checker = (bait__checker__Checker){.prefs = b.prefs, .table = b.parser.table, .sema_ctx = sema_ctx, .gen_ctx = (bait__context__GenContext*)memcpy(malloc(sizeof(bait__context__GenContext)), &(bait__context__GenContext){.has_test_begin = 0, .has_test_end = 0, .test_fun_names = new_array(0, 0, sizeof(string))}, sizeof(bait__context__GenContext)), .files = b.parsed_files, .file = (bait__ast__File){.infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__FunDecl)), .path = {0}, .lang = 0, .pkg_name = {0}, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__Stmt))}, .scope = (bait__context__Scope*)(0), .path = {0}, .pkg = {0}, .pkg_alias = {0}, .has_main_pkg_files = 0, .has_main_fun = 0, .cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__Stmt)), .generic_names = new_array(0, 0, sizeof(string))}, .cur_concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .need_generic_resolve = 0, .cur_generic_names = new_array(0, 0, sizeof(string)), .expected_type = 0, .expecting_expr = 0, .is_index = 0, .is_lhs_assign = 0, .is_if_match_expr = 0, .is_sumtype_match = 0, .can_smartcast = 0, .is_or_block = 0, .is_loop = 0, .returns = 0, .export_names = new_array(0, 0, sizeof(string)), .infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message))};
+	b.checker = (bait__checker__Checker){.prefs = b.prefs, .table = b.parser.table, .pool = b.parser.pool, .sema_ctx = sema_ctx, .gen_ctx = (bait__context__GenContext*)memcpy(malloc(sizeof(bait__context__GenContext)), &(bait__context__GenContext){.has_test_begin = 0, .has_test_end = 0, .test_fun_names = new_array(0, 0, sizeof(string))}, sizeof(bait__context__GenContext)), .files = b.parsed_files, .file = (bait__ast__File){.infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message)), .generic_funs = new_array(0, 0, sizeof(bait__ast__StmtId)), .path = {0}, .lang = 0, .pkg_name = {0}, .imports = new_array(0, 0, sizeof(bait__ast__Import)), .stmts = new_array(0, 0, sizeof(bait__ast__StmtId))}, .scope = (bait__context__Scope*)(0), .path = {0}, .pkg = {0}, .pkg_alias = {0}, .has_main_pkg_files = 0, .has_main_fun = 0, .cur_fun = (bait__ast__FunDecl){.is_pub = 0, .lang = 0, .name = {0}, .key = {0}, .params = new_array(0, 0, sizeof(bait__ast__Param)), .return_type = 0, .is_test = 0, .attrs = new_array(0, 0, sizeof(bait__ast__Attribute)), .pos = {0}, .typ = 0, .is_method = 0, .noreturn = 0, .stmts = new_array(0, 0, sizeof(bait__ast__StmtId)), .generic_names = new_array(0, 0, sizeof(string))}, .cur_concrete_types = new_array(0, 0, sizeof(bait__ast__Type)), .need_generic_resolve = 0, .cur_generic_names = new_array(0, 0, sizeof(string)), .expected_type = 0, .expecting_expr = 0, .is_index = 0, .is_lhs_assign = 0, .is_if_match_expr = 0, .is_sumtype_match = 0, .can_smartcast = 0, .is_or_block = 0, .is_loop = 0, .returns = 0, .export_names = new_array(0, 0, sizeof(string)), .infos = new_array(0, 0, sizeof(bait__errors__Message)), .warnings = new_array(0, 0, sizeof(bait__errors__Message)), .errors = new_array(0, 0, sizeof(bait__errors__Message))};
 	bait__checker__Checker_toplevel_redefinitions(&b.checker);
 	if (b.checker.errors.length > 0) {
-		for (i32 _t1189 = 0; _t1189 < b.checker.errors.length; _t1189++) {
-			bait__errors__Message err = (*(bait__errors__Message*)(Array_get(b.checker.errors, _t1189)));
+		for (i32 _t1238 = 0; _t1238 < b.checker.errors.length; _t1238++) {
+			bait__errors__Message err = (*(bait__errors__Message*)(Array_get(b.checker.errors, _t1238)));
 			bait__errors__Message_print(err);
 		}
 		return 1;
 	}
 	map_string_Array_string deps = new_map(sizeof(Array_string), 0);
-	for (i32 _t1189 = 0; _t1189 < ast_files.length; _t1189++) {
-		bait__ast__File f = (*(bait__ast__File*)(Array_get(ast_files, _t1189)));
-		for (i32 _t1189 = 0; _t1189 < f.imports.length; _t1189++) {
-			bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(f.imports, _t1189)));
+	for (i32 _t1238 = 0; _t1238 < ast_files.length; _t1238++) {
+		bait__ast__File f = (*(bait__ast__File*)(Array_get(ast_files, _t1238)));
+		for (i32 _t1238 = 0; _t1238 < f.imports.length; _t1238++) {
+			bait__ast__Import imp = (*(bait__ast__Import*)(Array_get(f.imports, _t1238)));
 			if (imp.lang != bait__ast__Language__bait) {
 				continue;
 			}
@@ -18730,10 +18577,10 @@ i32 bait__builder__compile(bait__preference__Prefs prefs) {
 	Array_string pkg_order = new_array(0, 0, sizeof(string));
 	bait__builder__order_pkgs(&pkg_order, root_pkg, deps, &looked);
 	Array_bait__ast__File sorted_files = new_array(0, 0, sizeof(bait__ast__File));
-	for (i32 _t1190 = 0; _t1190 < pkg_order.length; _t1190++) {
-		string pkg = (*(string*)(Array_get(pkg_order, _t1190)));
-		for (i32 _t1190 = 0; _t1190 < ast_files.length; _t1190++) {
-			bait__ast__File f = (*(bait__ast__File*)(Array_get(ast_files, _t1190)));
+	for (i32 _t1239 = 0; _t1239 < pkg_order.length; _t1239++) {
+		string pkg = (*(string*)(Array_get(pkg_order, _t1239)));
+		for (i32 _t1239 = 0; _t1239 < ast_files.length; _t1239++) {
+			bait__ast__File f = (*(bait__ast__File*)(Array_get(ast_files, _t1239)));
 			if (string_eq(f.pkg_name, pkg)) {
 				Array_push(&sorted_files, (bait__ast__File[]){f});
 			}
@@ -18747,7 +18594,7 @@ i32 bait__builder__compile(bait__preference__Prefs prefs) {
 		return 1;
 	}
 	bait__util__timers__start(from_c_string("TRANSFORM"));
-	bait__transformer__Transformer trans = (bait__transformer__Transformer){.prefs = b.prefs, .gen_ctx = b.checker.gen_ctx, .path = {0}, .pkg = {0}, .default_funs = new_array(0, 0, sizeof(bait__ast__Stmt))};
+	bait__transformer__Transformer trans = (bait__transformer__Transformer){.prefs = b.prefs, .pool = b.parser.pool, .gen_ctx = b.checker.gen_ctx, .path = {0}, .pkg = {0}, .default_funs = new_array(0, 0, sizeof(bait__ast__StmtId)), .match_subjects = 0, .for_in_containers = 0, .for_loop_flags = 0, .target_vars = 0};
 	bait__transformer__Transformer_transform_files(&trans, &b.parsed_files);
 	bait__util__timers__show(from_c_string("TRANSFORM"));
 	if (b.prefs.backend == bait__preference__Backend__c) {
@@ -18758,7 +18605,7 @@ i32 bait__builder__compile(bait__preference__Prefs prefs) {
 
 i32 bait__builder__Builder_code_gen_js(bait__builder__Builder b) {
 	bait__util__timers__start(from_c_string("GEN"));
-	string res = string_add(bait__gen__js__gen(b.parsed_files, b.parser.table, b.prefs), from_c_string("\n"));
+	string res = string_add(bait__gen__js__gen(b.parsed_files, b.parser.table, b.parser.pool, b.prefs), from_c_string("\n"));
 	bait__util__timers__show(from_c_string("GEN"));
 	bait__builder__ensure_dir_exists(os__dir(b.prefs.out_name));
 	os__write_file(b.prefs.out_name, res);
@@ -18775,7 +18622,7 @@ i32 bait__builder__Builder_code_gen_js(bait__builder__Builder b) {
 
 i32 bait__builder__Builder_code_gen_c(bait__builder__Builder* b) {
 	bait__util__timers__start(from_c_string("GEN"));
-	string res = string_add(bait__gen__c__gen(b->parsed_files, b->parser.table, b->prefs), from_c_string("\n"));
+	string res = string_add(bait__gen__c__gen(b->parsed_files, b->parser.table, b->parser.pool, b->prefs), from_c_string("\n"));
 	bait__util__timers__show(from_c_string("GEN"));
 	if (b->prefs.os == bait__preference__OperatingSystem__windows) {
 		b->prefs.out_name = string_add(b->prefs.out_name, from_c_string(".exe"));
@@ -18820,8 +18667,8 @@ void bait__builder__Builder_print_infos(bait__builder__Builder b, Array_bait__er
 	if (b.prefs.hide_warnings) {
 		return ;
 	}
-	for (i32 _t1204 = 0; _t1204 < infos.length; _t1204++) {
-		bait__errors__Message info = (*(bait__errors__Message*)(Array_get(infos, _t1204)));
+	for (i32 _t1253 = 0; _t1253 < infos.length; _t1253++) {
+		bait__errors__Message info = (*(bait__errors__Message*)(Array_get(infos, _t1253)));
 		bait__errors__Message_print(info);
 	}
 }
@@ -18829,24 +18676,24 @@ void bait__builder__Builder_print_infos(bait__builder__Builder b, Array_bait__er
 bool bait__builder__Builder_print_errors_and_warnings(bait__builder__Builder b, bool parser_errs) {
 	i32 nr_warns = 0;
 	i32 nr_errors = 0;
-	for (i32 _t1204 = 0; _t1204 < b.parsed_files.length; _t1204++) {
-		bait__ast__File f = (*(bait__ast__File*)(Array_get(b.parsed_files, _t1204)));
+	for (i32 _t1253 = 0; _t1253 < b.parsed_files.length; _t1253++) {
+		bait__ast__File f = (*(bait__ast__File*)(Array_get(b.parsed_files, _t1253)));
 		nr_warns += f.warnings.length;
 		nr_errors += f.errors.length;
 		bait__builder__Builder_print_infos(b, f.infos);
 		if (b.prefs.warn_is_error) {
-			for (i32 _t1205 = 0; _t1205 < f.warnings.length; _t1205++) {
-				bait__errors__Message warn = (*(bait__errors__Message*)(Array_get(f.warnings, _t1205)));
+			for (i32 _t1254 = 0; _t1254 < f.warnings.length; _t1254++) {
+				bait__errors__Message warn = (*(bait__errors__Message*)(Array_get(f.warnings, _t1254)));
 				bait__errors__err(warn.path, warn.pos, warn.msg);
 			}
 		} else if (!b.prefs.hide_warnings) {
-			for (i32 _t1205 = 0; _t1205 < f.warnings.length; _t1205++) {
-				bait__errors__Message warn = (*(bait__errors__Message*)(Array_get(f.warnings, _t1205)));
+			for (i32 _t1254 = 0; _t1254 < f.warnings.length; _t1254++) {
+				bait__errors__Message warn = (*(bait__errors__Message*)(Array_get(f.warnings, _t1254)));
 				bait__errors__Message_print(warn);
 			}
 		}
-		for (i32 _t1205 = 0; _t1205 < f.errors.length; _t1205++) {
-			bait__errors__Message err = (*(bait__errors__Message*)(Array_get(f.errors, _t1205)));
+		for (i32 _t1254 = 0; _t1254 < f.errors.length; _t1254++) {
+			bait__errors__Message err = (*(bait__errors__Message*)(Array_get(f.errors, _t1254)));
 			bait__errors__Message_print(err);
 			if (parser_errs) {
 				return true;
@@ -18854,8 +18701,8 @@ bool bait__builder__Builder_print_errors_and_warnings(bait__builder__Builder b, 
 		}
 	}
 	nr_errors += b.checker.errors.length;
-	for (i32 _t1206 = 0; _t1206 < b.checker.errors.length; _t1206++) {
-		bait__errors__Message err = (*(bait__errors__Message*)(Array_get(b.checker.errors, _t1206)));
+	for (i32 _t1255 = 0; _t1255 < b.checker.errors.length; _t1255++) {
+		bait__errors__Message err = (*(bait__errors__Message*)(Array_get(b.checker.errors, _t1255)));
 		bait__errors__Message_print(err);
 	}
 	return nr_errors > 0 || (b.prefs.warn_is_error && nr_warns > 0);
@@ -18891,12 +18738,15 @@ string bait__builder__get_project_root(string abs_dir) {
 
 void bait__builder__order_pkgs(Array_string* ordered, string pkg, map_string_Array_string deps, Array_string* looked) {
 	Array_push(&(*looked), (string[]){pkg});
-	for (i32 _t1211 = 0; _t1211 < (*(Array_string*)(map_get_or_init(&deps, pkg, _map_init_Array_string))).length; _t1211++) {
-		string d = (*(string*)(Array_get((*(Array_string*)(map_get_or_init(&deps, pkg, _map_init_Array_string))), _t1211)));
-		if (Array_contains_string((*looked), d)) {
-			continue;
+	{
+		Array_string _fi10 = (*(Array_string*)(map_get_or_init(&deps, pkg, _map_init_Array_string)));
+		for (i32 _t1260 = 0; _t1260 < _fi10.length; _t1260++) {
+			string d = (*(string*)(Array_get(_fi10, _t1260)));
+			if (Array_contains_string((*looked), d)) {
+				continue;
+			}
+			bait__builder__order_pkgs(&(*ordered), d, deps, &(*looked));
 		}
-		bait__builder__order_pkgs(&(*ordered), d, deps, &(*looked));
 	}
 	if (!Array_contains_string((*ordered), pkg)) {
 		Array_push(&(*ordered), (string[]){pkg});
@@ -18912,15 +18762,18 @@ void bait__builder__ensure_dir_exists(string dir) {
 
 i32 bait__builder__run_tests(bait__preference__Prefs prefs) {
 	Array_string files_to_test = new_array(0, 0, sizeof(string));
-	for (i32 _t1214 = 0; _t1214 < prefs.args.length; _t1214++) {
-		string a = (*(string*)(Array_get(prefs.args, _t1214)));
+	for (i32 _t1263 = 0; _t1263 < prefs.args.length; _t1263++) {
+		string a = (*(string*)(Array_get(prefs.args, _t1263)));
 		if (os__exists(a) && string_ends_with(a, from_c_string(".bt")) && string_contains(a, from_c_string("_test.")) && bait__preference__Prefs_matches_backend(prefs, a)) {
 			Array_push(&files_to_test, (string[]){a});
 		} else if (os__exists_dir(a)) {
-			for (i32 _t1215 = 0; _t1215 < os__walk_ext(a, from_c_string(".bt")).length; _t1215++) {
-				string f = (*(string*)(Array_get(os__walk_ext(a, from_c_string(".bt")), _t1215)));
-				if (string_contains(f, from_c_string("_test.")) && !string_contains(f, from_c_string(".in.")) && bait__preference__Prefs_matches_backend(prefs, f)) {
-					Array_push(&files_to_test, (string[]){f});
+			{
+				Array_string _fi11 = os__walk_ext(a, from_c_string(".bt"));
+				for (i32 _t1264 = 0; _t1264 < _fi11.length; _t1264++) {
+					string f = (*(string*)(Array_get(_fi11, _t1264)));
+					if (string_contains(f, from_c_string("_test.")) && !string_contains(f, from_c_string(".in.")) && bait__preference__Prefs_matches_backend(prefs, f)) {
+						Array_push(&files_to_test, (string[]){f});
+					}
 				}
 			}
 		} else {
@@ -19055,13 +18908,13 @@ int main(int argc, char* argv[]) {
 	bait__checker__ARRAY_CONCAT_METHODS = new_array_from_c(2, 2, sizeof(string), (string[2]){from_c_string("concat"), from_c_string("push_many"), });
 	bait__checker__ARRAY_RETURN_ARRAY_METHODS = new_array_from_c(5, 5, sizeof(string), (string[5]){from_c_string("filter"), from_c_string("reverse"), from_c_string("slice"), from_c_string("copy"), from_c_string("from_js_arr"), });
 	{
-string _t738;
+string _t750;
 if (string_eq(os__platform(), from_c_string("windows"))) {
-	_t738 = from_c_string("\\r\\n");
+	_t750 = from_c_string("\\r\\n");
 } else {
-	_t738 = from_c_string("\\n");
+	_t750 = from_c_string("\\n");
 }
-	bait__gen__js__LB = _t738;
+	bait__gen__js__LB = _t750;
 	}
 	bait__gen__js__ARRAY_PUSH_METHODS = new_array_from_c(3, 3, sizeof(string), (string[3]){from_c_string("push"), from_c_string("push_many"), from_c_string("push_many_with_len"), });
 	bait__gen__js__PRINT_FUNS = new_array_from_c(4, 4, sizeof(string), (string[4]){from_c_string("println"), from_c_string("eprintln"), from_c_string("print"), from_c_string("eprint"), });
@@ -19076,13 +18929,13 @@ if (string_eq(os__platform(), from_c_string("windows"))) {
 	bait__gen__js__RESERVED_LEN_10 = new_array_from_c(7, 7, sizeof(string), (string[7]){from_c_string("instanceof"), from_c_string("implements"), from_c_string("globalThis"), from_c_string("parseFloat"), from_c_string("RangeError"), from_c_string("Uint8Array"), from_c_string("Int16Array"), });
 	bait__gen__js__RESERVED_LONGER = new_array_from_c(21, 21, sizeof(string), (string[21]){from_c_string("decodeURIComponent"), from_c_string("encodeURIComponent"), from_c_string("AggregateError"), from_c_string("ReferenceError"), from_c_string("SyntaxError"), from_c_string("InternalError"), from_c_string("Uint8ClampedArray"), from_c_string("Uint16Array"), from_c_string("Int32Array"), from_c_string("Uint32Array"), from_c_string("Float32Array"), from_c_string("Float64Array"), from_c_string("BigInt64Array"), from_c_string("BigUint64Array"), from_c_string("ArrayBuffer"), from_c_string("SharedArrayBuffer"), from_c_string("FinalizationRegistry"), from_c_string("GeneratorFunction"), from_c_string("AsyncFunction"), from_c_string("AsyncGenerator"), from_c_string("AsyncGeneratorFunction"), });
 	{
-string _t907;
+string _t922;
 if (string_eq(os__platform(), from_c_string("windows"))) {
-	_t907 = from_c_string("\\r\\n");
+	_t922 = from_c_string("\\r\\n");
 } else {
-	_t907 = from_c_string("\\n");
+	_t922 = from_c_string("\\n");
 }
-	bait__gen__c__LB = _t907;
+	bait__gen__c__LB = _t922;
 	}
 	bait__gen__c__PRINT_FUNS = new_array_from_c(4, 4, sizeof(string), (string[4]){from_c_string("println"), from_c_string("eprintln"), from_c_string("print"), from_c_string("eprint"), });
 	bait__gen__c__RESERVED_LEN_3 = new_array_from_c(2, 2, sizeof(string), (string[2]){from_c_string("int"), from_c_string("DIR"), });
